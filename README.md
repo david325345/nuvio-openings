@@ -2,7 +2,7 @@
 
 Fingerprints of anime openings and endings, and where openings and endings are in episodes. [Nuvio](https://github.com/bobsupra/NuvioTVOS) for Apple TV recognizes them by sound and shows its Skip button at the right place, whatever release you play.
 
-**This is a trial: so far the anime of 2025 and 2026 and a few older ones. The rest will follow.**
+**4,921 anime with 14,384 openings and endings.** This is still a trial: no released Nuvio uses it yet.
 
 No sound or video is here. A fingerprint is a short description of how a song sounds, made with Apple's ShazamKit; the song can't be played back from it.
 

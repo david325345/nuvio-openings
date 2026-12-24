@@ -31,6 +31,15 @@ for mal, anime in by.items():
     found = compose(mal, anime, lambda audio: made.get(audio) or old.get(str(audio)))
     if found: write(path, found[0]); lines[mal] = found[1]; used |= found[0]['sounds'].keys()
 save_index(lines.values())
+if not (only or since):      # what has no fingerprint anywhere, for update.py
+    missing = {}
+    for mal, anime in sorted(by.items(), key=lambda x: -x[0]):
+        for _, _, a in audios(anime):
+            if str(a['id']) in used: continue
+            entry = missing.setdefault(a['id'], {'audio': a['id'], 'anime': [], 'link': a['link'], 'size': a['size']})
+            if mal not in entry['anime']: entry['anime'].append(mal)
+    write(os.path.join(DATA, 'missing.json'), list(missing.values()))
+    print(len(missing), 'sounds without a fingerprint')
 files = [os.path.getsize(os.path.join(MAL, f)) for f in os.listdir(MAL)]
 print(len(lines), 'anime,', len(used), 'sounds,', without, 'without a MyAnimeList number; all files %.0f MB, usual %.0f KB, largest %.0f KB, index %.1f MB'
       % (sum(files) / 1e6, sorted(files)[len(files) // 2] / 1e3, max(files) / 1e3, os.path.getsize(INDEX) / 1e6))
