@@ -1,8 +1,8 @@
 """One anime's file data/mal/<MyAnimeList id>.json, its line in data/index.json and its other numbers in data/ids.json."""
-import json, os, urllib.request
+import datetime, json, os, urllib.request
 
 ROOT = os.environ.get('OPENINGS_ROOT') or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA = os.path.join(ROOT, 'data'); MAL = os.path.join(DATA, 'mal'); INDEX = os.path.join(DATA, 'index.json'); IDS = os.path.join(DATA, 'ids.json')
+DATA = os.path.join(ROOT, 'data'); MAL = os.path.join(DATA, 'mal'); INDEX = os.path.join(DATA, 'index.json'); IDS = os.path.join(DATA, 'ids.json'); NEWS = os.path.join(DATA, 'news.json')
 SITE = os.environ.get('ANIMETHEMES_API', 'https://rs.animethemes.moe/graphql')
 FIELDS = '''
  id slug siteUrl title{romaji english native} synonyms{text language} format season year
@@ -63,6 +63,15 @@ def compose(mal, anime, fingerprint):
         'mal': mal, 'anilist': ids.get('ANILIST'), 'anidb': ids.get('ANIDB'), 'kitsu': ids.get('KITSU'), 'title': t['romaji'] or '?', 'english': t['english'], 'native': t['native'],
         'synonyms': [s['text'] for s in anime['synonyms']], 'year': anime['year'], 'season': anime['season'], 'songs': songs}
 
+def add_news(kind, new):
+    """data/news.json: what came last from "viewers" and from "animethemes", for the page. `new` are entries
+    without a day, the first one on top; an older entry about the same anime gives way."""
+    if not new: return
+    news = load(NEWS, {}); same = lambda e: (e['show'], e.get('season')); fresh = {same(e) for e in new}
+    today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+    news[kind] = ([{**e, 'on': today} for e in new] + [e for e in news.get(kind, []) if same(e) not in fresh])[:40]
+    write(NEWS, news)
+
 def save_index(lines):
     """The page's list, and which MyAnimeList number belongs to another site's. A number that two of
     them share is left out: only the episode would tell which one it is."""
@@ -72,4 +81,6 @@ def save_index(lines):
         for a in lines:
             if a.get(site): numbers.setdefault(str(a[site]), []).append(a['mal'])
         ids[site] = {n: mal[0] for n, mal in numbers.items() if len(mal) == 1}
+    had = {a['mal']: {s['slug'] for s in a['songs']} for a in load(INDEX, [])}
+    if had: add_news('animethemes', [{'show': f"mal-{a['mal']}", 'songs': new} for a in lines if (new := [n for n in dict.fromkeys(s['slug'] for s in a['songs']) if n not in had.get(a['mal'], ())])])
     write(INDEX, lines); write(IDS, ids)

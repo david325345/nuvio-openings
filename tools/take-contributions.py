@@ -11,7 +11,7 @@ data/shared/<show>.json, together with openings learned from episodes. When two 
 data/mal/<id>.json    gets fingerprints of AnimeThemes' sounds that were missing.
 votes/last.json       the last issue taken."""
 import base64, collections, glob, json, os, re, sys, urllib.request
-from anime_file import DATA, INDEX, MAL, ROOT, ask, audios, compose, load, save_index, write
+from anime_file import add_news, DATA, INDEX, MAL, ROOT, ask, audios, compose, load, save_index, write
 
 VOTES = os.path.join(ROOT, 'votes'); LAST = os.path.join(VOTES, 'last.json')
 TITLE = re.compile(r'Opening: (?:mal-|tt)\d+ S\d+E\d+'); BLOCK = re.compile(r'^```json\s*\n(.*)\n```\s*$', re.S | re.M)
@@ -135,6 +135,7 @@ def take(contributions):
             for t in (x.get('themes') if isinstance(x.get('themes'), list) else [])[:20]:
                 if isinstance(t, dict) and isinstance(t.get('link'), str) and LINK.fullmatch(t['link']) and number(t.get('seconds'), 5, 600) and signature(t.get('signature')):
                     themes[int(show[4:])].setdefault(t['link'], {'signature': t['signature'], 'seconds': t['seconds'], 'soundFrom': 'viewer'})
+    news = []
     for show, files in votes.items():
         place = os.path.join(DATA, 'shared', show + '.json'); old = load(place, {'format': 1, 'files': [], 'openings': []})
         new = {'format': 1, 'files': [], 'openings': list(old['openings'])}
@@ -148,6 +149,9 @@ def take(contributions):
             if len(of) < MOST_SOUNDS and one['sound']['episode'] not in [o['sound']['episode'] for o in of]: new['openings'].append(one)
         if files: write(os.path.join(VOTES, show + '.json'), files)
         if new != old: write(place, new)
+        had, has = ({(f['season'], f['episode']) for f in x['files']} for x in (old, new))
+        for season in sorted({s for s, _ in has - had}): news.append({'show': show, 'season': season, 'episodes': sorted(e for s, e in has if s == season)})
+    add_news('viewers', news)
     added = 0; lines = {a['mal']: a for a in load(INDEX, [])} if themes else {}
     for mal, of in themes.items():
         path = os.path.join(MAL, f'{mal}.json'); file = load(path) or {'sounds': {}}; anime = file.get('anime')
@@ -162,6 +166,11 @@ def take(contributions):
         if found: write(path, found[0]); lines[mal] = found[1]; added += len(new)
     if added: save_index(lines.values())
     return added
+
+def list_shared():
+    """data/viewers.json: how many episodes of each show viewers sent the times of. The page can't list a folder."""
+    shows = sorted(glob.glob(os.path.join(DATA, 'shared', '*.json')))
+    write(os.path.join(DATA, 'viewers.json'), {os.path.basename(p)[:-5]: len({(f['season'], f['episode']) for f in load(p)['files']}) for p in shows})
 
 def issues(after):
     """New issues, the oldest first: (number, account, title, body). Closed or open is the same."""
@@ -188,6 +197,7 @@ def main():
         try: good.append((user, read(body)))
         except ValueError as e: print('refused', n, e if type(e) is ValueError else 'not JSON')
     added = take(good)
+    list_shared()
     if new and last is not None: write(LAST, {'issue': new[-1][0]})
     print(f'{len(new)} new issues, {len(good)} taken, {added} new fingerprints of themes')
 

@@ -11,9 +11,11 @@ The openings, endings and everything said about them come from [AnimeThemes.moe]
 ## What's here
 
 - `data/mal/<MyAnimeList id>.json`: one anime. `anime` is what AnimeThemes says about it: titles, year, season, studio, its numbers at MyAnimeList, AniList and AniDB, its openings and endings with their songs, episodes, versions and videos. `sounds` has the fingerprint of each sound under AnimeThemes' number of the sound.
-- `data/index.json`: all of them in one list, without the fingerprints. `index.html` shows it.
+- `data/index.json`: all of them in one list, without the fingerprints. `index.html` shows it as a page to search in; the posters come straight from [AniList](https://anilist.co), or from [Kitsu](https://kitsu.app) when AniList doesn't answer, and none are kept here.
 - `data/ids.json`: the MyAnimeList number for an AniList, Kitsu or AniDB one, as AnimeThemes has them. A number that belongs to more of them (two parts of a season in one entry) isn't there.
 - `data/shared/<show>.json`: what viewers found out, by `mal-<number>` for an anime and by the IMDb id for any other show: where the opening and the ending are in a file of a certain size and length, and openings learned from episodes. `ids` are the show's numbers at IMDb, TMDB, TheTVDB, MyAnimeList, AniList, AniDB and Kitsu; for anime Nuvio takes them from [Fribb/anime-lists](https://github.com/Fribb/anime-lists) (ODbL) and [AniBridge](https://github.com/anibridge/anibridge-mappings).
+- `data/viewers.json`: how many episodes of each show viewers sent the times of, for the page.
+- `data/news.json`: what came last from viewers and from AnimeThemes, with the day, for the page.
 - `votes`: which account said what.
 - `tools`: how it's all made. Fingerprints need a Mac (`make-fingerprints.swift`), the rest runs anywhere.
 
