@@ -49,7 +49,9 @@ def learned(x, duration):
     for p in x['pieces']:
         if not isinstance(p, dict) or not number(p.get('start'), 0, duration) or not number(p.get('duration'), 1, 600) or not signature(p.get('signature')): return None
         pieces.append({'start': p['start'], 'duration': p['duration'], 'signature': p['signature']})
-    return {'episode': x['episode'], 'pieces': pieces, 'opening': opening}
+    # A part of it would take the place of a whole one.
+    heard = sum(max(0, min(p['start'] + p['duration'], opening['end']) - max(p['start'], opening['start'])) for p in pieces)
+    return {'episode': x['episode'], 'pieces': pieces, 'opening': opening} if heard >= .9 * (opening['end'] - opening['start']) else None
 
 def read(body):
     block = BLOCK.search((body or '').replace('\r\n', '\n'))
