@@ -1,0 +1,50 @@
+name: What is new
+# Once a week: asks AnimeThemes what is new and makes fingerprints of up to 30 new openings and endings.
+# Only Apple's system can make them, and GitHub doesn't always have a Mac free: a job gives up after
+# 15 minutes of waiting, so there are three of them. What none of them makes is there next week.
+on:
+  workflow_dispatch:
+    inputs:
+      most:
+        description: The most fingerprints to make
+        default: '30'
+permissions:
+  contents: write
+concurrency:
+  group: weekly
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      missing: ${{ steps.ask.outputs.missing }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: ask
+        run: |
+          python3 tools/update.py ask --known
+          echo "missing=$(python3 -c "import json; print(len(json.load(open('data/missing.json'))))")" >> "$GITHUB_OUTPUT"
+      - run: bash tools/save.sh 'What AnimeThemes says now'
+  first:
+    needs: ask
+    if: needs.ask.outputs.missing != '0'
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps: &make
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - run: python3 tools/update.py make --most ${{ github.event_name == 'workflow_dispatch' && inputs.most || 30 }}
+      - run: bash tools/save.sh 'New openings and endings'
+  second:
+    needs: [ask, first]
+    if: always() && needs.ask.outputs.missing != '0' && needs.ask.result == 'success' && needs.first.result != 'success'
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps: *make
+  third:
+    needs: [ask, second]
+    if: always() && needs.second.result != 'success' && needs.second.result != 'skipped'
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps: *make

@@ -16,6 +16,10 @@ The openings, endings and everything said about them come from [AnimeThemes.moe]
 - `votes`: which account said what.
 - `tools`: how it's all made. Fingerprints need a Mac (`make-fingerprints.swift`), the rest runs anywhere.
 
+## What's new at AnimeThemes
+
+A workflow (`weekly.yml`) asks AnimeThemes for its list, renews what the files here say and makes the fingerprints that are missing, the newest anime first. It downloads at most 30 sounds, one after another, and deletes them right away. What is still missing is in `data/missing.json`; Nuvio makes those itself when somebody plays the anime.
+
 ## How viewers help
 
 Only with *Share Found Openings and Endings* turned on in Nuvio, which is off by default and asks to sign in to GitHub. Nuvio then opens an issue here for an episode it found something out about, and closes it right away. A few minutes later it's in the database.

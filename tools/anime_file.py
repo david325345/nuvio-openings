@@ -4,13 +4,14 @@ import json, os, urllib.request
 ROOT = os.environ.get('OPENINGS_ROOT') or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, 'data'); MAL = os.path.join(DATA, 'mal'); INDEX = os.path.join(DATA, 'index.json')
 SITE = os.environ.get('ANIMETHEMES_API', 'https://rs.animethemes.moe/graphql')
-QUESTION = '''query($id:[Int!]){filterAnimeByExternalSite(site:MAL,id:$id){
+FIELDS = '''
  id slug siteUrl title{romaji english native} synonyms{text language} format season year
  resourcesV2{site externalId link} series{nodes{title{romaji}}} studios{nodes{name}}
  themes{id type sequence slug group{name}
   song{title{romaji native} resourcesV2{site externalId link}} staff{alias role artist{name{main native}}}
   entries{id version episodes notes nsfw spoiler
-   videos{nodes{id link source resolution overlap nc lyrics subbed uncen size tags audio{id link size}}}}}}}'''
+   videos{nodes{id link source resolution overlap nc lyrics subbed uncen size tags audio{id link size}}}}}'''
+QUESTION = 'query($id:[Int!]){filterAnimeByExternalSite(site:MAL,id:$id){' + FIELDS + '}}'
 
 def write(path, thing):
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -24,7 +25,7 @@ def load(path, otherwise=None):
 def ask(mal):
     """What AnimeThemes says about an anime, or None when it isn't there."""
     question = urllib.request.Request(SITE, json.dumps({'query': QUESTION, 'variables': {'id': [mal]}}).encode(), {'Content-Type': 'application/json', 'User-Agent': 'nuvio-openings/2'})
-    with urllib.request.urlopen(question, timeout=30) as r: found = json.load(r)['data']['filterAnimeByExternalSite']
+    with urllib.request.urlopen(question, timeout=60) as r: found = json.load(r)['data']['filterAnimeByExternalSite']
     return {**found[0], 'themes': [t for a in found for t in a['themes']]} if found else None
 
 def audios(anime):
