@@ -1,0 +1,29 @@
+name: Take contributions
+# A viewer's Nuvio opens an issue for each episode it found something out about. Every run takes all of the
+# new ones, so it doesn't matter when GitHub leaves out a run that waited behind another.
+on:
+  issues:
+    types: [opened]
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: read
+concurrency:
+  group: take
+jobs:
+  take:
+    if: github.event_name != 'issues' || startsWith(github.event.issue.title, 'Opening:')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 tools/take-contributions.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: |
+          git add data votes
+          git diff --cached --quiet && exit 0
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm 'What viewers found out'
+          git pull -q --rebase && git push -q

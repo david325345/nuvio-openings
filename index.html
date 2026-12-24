@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nuvio openings</title>
+<style>
+:root{color-scheme:dark;--bg:#0d0d0d;--text:#f4f5f7;--soft:#a9adb6;--surface:rgba(255,255,255,.045);--line:rgba(255,255,255,.105);--accent:#83b9ff;--ink:#07111e;--ok:#4fd1a1}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 ui-sans-serif,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+main{max-width:920px;margin:auto;padding:clamp(28px,6vw,64px) max(16px,4vw)}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px}
+h2{font-size:22px;margin:56px 0 12px}
+p{margin:0 0 12px;max-width:66ch;color:var(--soft)}
+a{color:var(--accent)}
+label{display:block;margin:32px 0 8px;font-weight:600}
+input{width:100%;height:52px;padding:0 18px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--text);font:inherit;font-size:17px}
+input:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#count{margin:12px 0 0;font-size:14px}
+#list{list-style:none;margin:20px 0 0;padding:0;border-top:1px solid var(--line)}
+#list>li{padding:22px 0;border-bottom:1px solid var(--line)}
+h3{font-size:19px;line-height:1.25;margin:0}
+.under{font-size:14px;margin:2px 0 14px}
+.opening{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:10px 0}
+.slug{justify-self:start;padding:3px 9px;border-radius:8px;background:var(--accent);color:var(--ink);font-weight:700;font-size:14px}
+.facts{color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums;text-align:right}
+.when{display:block;color:var(--soft);font-size:14px}
+.file{display:inline-block;margin-top:8px;font-size:14px}
+button{margin-top:20px;height:44px;padding:0 20px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
+ol{margin:0;padding-left:22px;color:var(--soft);max-width:66ch}
+li::marker{color:var(--accent)}
+ol li{margin-bottom:8px}
+[hidden]{display:none}
+@media(max-width:520px){.opening{grid-template-columns:52px minmax(0,1fr)}.facts{grid-column:2;text-align:left}}
+</style>
+</head>
+<body>
+<main>
+<h1>Nuvio openings</h1>
+<p>Fingerprints that let Nuvio recognize an anime's opening by its sound and offer Skip Intro from the first episode. It works whichever release you play, wherever in the episode the opening starts.</p>
+<p>This is a small sample to try the idea out.</p>
+
+<label for="search">Find an anime</label>
+<input id="search" type="search" placeholder="Title, song, or MyAnimeList, AniList or AniDB number" autocomplete="off" spellcheck="false">
+<p id="count" role="status">Loading…</p>
+<ul id="list"></ul>
+<button id="more" hidden>Show more</button>
+
+<h2>How it works</h2>
+<ol>
+<li>Nuvio works out which anime and episode you are playing.</li>
+<li>It downloads that anime's fingerprint file from here, usually 20 to 50 KB.</li>
+<li>While the episode plays, your Apple TV compares its sound with the fingerprint. The sound never leaves the Apple TV.</li>
+<li>When they match, Skip Intro appears.</li>
+</ol>
+
+<h2>What a fingerprint is</h2>
+<p>A short description of how a piece of music sounds, made with Apple's ShazamKit. It holds no music, and the opening can't be played back from it.</p>
+<p>The fingerprints are made from the openings on <a href="https://animethemes.moe">AnimeThemes</a>. Each file also keeps what AnimeThemes knows about the anime and its songs, such as which episodes an opening belongs to, so a new opening halfway through a season is recognized too.</p>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id), page = 50;
+let all = [], shown = page;
+const make = (tag, name, text) => { const e = document.createElement(tag); if (name) e.className = name; if (text != null) e.textContent = text; return e; };
+const plain = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const season = a => [a.season && a.season[0] + a.season.slice(1).toLowerCase(), a.year].filter(Boolean).join(' ');
+const episodes = text => {
+  if (!text) return 'Every episode';
+  if (/^\d+-$/.test(text)) return text === '1-' ? 'Every episode so far' : `From episode ${parseInt(text)}`;
+  return (/^\d+$/.test(text) ? 'Episode ' : 'Episodes ') + text.replace(/-/g, '–');
+};
+const length = s => `${Math.floor(Math.round(s) / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`;
+const about = o => { const e = make('span', '', o.song || 'Unknown song'); e.append(make('span', 'when', [o.group, episodes(o.episodes)].filter(Boolean).join(' · '))); return e; };
+function row(a) {
+  const li = make('li'); li.append(make('h3', '', a.english || a.title));
+  li.append(make('p', 'under', [a.english && a.english !== a.title ? a.title : '', season(a)].filter(Boolean).join(' · ')));
+  for (const o of a.songs) {
+    const line = make('div', 'opening');
+    line.append(make('span', 'slug', o.slug + (o.version > 1 ? ` v${o.version}` : '')), about(o), make('span', 'facts', `${length(o.seconds)} · ${Math.round(o.bytes * .75 / 1000)} KB`));
+    li.append(line);
+  }
+  if (!a.songs.length) li.append(make('p', '', 'No opening to recognize.'));
+  const link = make('a', 'file', 'Fingerprint file'); link.href = `data/mal/${Number(a.mal)}.json`; li.append(link);
+  return li;
+}
+function draw() {
+  const words = plain($('search').value).split(/\s+/).filter(Boolean);
+  const found = all.filter(a => words.every(w => plain([a.title, a.english, a.native, ...a.synonyms, a.mal, a.anilist, a.anidb, ...a.songs.map(o => o.song)].join(' ')).includes(w)));
+  $('list').replaceChildren(...found.slice(0, shown).map(row));
+  const n = found.reduce((s, a) => s + a.songs.length, 0);
+  $('count').textContent = found.length ? `${found.length} anime, ${n} fingerprint${n === 1 ? '' : 's'}` : 'No fingerprint for that yet. Nuvio can still learn the opening from two episodes you watch.';
+  $('more').hidden = found.length <= shown;
+}
+$('search').addEventListener('input', () => { shown = page; draw(); });
+$('more').addEventListener('click', () => { shown += page; draw(); });
+fetch('data/index.json').then(r => { if (!r.ok) throw r.status; return r.json(); }).then(d => { all = d; draw(); })
+  .catch(() => { $('count').textContent = 'The list could not be loaded. Try again in a moment.'; });
+}
+</script>
+</body>
+</html>

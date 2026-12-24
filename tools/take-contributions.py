@@ -1,0 +1,154 @@
+"""Puts what viewers sent into the database.
+  python3 tools/take-contributions.py            what is new among the repository's issues (on GitHub)
+  python3 tools/take-contributions.py --folder F files F/*.json: {"user": 1, "body": "…"}, for trying it out
+
+A viewer's Nuvio opens an issue with a JSON block, `Opening: <show> S01E02`, and closes it. Whatever they
+write is only data here: every number is checked and nothing of it is run or copied as it is.
+
+votes/<show>.json     who said what, one voice for each GitHub account. The times most of them agree on go to
+data/shared/<show>.json, together with openings learned from episodes. When two disagree, there are none
+                      until a third one decides.
+data/mal/<id>.json    gets fingerprints of AnimeThemes' sounds that were missing.
+votes/last.json       the last issue taken."""
+import base64, collections, glob, json, os, re, sys, urllib.request
+from anime_file import DATA, INDEX, MAL, ROOT, ask, audios, compose, load, save_index, write
+
+VOTES = os.path.join(ROOT, 'votes'); LAST = os.path.join(VOTES, 'last.json')
+TITLE = re.compile(r'Opening: (?:mal-|tt)\d+ S\d+E\d+'); BLOCK = re.compile(r'^```json\s*\n(.*)\n```\s*$', re.S | re.M)
+SHOW = re.compile(r'mal-[1-9]\d{0,6}|tt\d{5,10}')
+LINK = re.compile(r'https://a\.animethemes\.moe/[\w.-]+\.ogg')
+MOST_SOUNDS, MOST_FILES, MOST_ISSUES = 4, 5000, 1000      # learned openings of a season, files of a show, issues at a time
+LONGEST = {'opening': 180, 'ending': 240}
+
+def number(x, low, high): return isinstance(x, (int, float)) and not isinstance(x, bool) and low <= x <= high
+def whole(x, low, high): return isinstance(x, int) and number(x, low, high)
+
+def times(x, duration, longest):
+    """Start and end in seconds, or None when they can't be an opening's or an ending's."""
+    if not isinstance(x, dict) or not number(x.get('start'), 0, duration) or not number(x.get('end'), 0, duration + 1): return None
+    return {'start': round(x['start'], 2), 'end': round(x['end'], 2)} if 5 <= x['end'] - x['start'] <= longest else None
+
+def tracks(x):
+    """Languages of the file's own sounds and subtitles, one for each track."""
+    if not isinstance(x, dict): return None
+    of = {kind: x.get(kind) for kind in ('audio', 'subtitles')}
+    good = all(isinstance(l, list) and len(l) <= 100 and all(isinstance(c, str) and re.fullmatch(r'[a-z]{2,3}(-[a-z0-9]{2,8})*', c) for c in l) for l in of.values())
+    return of if good and of['audio'] else None
+
+def signature(x):
+    if not isinstance(x, str) or not 100 < len(x) < 400_000: return False
+    try: base64.b64decode(x, validate=True); return True
+    except ValueError: return False
+
+def learned(x, duration):
+    """The opening's own part of the episode, with its fingerprint."""
+    if not isinstance(x, dict) or not isinstance(x.get('pieces'), list) or not 1 <= len(x['pieces']) <= 12: return None
+    opening = times(x.get('opening'), duration, LONGEST['opening'])
+    if not opening or not whole(x.get('episode'), 1, 5000): return None
+    pieces = []
+    for p in x['pieces']:
+        if not isinstance(p, dict) or not number(p.get('start'), 0, duration) or not number(p.get('duration'), 1, 600) or not signature(p.get('signature')): return None
+        pieces.append({'start': p['start'], 'duration': p['duration'], 'signature': p['signature']})
+    return {'episode': x['episode'], 'pieces': pieces, 'opening': opening}
+
+def read(body):
+    block = BLOCK.search((body or '').replace('\r\n', '\n'))
+    if not block: raise ValueError('no data')
+    try: x = json.loads(block[1], parse_constant=lambda name: None)
+    except RecursionError: raise ValueError('not data') from None
+    if not isinstance(x, dict) or x.get('format') != 1 or not isinstance(x.get('show'), str) or not SHOW.fullmatch(x['show']): raise ValueError('not a show')
+    if not whole(x.get('season'), 1, 200) or not whole(x.get('episode'), 1, 5000) or not number(x.get('duration'), 60, 6 * 3600): raise ValueError('not an episode')
+    return x
+
+def same(file, x, size, own):
+    """The same file has the same size and length, or without the size its exact length and its tracks."""
+    if (file['season'], file['episode']) != (x['season'], x['episode']): return False
+    if size or file.get('size'): return file.get('size') == size and abs(file['duration'] - x['duration']) < 1
+    return file.get('tracks') == own and abs(file['duration'] - x['duration']) < 0.05
+
+def agreed(votes):
+    """The times most viewers sent. Within a second it is the same; an even split decides nothing."""
+    groups = []
+    for v in votes:
+        for g in groups:
+            if abs(g[0]['start'] - v['start']) < 1 and abs(g[0]['end'] - v['end']) < 1: g.append(v); break
+        else: groups.append([v])
+    groups.sort(key=len, reverse=True)
+    return groups[0][0] if groups and (len(groups) == 1 or len(groups[0]) > len(groups[1])) else None
+
+def take(contributions):
+    """(GitHub account's number, contribution) of each, already checked by `read`."""
+    votes, openings, themes = {}, {}, collections.defaultdict(dict)
+    for user, x in contributions:
+        show, duration = x['show'], x['duration']
+        size, own = x['size'] if whole(x.get('size'), 1_000_000, 200 * 10**9) else None, tracks(x.get('tracks'))
+        files = votes.setdefault(show, load(os.path.join(VOTES, show + '.json'), []))
+        said = {kind: t for kind, longest in LONGEST.items() if (t := times(x.get(kind), duration, longest))}
+        if said and (size or own):
+            file = next((f for f in files if same(f, x, size, own)), None)
+            if not file and len(files) < MOST_FILES:
+                file = {'season': x['season'], 'episode': x['episode'], 'duration': duration, 'opening': {}, 'ending': {}, **({'size': size} if size else {}), **({'tracks': own} if own else {})}
+                files.append(file)
+            if file:
+                for kind, t in said.items(): file[kind][str(user)] = t
+        sound = learned(x.get('learned'), duration)
+        if sound: openings.setdefault(show, []).append({'season': x['season'], 'sound': sound})
+        if show.startswith('mal-'):
+            for t in (x.get('themes') if isinstance(x.get('themes'), list) else [])[:20]:
+                if isinstance(t, dict) and isinstance(t.get('link'), str) and LINK.fullmatch(t['link']) and number(t.get('seconds'), 5, 600) and signature(t.get('signature')):
+                    themes[int(show[4:])].setdefault(t['link'], {'signature': t['signature'], 'seconds': t['seconds'], 'soundFrom': 'viewer'})
+    for show, files in votes.items():
+        place = os.path.join(DATA, 'shared', show + '.json'); old = load(place, {'format': 1, 'files': [], 'openings': []})
+        new = {'format': 1, 'files': [], 'openings': list(old['openings'])}
+        for f in sorted(files, key=lambda f: (f['season'], f['episode'], f.get('size') or 0, f['duration'])):
+            best = {kind: b for kind in LONGEST if (b := agreed(list(f[kind].values())))}
+            if best: new['files'].append({**{k: v for k, v in f.items() if k not in LONGEST}, **best})
+        for one in openings.get(show, []):
+            of = [o for o in new['openings'] if o['season'] == one['season']]
+            if len(of) < MOST_SOUNDS and one['sound']['episode'] not in [o['sound']['episode'] for o in of]: new['openings'].append(one)
+        if files: write(os.path.join(VOTES, show + '.json'), files)
+        if new != old: write(place, new)
+    added = 0; lines = {a['mal']: a for a in load(INDEX, [])} if themes else {}
+    for mal, of in themes.items():
+        path = os.path.join(MAL, f'{mal}.json'); file = load(path) or {'sounds': {}}; anime = file.get('anime')
+        # Sounds AnimeThemes got after the file was made aren't in it.
+        if not anime or not of.keys() <= {a['link'] for _, _, a in audios(anime)}:
+            try: anime = ask(mal) or anime
+            except (OSError, ValueError, KeyError, TypeError) as e: print('AnimeThemes does not answer about', mal, type(e).__name__)
+        if not anime: continue
+        links = {a['id']: a['link'] for _, _, a in audios(anime)}
+        new = [i for i, link in links.items() if link in of and str(i) not in file['sounds']]
+        found = compose(mal, anime, lambda audio: file['sounds'].get(str(audio)) or of.get(links[audio])) if new else None
+        if found: write(path, found[0]); lines[mal] = found[1]; added += len(new)
+    if added: save_index(lines.values())
+    return added
+
+def issues(after):
+    """New issues, the oldest first: (number, account, title, body). Closed or open is the same."""
+    api, repository, token = os.environ.get('GITHUB_API_URL', 'https://api.github.com'), os.environ['GITHUB_REPOSITORY'], os.environ['GITHUB_TOKEN']
+    found, page = [], 1
+    while True:
+        question = urllib.request.Request(f'{api}/repos/{repository}/issues?state=all&sort=created&direction=desc&per_page=100&page={page}',
+                                          headers={'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json', 'User-Agent': 'nuvio-openings/2'})
+        with urllib.request.urlopen(question, timeout=30) as r: some = json.load(r)
+        found += [(i['number'], i['user']['id'], i['title'], i['body']) for i in some if i['number'] > after and i.get('user')]
+        if len(some) < 100 or some[-1]['number'] <= after: return sorted(found)[:MOST_ISSUES]
+        page += 1
+
+def main():
+    if '--folder' in sys.argv:
+        new, last = [], None
+        for n, path in enumerate(sorted(glob.glob(os.path.join(sys.argv[sys.argv.index('--folder') + 1], '*.json')))):
+            x = load(path); new.append((n, x['user'], x['title'], x['body']))
+    else:
+        last = load(LAST, {'issue': 0})['issue']; new = issues(last)
+    good = []
+    for n, user, title, body in new:
+        if not TITLE.fullmatch(title or ''): continue      # somebody wrote to us
+        try: good.append((user, read(body)))
+        except ValueError as e: print('refused', n, e if type(e) is ValueError else 'not JSON')
+    added = take(good)
+    if new and last is not None: write(LAST, {'issue': new[-1][0]})
+    print(f'{len(new)} new issues, {len(good)} taken, {added} new fingerprints of themes')
+
+if __name__ == '__main__': main()

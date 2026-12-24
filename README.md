@@ -1,0 +1,32 @@
+# Nuvio openings
+
+Fingerprints of anime openings and endings, and where openings and endings are in episodes. [Nuvio](https://github.com/bobsupra/NuvioTVOS) for Apple TV recognizes them by sound and shows its Skip button at the right place, whatever release you play.
+
+**This is a trial with a sample of 20 anime.**
+
+No sound or video is here. A fingerprint is a short description of how a song sounds, made with Apple's ShazamKit; the song can't be played back from it.
+
+The openings, endings and everything said about them come from [AnimeThemes.moe](https://animethemes.moe). Thank you!
+
+## What's here
+
+- `data/mal/<MyAnimeList id>.json`: one anime. `anime` is what AnimeThemes says about it: titles, year, season, studio, its numbers at MyAnimeList, AniList and AniDB, its openings and endings with their songs, episodes, versions and videos. `sounds` has the fingerprint of each sound under AnimeThemes' number of the sound.
+- `data/index.json`: all of them in one list, without the fingerprints. `index.html` shows it.
+- `data/shared/<show>.json`: what viewers found out, by `mal-<number>` for an anime and by the IMDb id for any other show: where the opening and the ending are in a file of a certain size and length, and openings learned from episodes.
+- `votes`: which account said what.
+- `tools`: how it's all made. Fingerprints need a Mac (`make-fingerprints.swift`), the rest runs anywhere.
+
+## How viewers help
+
+Only with *Share Found Openings and Endings* turned on in Nuvio, which is off by default and asks to sign in to GitHub. Nuvio then opens an issue here for an episode it found something out about, and closes it right away. A few minutes later it's in the database.
+
+**Issues are public, under the name of your GitHub account.** Everybody can see which episodes you sent. Each has only what the database lacks:
+
+- the show's numbers and name, the season and the episode,
+- the file's size and length and the languages of its sound and subtitle tracks,
+- where the opening and the ending are, and what told it,
+- the fingerprint of an opening nobody had yet.
+
+Never links, file names, add-ons or anything else about you.
+
+Every account has one voice for each file. When two disagree about the times, nobody's count until a third one decides.

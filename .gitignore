@@ -1,0 +1,5 @@
+work/
+__pycache__/
+tools/from-backup.py
+tools/progress.sh
+.DS_Store
