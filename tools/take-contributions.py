@@ -7,7 +7,7 @@ write is only data here: every number is checked and nothing of it is run or cop
 
 votes/<show>.json     who said what, one voice for each GitHub account. The times most of them agree on go to
 data/shared/<show>.json, together with openings learned from episodes. When two disagree, there are none
-                      until a third one decides.
+                      until a third one decides. "None" is a voice too: the time doesn't fit.
 data/mal/<id>.json    gets fingerprints of AnimeThemes' sounds that were missing.
 votes/last.json       the last issue taken."""
 import base64, collections, glob, json, os, re, sys, urllib.request
@@ -17,7 +17,7 @@ VOTES = os.path.join(ROOT, 'votes'); LAST = os.path.join(VOTES, 'last.json')
 TITLE = re.compile(r'Opening: (?:mal-|tt)\d+ S\d+E\d+'); BLOCK = re.compile(r'^```json\s*\n(.*)\n```\s*$', re.S | re.M)
 SHOW = re.compile(r'mal-[1-9]\d{0,6}|tt\d{5,10}')
 LINK = re.compile(r'https://a\.animethemes\.moe/[\w.-]+\.ogg')
-MOST_SOUNDS, MOST_FILES, MOST_NAMES, MOST_ISSUES = 4, 5000, 5, 1000      # learned openings of a season, files of a show, names of a file, issues at a time
+MOST_SOUNDS, MOST_FILES, MOST_NAMES, MOST_ISSUES = 4, 5000, 5, 1000      # learned openings of a season in one language, files of a show, names of a file, issues at a time
 LONGEST = {'opening': 180, 'ending': 240}
 IDS = {'imdb': re.compile(r'tt\d{5,10}'), **{k: re.compile(r'[1-9]\d{0,9}') for k in ('mal', 'anilist', 'anidb', 'kitsu', 'tmdb', 'tvdb')}}
 
@@ -80,12 +80,14 @@ def called(file, x, name, own):
     sounds = [t['audio'] for t in (file.get('tracks'), own) if t]
     return (file['season'], file['episode']) == (x['season'], x['episode']) and name in file.get('names', {}) and abs(file['duration'] - x['duration']) < 1 and (len(sounds) < 2 or sounds[0] == sounds[1])
 
+def alike(a, b): return a is b if None in (a, b) else abs(a['start'] - b['start']) < 1 and abs(a['end'] - b['end']) < 1
+
 def agreed(votes):
     """The times most viewers sent. Within a second it is the same; an even split decides nothing."""
     groups = []
     for v in votes:
         for g in groups:
-            if abs(g[0]['start'] - v['start']) < 1 and abs(g[0]['end'] - v['end']) < 1: g.append(v); break
+            if alike(g[0], v): g.append(v); break
         else: groups.append([v])
     groups.sort(key=len, reverse=True)
     return groups[0][0] if groups and (len(groups) == 1 or len(groups[0]) > len(groups[1])) else None
@@ -109,10 +111,11 @@ def take(contributions):
         size, own = x['size'] if whole(x.get('size'), 1_000_000, 200 * 10**9) else None, tracks(x.get('tracks'))
         name = x['nameHash'] if isinstance(x.get('nameHash'), str) and re.fullmatch(r'[0-9a-f]{64}', x['nameHash']) else None
         files = votes.setdefault(show, load(os.path.join(VOTES, show + '.json'), []))
-        said = {kind: t for kind, longest in LONGEST.items() if (t := times(x.get(kind), duration, longest))}
+        wrong = x['wrong'] if isinstance(x.get('wrong'), list) else []
+        said = {kind: t for kind, longest in LONGEST.items() if (t := times(x.get(kind), duration, longest)) or kind in wrong}
         if said and (size or own or name):
             file = next((f for f in files if same(f, x, size, own)), None) or next((f for f in files if name and called(f, x, name, own)), None)
-            if not file and len(files) < MOST_FILES:
+            if not file and any(said.values()) and len(files) < MOST_FILES:
                 file = {'season': x['season'], 'episode': x['episode'], 'duration': duration, 'opening': {}, 'ending': {}, **({'size': size} if size else {}), **({'tracks': own} if own else {})}
                 files.append(file)
             if file:
@@ -125,7 +128,9 @@ def take(contributions):
                     file['names'].setdefault(name, []).append(str(user))
                     file['names'] = {n: of for n, of in file['names'].items() if of}
         sound = learned(x.get('learned'), duration)
-        if sound: openings.setdefault(show, []).append({'season': x['season'], 'sound': sound})
+        language = x.get('audioLanguage')      # a dub can have a song of its own
+        known_as = {'language': language} if isinstance(language, str) and re.fullmatch(r'[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*', language) else {}
+        if sound: openings.setdefault(show, []).append({'season': x['season'], 'sound': sound, **known_as})
         if show.startswith('mal-'):
             for t in (x.get('themes') if isinstance(x.get('themes'), list) else [])[:20]:
                 if isinstance(t, dict) and isinstance(t.get('link'), str) and LINK.fullmatch(t['link']) and number(t.get('seconds'), 5, 600) and signature(t.get('signature')):
@@ -139,7 +144,7 @@ def take(contributions):
             names = sorted(f.get('names', {}), key=lambda n: (-len(f['names'][n]), n))[:MOST_NAMES]
             if best: new['files'].append({**{k: v for k, v in f.items() if k not in LONGEST and k not in ('ids', 'names')}, **({'names': names} if names else {}), **best})
         for one in openings.get(show, []):
-            of = [o for o in new['openings'] if o['season'] == one['season']]
+            of = [o for o in new['openings'] if (o['season'], o.get('language')) == (one['season'], one.get('language'))]
             if len(of) < MOST_SOUNDS and one['sound']['episode'] not in [o['sound']['episode'] for o in of]: new['openings'].append(one)
         if files: write(os.path.join(VOTES, show + '.json'), files)
         if new != old: write(place, new)

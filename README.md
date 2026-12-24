@@ -33,4 +33,4 @@ Only with *Share Found Openings and Endings* turned on in Nuvio, which is off by
 
 Never links, readable file names, add-ons or anything else about you.
 
-Every account has one voice for each file. When two disagree about the times, nobody's count until a third one decides.
+Every account has one voice for each file. When two disagree about the times, nobody's count until a third one decides. Saying that a time doesn't fit is a voice too. A dub with a song of its own has its openings next to the original's.
