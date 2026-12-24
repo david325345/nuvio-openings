@@ -1,8 +1,8 @@
-"""One anime's file data/mal/<MyAnimeList id>.json and its line in data/index.json."""
+"""One anime's file data/mal/<MyAnimeList id>.json, its line in data/index.json and its other numbers in data/ids.json."""
 import json, os, urllib.request
 
 ROOT = os.environ.get('OPENINGS_ROOT') or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA = os.path.join(ROOT, 'data'); MAL = os.path.join(DATA, 'mal'); INDEX = os.path.join(DATA, 'index.json')
+DATA = os.path.join(ROOT, 'data'); MAL = os.path.join(DATA, 'mal'); INDEX = os.path.join(DATA, 'index.json'); IDS = os.path.join(DATA, 'ids.json')
 SITE = os.environ.get('ANIMETHEMES_API', 'https://rs.animethemes.moe/graphql')
 FIELDS = '''
  id slug siteUrl title{romaji english native} synonyms{text language} format season year
@@ -60,7 +60,16 @@ def compose(mal, anime, fingerprint):
         if r['externalId']: ids.setdefault(r['site'], r['externalId'])
     t = anime['title']
     return {'format': 2, 'source': 'AnimeThemes.moe', 'anime': anime, 'sounds': sounds}, {
-        'mal': mal, 'anilist': ids.get('ANILIST'), 'anidb': ids.get('ANIDB'), 'title': t['romaji'] or '?', 'english': t['english'], 'native': t['native'],
+        'mal': mal, 'anilist': ids.get('ANILIST'), 'anidb': ids.get('ANIDB'), 'kitsu': ids.get('KITSU'), 'title': t['romaji'] or '?', 'english': t['english'], 'native': t['native'],
         'synonyms': [s['text'] for s in anime['synonyms']], 'year': anime['year'], 'season': anime['season'], 'songs': songs}
 
-def save_index(lines): write(INDEX, sorted(lines, key=lambda a: (-(a['year'] or 0), -a['mal'])))
+def save_index(lines):
+    """The page's list, and which MyAnimeList number belongs to another site's. A number that two of
+    them share is left out: only the episode would tell which one it is."""
+    lines = sorted(lines, key=lambda a: (-(a['year'] or 0), -a['mal'])); ids = {}
+    for site in ('anilist', 'kitsu', 'anidb'):
+        numbers = {}
+        for a in lines:
+            if a.get(site): numbers.setdefault(str(a[site]), []).append(a['mal'])
+        ids[site] = {n: mal[0] for n, mal in numbers.items() if len(mal) == 1}
+    write(INDEX, lines); write(IDS, ids)
