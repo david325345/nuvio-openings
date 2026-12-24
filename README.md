@@ -12,7 +12,7 @@ The openings, endings and everything said about them come from [AnimeThemes.moe]
 
 - `data/mal/<MyAnimeList id>.json`: one anime. `anime` is what AnimeThemes says about it: titles, year, season, studio, its numbers at MyAnimeList, AniList and AniDB, its openings and endings with their songs, episodes, versions and videos. `sounds` has the fingerprint of each sound under AnimeThemes' number of the sound.
 - `data/index.json`: all of them in one list, without the fingerprints. `index.html` shows it.
-- `data/shared/<show>.json`: what viewers found out, by `mal-<number>` for an anime and by the IMDb id for any other show: where the opening and the ending are in a file of a certain size and length, and openings learned from episodes.
+- `data/shared/<show>.json`: what viewers found out, by `mal-<number>` for an anime and by the IMDb id for any other show: where the opening and the ending are in a file of a certain size and length, and openings learned from episodes. `ids` are the show's numbers at IMDb, TMDB, TheTVDB, MyAnimeList, AniList, AniDB and Kitsu; for anime Nuvio takes them from [Fribb/anime-lists](https://github.com/Fribb/anime-lists) (ODbL) and [AniBridge](https://github.com/anibridge/anibridge-mappings).
 - `votes`: which account said what.
 - `tools`: how it's all made. Fingerprints need a Mac (`make-fingerprints.swift`), the rest runs anywhere.
 

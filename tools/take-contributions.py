@@ -19,6 +19,7 @@ SHOW = re.compile(r'mal-[1-9]\d{0,6}|tt\d{5,10}')
 LINK = re.compile(r'https://a\.animethemes\.moe/[\w.-]+\.ogg')
 MOST_SOUNDS, MOST_FILES, MOST_ISSUES = 4, 5000, 1000      # learned openings of a season, files of a show, issues at a time
 LONGEST = {'opening': 180, 'ending': 240}
+IDS = {'imdb': re.compile(r'tt\d{5,10}'), **{k: re.compile(r'[1-9]\d{0,9}') for k in ('mal', 'anilist', 'anidb', 'kitsu', 'tmdb', 'tvdb')}}
 
 def number(x, low, high): return isinstance(x, (int, float)) and not isinstance(x, bool) and low <= x <= high
 def whole(x, low, high): return isinstance(x, int) and number(x, low, high)
@@ -34,6 +35,12 @@ def tracks(x):
     of = {kind: x.get(kind) for kind in ('audio', 'subtitles')}
     good = all(isinstance(l, list) and len(l) <= 100 and all(isinstance(c, str) and re.fullmatch(r'[a-z]{2,3}(-[a-z0-9]{2,8})*', c) for c in l) for l in of.values())
     return of if good and of['audio'] else None
+
+def ids(x, show):
+    """The show's numbers elsewhere."""
+    if not isinstance(x, dict): x = {}
+    of = {k: x[k] for k, shape in IDS.items() if isinstance(x.get(k), str) and shape.fullmatch(x[k])}
+    return {**of, **({'mal': show[4:]} if show.startswith('mal-') else {'imdb': show})}
 
 def signature(x):
     if not isinstance(x, str) or not 100 < len(x) < 400_000: return False
@@ -78,6 +85,17 @@ def agreed(votes):
     groups.sort(key=len, reverse=True)
     return groups[0][0] if groups and (len(groups) == 1 or len(groups[0]) > len(groups[1])) else None
 
+def known(files):
+    """The show's numbers most accounts sent; none where two are even."""
+    said, best = collections.defaultdict(dict), {}
+    for f in files:
+        for user, of in f.get('ids', {}).items():
+            for k, v in of.items(): said[k][user] = v
+    for k, by in said.items():
+        first = collections.Counter(by.values()).most_common(2)
+        if len(first) == 1 or first[0][1] > first[1][1]: best[k] = first[0][0]
+    return best
+
 def take(contributions):
     """(GitHub account's number, contribution) of each, already checked by `read`."""
     votes, openings, themes = {}, {}, collections.defaultdict(dict)
@@ -93,6 +111,7 @@ def take(contributions):
                 files.append(file)
             if file:
                 for kind, t in said.items(): file[kind][str(user)] = t
+                file.setdefault('ids', {})[str(user)] = ids(x.get('ids'), show)
         sound = learned(x.get('learned'), duration)
         if sound: openings.setdefault(show, []).append({'season': x['season'], 'sound': sound})
         if show.startswith('mal-'):
@@ -102,9 +121,10 @@ def take(contributions):
     for show, files in votes.items():
         place = os.path.join(DATA, 'shared', show + '.json'); old = load(place, {'format': 1, 'files': [], 'openings': []})
         new = {'format': 1, 'files': [], 'openings': list(old['openings'])}
+        if numbers := known(files) or old.get('ids'): new['ids'] = numbers
         for f in sorted(files, key=lambda f: (f['season'], f['episode'], f.get('size') or 0, f['duration'])):
             best = {kind: b for kind in LONGEST if (b := agreed(list(f[kind].values())))}
-            if best: new['files'].append({**{k: v for k, v in f.items() if k not in LONGEST}, **best})
+            if best: new['files'].append({**{k: v for k, v in f.items() if k not in LONGEST and k != 'ids'}, **best})
         for one in openings.get(show, []):
             of = [o for o in new['openings'] if o['season'] == one['season']]
             if len(of) < MOST_SOUNDS and one['sound']['episode'] not in [o['sound']['episode'] for o in of]: new['openings'].append(one)
