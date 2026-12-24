@@ -27,10 +27,10 @@ Only with *Share Found Openings and Endings* turned on in Nuvio, which is off by
 **Issues are public, under the name of your GitHub account.** Everybody can see which episodes you sent. Each has only what the database lacks:
 
 - the show's numbers and name, the season and the episode,
-- the file's size and length and the languages of its sound and subtitle tracks,
+- the file's size and length, the languages of its sound and subtitle tracks, and its name as a hash (SHA-256): the name can't be read from it, but whoever has a file with the same name can tell it's that one,
 - where the opening and the ending are, and what told it,
 - the fingerprint of an opening nobody had yet.
 
-Never links, file names, add-ons or anything else about you.
+Never links, readable file names, add-ons or anything else about you.
 
 Every account has one voice for each file. When two disagree about the times, nobody's count until a third one decides.

@@ -17,7 +17,7 @@ VOTES = os.path.join(ROOT, 'votes'); LAST = os.path.join(VOTES, 'last.json')
 TITLE = re.compile(r'Opening: (?:mal-|tt)\d+ S\d+E\d+'); BLOCK = re.compile(r'^```json\s*\n(.*)\n```\s*$', re.S | re.M)
 SHOW = re.compile(r'mal-[1-9]\d{0,6}|tt\d{5,10}')
 LINK = re.compile(r'https://a\.animethemes\.moe/[\w.-]+\.ogg')
-MOST_SOUNDS, MOST_FILES, MOST_ISSUES = 4, 5000, 1000      # learned openings of a season, files of a show, issues at a time
+MOST_SOUNDS, MOST_FILES, MOST_NAMES, MOST_ISSUES = 4, 5000, 5, 1000      # learned openings of a season, files of a show, names of a file, issues at a time
 LONGEST = {'opening': 180, 'ending': 240}
 IDS = {'imdb': re.compile(r'tt\d{5,10}'), **{k: re.compile(r'[1-9]\d{0,9}') for k in ('mal', 'anilist', 'anidb', 'kitsu', 'tmdb', 'tvdb')}}
 
@@ -73,7 +73,12 @@ def same(file, x, size, own):
     """The same file has the same size and length, or without the size its exact length and its tracks."""
     if (file['season'], file['episode']) != (x['season'], x['episode']): return False
     if size or file.get('size'): return file.get('size') == size and abs(file['duration'] - x['duration']) < 1
-    return file.get('tracks') == own and abs(file['duration'] - x['duration']) < 0.05
+    return bool(own) and file.get('tracks') == own and abs(file['duration'] - x['duration']) < 0.05
+
+def called(file, x, name, own):
+    """The same name, length and sounds: some add-ons only say about how big a file is."""
+    sounds = [t['audio'] for t in (file.get('tracks'), own) if t]
+    return (file['season'], file['episode']) == (x['season'], x['episode']) and name in file.get('names', {}) and abs(file['duration'] - x['duration']) < 1 and (len(sounds) < 2 or sounds[0] == sounds[1])
 
 def agreed(votes):
     """The times most viewers sent. Within a second it is the same; an even split decides nothing."""
@@ -102,16 +107,23 @@ def take(contributions):
     for user, x in contributions:
         show, duration = x['show'], x['duration']
         size, own = x['size'] if whole(x.get('size'), 1_000_000, 200 * 10**9) else None, tracks(x.get('tracks'))
+        name = x['nameHash'] if isinstance(x.get('nameHash'), str) and re.fullmatch(r'[0-9a-f]{64}', x['nameHash']) else None
         files = votes.setdefault(show, load(os.path.join(VOTES, show + '.json'), []))
         said = {kind: t for kind, longest in LONGEST.items() if (t := times(x.get(kind), duration, longest))}
-        if said and (size or own):
-            file = next((f for f in files if same(f, x, size, own)), None)
+        if said and (size or own or name):
+            file = next((f for f in files if same(f, x, size, own)), None) or next((f for f in files if name and called(f, x, name, own)), None)
             if not file and len(files) < MOST_FILES:
                 file = {'season': x['season'], 'episode': x['episode'], 'duration': duration, 'opening': {}, 'ending': {}, **({'size': size} if size else {}), **({'tracks': own} if own else {})}
                 files.append(file)
             if file:
                 for kind, t in said.items(): file[kind][str(user)] = t
                 file.setdefault('ids', {})[str(user)] = ids(x.get('ids'), show)
+                if name:
+                    # The name each account has for it, so nobody can fill it with names.
+                    for others in file.setdefault('names', {}).values():
+                        if str(user) in others: others.remove(str(user))
+                    file['names'].setdefault(name, []).append(str(user))
+                    file['names'] = {n: of for n, of in file['names'].items() if of}
         sound = learned(x.get('learned'), duration)
         if sound: openings.setdefault(show, []).append({'season': x['season'], 'sound': sound})
         if show.startswith('mal-'):
@@ -124,7 +136,8 @@ def take(contributions):
         if numbers := known(files) or old.get('ids'): new['ids'] = numbers
         for f in sorted(files, key=lambda f: (f['season'], f['episode'], f.get('size') or 0, f['duration'])):
             best = {kind: b for kind in LONGEST if (b := agreed(list(f[kind].values())))}
-            if best: new['files'].append({**{k: v for k, v in f.items() if k not in LONGEST and k != 'ids'}, **best})
+            names = sorted(f.get('names', {}), key=lambda n: (-len(f['names'][n]), n))[:MOST_NAMES]
+            if best: new['files'].append({**{k: v for k, v in f.items() if k not in LONGEST and k not in ('ids', 'names')}, **({'names': names} if names else {}), **best})
         for one in openings.get(show, []):
             of = [o for o in new['openings'] if o['season'] == one['season']]
             if len(of) < MOST_SOUNDS and one['sound']['episode'] not in [o['sound']['episode'] for o in of]: new['openings'].append(one)
