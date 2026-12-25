@@ -8,6 +8,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Ovladač">
 <meta name="referrer" content="no-referrer">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon.png">
 <title>Ovladač Nuvio</title>
 <style>
 :root{color-scheme:dark;--edge:rgba(255,255,255,.12);--soft:rgba(255,255,255,.6)}
@@ -103,6 +105,7 @@ details .group{border:0;background:none;padding:0 0 16px}
 <div class="row" id="pace" hidden><b>Rychlost šipky</b><button aria-label="Pomalejší">−</button><output aria-live="polite"></output><button aria-label="Rychlejší">+</button></div>
 <div class="three"><button class="row" data-k="back">Zpět</button><button class="row" data-k="play" aria-label="Přehrát nebo pozastavit">▶︎ ❙❙</button><button class="row" data-k="home">Domů</button></div>
 <h2>Diktování a text</h2>
+<button class="main" id="speak" hidden>Mluvit</button>
 <div class="group"><form><input id="text" autocomplete="off" enterkeyhint="send" aria-label="Povel nebo název pro televizi" placeholder="Povel nebo název"><button class="main">Poslat</button></form><p>Klepni do pole, na klávesnici telefonu na mikrofon a řekni povel nebo název, třeba „přehraj Kmotra“ nebo „přeskoč úvod“. Přepíše to telefon a do televize jde jen text.</p><p id="sent" role="status"></p></div>
 <!-- Put aside: the phone's own dictation does without a model on the Apple TV. -->
 <details id="own" hidden><summary>Mikrofon s přepisem v televizi</summary>
@@ -314,7 +317,31 @@ function stop() {
   const r = rec; rec = null; if (r.stream) r.stream.getTracks().forEach((t) => t.stop()); if (r.ctx) r.ctx.close();
   if (r.n) setTimeout(() => say({ k: 'mic', on: false }), 250); else say({ k: 'mic', on: false }); speak();
 }
-$('form').onsubmit = (e) => { e.preventDefault(); const v = $('#text').value.trim(); if (v && ready()) { say({ k: 'text', v, lang: 'cs' }); $('#text').value = ''; $('#text').blur(); $('#sent').textContent = 'Posláno: „' + v + '“'; } };
+const send = (v) => { if (!v || !ready()) return false; say({ k: 'text', v, lang: 'cs' }); $('#sent').textContent = 'Posláno: „' + v + '“'; return true; };
+$('form').onsubmit = (e) => { e.preventDefault(); if (send($('#text').value.trim())) { $('#text').value = ''; $('#text').blur(); } };
+
+// ---- on trial: the browser's own recognizer, one tap and what was said goes out by itself. Only over https, and
+// the browser may send the sound to Apple or Google, so it says that before the first time.
+const Ear = self.SpeechRecognition || self.webkitSpeechRecognition; let ear = null, warned = false;
+const idle = () => { ear = null; $('#speak').textContent = 'Mluvit'; };
+$('#speak').hidden = !isSecureContext;
+$('#speak').onclick = () => {
+  if (ear) return ear.stop();
+  if (!ready()) { $('#sent').textContent = 'Nejdřív se musí připojit televize.'; return; }
+  if (!Ear) { $('#sent').textContent = 'Tenhle prohlížeč řeč přepsat neumí. Zkus Safari nebo Chrome, nebo použij mikrofon na klávesnici.'; return; }
+  let told = warned; try { told = told || localStorage.ear; } catch {}
+  if (!told) { warned = true; $('#speak').textContent = 'Rozumím, mluvit'; $('#sent').textContent = 'Řeč přepíše prohlížeč. Zvuk při tom může poslat na servery Applu, Googlu nebo Microsoftu, do televize jde jen text.'; return; }
+  try { localStorage.ear = 1; } catch {}
+  const r = ear = new Ear(); let words = '', wrong = '', quiet = setTimeout(() => r.stop(), 12000); r.lang = 'cs-CZ'; r.interimResults = true; r.maxAlternatives = 1;
+  $('#speak').textContent = 'Poslouchám…'; $('#sent').textContent = 'Řekni povel nebo název.';
+  r.onresult = (e) => { words = [...e.results].map((x) => x[0].transcript).join(' ').replace(/\s+/g, ' ').trim(); if (words) $('#sent').textContent = '„' + words + '“'; clearTimeout(quiet); quiet = setTimeout(() => r.stop(), 1500); }; // not every browser notices the end by itself
+  r.onerror = (e) => { wrong = e.error; };
+  r.onend = () => {
+    clearTimeout(quiet); if (ear !== r) return; idle(); if (send(words)) return buzz(30);
+    $('#sent').textContent = { 'not-allowed': 'Prohlížeč nemá povolený mikrofon nebo rozpoznávání řeči. Povol je v nastavení telefonu u prohlížeče.', 'service-not-allowed': 'Tenhle prohlížeč řeč rozpoznávat nedovolí. Použij mikrofon na klávesnici.', 'language-not-supported': 'Tenhle prohlížeč česky neumí. Použij mikrofon na klávesnici.', network: 'Rozpoznávání se nedostalo na internet.', 'audio-capture': 'Mikrofon není k dispozici.' }[wrong] || (words ? 'Televize se odpojila, nic se neposlalo.' : 'Nic jsem neslyšel, zkus to znovu.') + (wrong && wrong !== 'no-speech' ? ' (' + wrong + ')' : '');
+  };
+  try { r.start(); } catch (e) { clearTimeout(quiet); idle(); $('#sent').textContent = 'Rozpoznávání se nepovedlo spustit: ' + e.message; }
+};
 
 // ---- the phone's own screen: kept on while the television is there, and darkened when nobody touches it.
 // Its brightness is not a page's to change. The proper way needs https; from the television a silent video does the same.
