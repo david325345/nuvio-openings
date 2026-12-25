@@ -228,21 +228,25 @@ def cinemeta(imdb):
     return None
 
 def list_titles():
-    """data/titles.json: the names of what only viewers told, so that the page can show and find it."""
+    """data/titles.json: the names of what only viewers told, so that the page can show and find it, and how much of it there is."""
     files = {}
     for path in sorted(glob.glob(os.path.join(DATA, 'shared', '*.json')) + glob.glob(os.path.join(DATA, 'anonymous', '*.json'))):
         files.setdefault(os.path.basename(path)[:-5], []).append(path)
     known_here = {f"mal-{a['mal']}" for a in load(INDEX, [])}; old = load(TITLES, {}); now = {}
     for show, of in files.items():
         if show in known_here: continue
-        if show in old: now[show] = old[show]; continue
+        told = [load(path) for path in of]; episodes = [f for t in told for f in t['files']]
+        # Episodes, however many releases of them there are, and the openings Nuvio knows by their sound.
+        much = {kind + 's': len({(f['season'], f['episode']) for f in episodes if f.get(kind)}) for kind in ('opening', 'ending')}
+        much['learned'] = sum(len(t.get('openings', [])) for t in told)
+        if show in old: now[show] = {**old[show], **much}; continue
         # What AnimeThemes doesn't have goes by the numbers viewers sent with it.
-        numbers = {k: v for path in of for k, v in load(path).get('ids', {}).items()}
+        numbers = {k: v for t in told for k, v in t.get('ids', {}).items()}
         imdb = show if show.startswith('tt') else numbers.get('imdb')
         if not imdb: continue
         try: found = cinemeta(imdb)
         except (OSError, ValueError, AttributeError) as e: print('no name for', show, type(e).__name__); continue      # the next run asks again
-        if found: now[show] = {**found, **{k: int(numbers[k]) for k in ('anilist', 'kitsu') if k in numbers and show.startswith('mal-')}}
+        if found: now[show] = {**found, **much, **{k: int(numbers[k]) for k in ('anilist', 'kitsu') if k in numbers and show.startswith('mal-')}}
     if now != old: write(TITLES, now)
 
 def issues(after):

@@ -63,6 +63,7 @@ dialog::backdrop{background:rgba(0,0,0,.72)}
 <main>
 <h1>Nuvio openings</h1>
 <p id="sum">Anime whose opening and ending Nuvio for Apple TV recognizes by their sound, whichever release you play.</p>
+<p id="told" hidden></p>
 
 <form id="find" role="search">
 <input id="search" type="search" aria-label="Find a title" placeholder="Title, song, or MyAnimeList, AniList, Kitsu or IMDb number" autocomplete="off" spellcheck="false">
@@ -286,7 +287,10 @@ Promise.all([get('data/index.json'), get('data/viewers.json', {}), get('data/mis
   for (const y of [...new Set(all.map(a => a.year).filter(Boolean))].sort((a, b) => b - a)) $('year').append(new Option(y, y));
   const others = [['series', 'TV show'], ['film', 'film']].map(([k, one]) => [all.filter(a => a.kind === k && !a.mal).length, one]).filter(([n]) => n).map(([n, one]) => some(n, one)).join(' and ');
   const count = kind => all.reduce((n, a) => n + songs(a, kind), 0);
-  $('sum').textContent = `${some(count('OP'), 'opening')} and ${some(count('ED'), 'ending')} of ${anime.toLocaleString('en')} anime that Nuvio for Apple TV recognizes by their sound, whichever release you play.${others ? ` Viewers have added ${others}.` : ''}`;
+  $('sum').textContent = `${some(count('OP'), 'opening')} and ${some(count('ED'), 'ending')} of ${anime.toLocaleString('en')} anime that Nuvio for Apple TV recognizes by their sound, whichever release you play.`;
+  const shows = all.filter(a => a.kind === 'series' && !a.mal), add = what => shows.reduce((n, a) => n + (what(a) || 0), 0);
+  $('told').hidden = !others;
+  $('told').textContent = `Viewers have added ${others}${shows.length ? `: the times of ${some(add(a => a.openings), 'opening')} and ${some(add(a => a.endings), 'ending')} in ${some(add(a => sent[a.key]), 'episode')}, and ${some(add(a => a.learned), 'opening')} learned by sound` : ''}.`;
   tell(news); draw(); go();
 }).catch(() => { $('count').textContent = 'The list could not be loaded. Try again in a moment.'; });
 }

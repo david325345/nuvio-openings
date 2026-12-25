@@ -95,10 +95,13 @@ class Contributions(unittest.TestCase):
         self.nobody('aa', {**finding(2), 'show': 'tt0944947', 'ids': {}}); self.account(1, {**finding(), 'show': 'tt0083658', 'ids': {}})
         self.account(1, {**finding(), 'show': 'mal-777', 'ids': {'imdb': 'tt5555555', 'anilist': '888'}}); self.nobody('aa', {**finding(), 'show': 'tt7777777'})
         self.take.main(); names = self.file('data', 'titles.json')
-        self.assertEqual(names['tt0944947'], {'title': 'A series', 'kind': 'series', 'imdb': 'tt0944947', 'year': 2011})
-        self.assertEqual(names['tt0083658'], {'title': 'A film', 'kind': 'film', 'imdb': 'tt0083658', 'year': 1982})
-        self.assertEqual(names['mal-777'], {'title': 'Rare anime', 'kind': 'series', 'imdb': 'tt5555555', 'anilist': 888})
+        self.assertEqual(names['tt0944947'], {'title': 'A series', 'kind': 'series', 'imdb': 'tt0944947', 'year': 2011, 'openings': 1, 'endings': 0, 'learned': 0})
+        self.assertEqual(names['tt0083658'], {'title': 'A film', 'kind': 'film', 'imdb': 'tt0083658', 'year': 1982, 'openings': 1, 'endings': 0, 'learned': 0})
+        self.assertEqual(names['mal-777'], {'title': 'Rare anime', 'kind': 'series', 'imdb': 'tt5555555', 'anilist': 888, 'openings': 1, 'endings': 0, 'learned': 0})
         self.assertNotIn('tt7777777', names)
+        # The numbers go on with what comes later: another episode, and another release of the same one.
+        self.nobody('aa', {**finding(3), 'show': 'tt0944947', 'ids': {}}); self.take.main(); self.assertEqual(self.file('data', 'titles.json')['tt0944947']['openings'], 2)
+        self.nobody('aa', {**finding(2), 'show': 'tt0944947', 'ids': {}}); self.take.main(); names = self.file('data', 'titles.json'); self.assertEqual(names['tt0944947']['openings'], 2)
         # Those with a name are not asked for again, and one that is gone leaves the list.
         state['asked'].clear(); state['down'] = True; self.take.main(); self.assertEqual(state['asked'], ['/meta/series/tt7777777.json']); self.assertEqual(self.file('data', 'titles.json'), names)
         state['down'] = False; state['removed'] = ['aa']; self.take.main(); self.assertEqual(sorted(self.file('data', 'titles.json')), ['mal-777', 'tt0083658'])
