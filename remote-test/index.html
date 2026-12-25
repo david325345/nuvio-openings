@@ -43,6 +43,20 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 #pad.held #ball{background:#fff;color:#000}
 #ring{position:absolute;inset:16%;border:2px dashed rgba(255,255,255,.22);border-radius:50%;pointer-events:none}
 .hint{text-align:center}
+#gyro{display:flex;align-items:center;gap:12px;height:62px;padding:0 16px;text-align:left}
+#gyro span{flex:1;display:flex;flex-direction:column}
+#gyro small{font-size:13px;font-weight:500;color:var(--soft)}
+#gyro i{position:relative;width:52px;height:30px;border-radius:15px;background:rgba(255,255,255,.24)}
+#gyro i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:12px;background:#fff;transition:transform .15s}
+#gyro[aria-checked=true] i{background:#fff}
+#gyro[aria-checked=true] i::after{background:#000;transform:translateX(22px)}
+dialog{width:min(390px,calc(100vw - 32px));border:1px solid var(--edge);border-radius:24px;background:#1c1c1e;color:#fff;padding:20px}
+dialog[open]{display:flex;flex-direction:column;gap:12px}
+dialog b{font-size:19px;line-height:25px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+#nx{color:#ffb36b;font-weight:600}
+#nx:empty{display:none}
+@media (prefers-reduced-motion:reduce){#gyro i::after{transition:none}}
 #bar{height:8px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}
 #bar i{display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(0);background:#fff}
 form{display:flex;gap:8px}
@@ -54,25 +68,27 @@ input{flex:1;min-width:0;height:52px;padding:0 18px;border:1px solid var(--edge)
 <main id="all">
 <header><h1>Ovladač</h1><div id="state" role="status"><i></i><span>Připojuji</span></div></header>
 <div class="group" id="now" aria-live="polite"><p id="row">Televize</p><b id="name">Zatím nic</b></div>
-<div class="two" id="mode"><button class="pill" aria-pressed="true" data-m="keys">Šipky</button><button class="pill" aria-pressed="false" data-m="tilt">Naklánění</button></div>
-<div class="group" id="notice" hidden><b>Než zapneš gyroskop</b><p>Prohlížeče ho pustí jen stránce z internetu přes https. Proto se tahle stránka při otevření načte z GitHubu, který přitom jako každý web vidí tvou IP adresu.</p><p>Pohyb telefonu i povely jdou přímo do televize po domácí síti. Na GitHub se neposílají.</p><p>Bez internetu se stránka nenačte, takže gyroskop nepůjde zapnout.</p></div>
-<button class="main" id="allow" hidden>Zapnout gyroskop</button>
+<div class="two" id="mode"><button class="pill" aria-pressed="true" data-m="keys">Šipky</button><button class="pill" aria-pressed="false" data-m="point">Ukazatel</button></div>
+<button class="row" id="gyro" role="switch" aria-checked="false"><span><b>Gyroskop</b><small>Ovládání pohybem telefonu</small></span><i></i></button>
+<button class="main" id="allow" hidden>Povolit pohyb telefonu</button>
 <div id="pad">
 <span data-in="keys"><button aria-label="Nahoru" data-k="up" style="left:36.5%;top:2%"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button><button aria-label="Dolů" data-k="dn" style="left:36.5%;bottom:2%"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><button aria-label="Doleva" data-k="le" style="left:2%;top:36.5%"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><button aria-label="Doprava" data-k="ri" style="right:2%;top:36.5%"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><button class="ok" data-k="ok">OK</button></span>
-<span data-in="tilt" hidden><span id="ring"></span><span id="ball">Drž</span></span>
+<span data-in="hold" hidden><span id="ring"></span><span id="ball"></span></span>
 </div>
 <p class="hint" id="hint"></p>
 <div class="two"><button class="row" data-k="back">Zpět</button><button class="row" data-k="home">Domů</button></div>
 <h2>Mikrofon</h2>
-<div class="group"><button class="main" id="mic">Začít mluvit</button><div id="bar"><i></i></div><p id="heard">Zvuk jde přímo do televize po domácí síti. Z GitHubu se při otevření načetla jen stránka.</p></div>
+<div class="group"><button class="main" id="mic">Začít mluvit</button><div id="bar"><i></i></div><p id="heard">Zvuk jde přímo do televize po domácí síti.</p></div>
 <h2>Text</h2>
 <div class="group"><form><input id="text" autocomplete="off" enterkeyhint="send" aria-label="Text pro televizi" placeholder="Napiš nebo nadiktuj"><button class="main">Poslat</button></form><p>Na telefonu klepni do pole a na klávesnici na mikrofon.</p></div>
 <p id="about"></p>
 </main>
+<dialog id="notice" aria-labelledby="nt"><b id="nt"></b><p>Prohlížeče to pustí jen stránce z internetu přes https. Stránka se proto teď jednou načte z GitHubu, který přitom jako každý web vidí tvou IP adresu.</p><p id="nl"></p><p>Bez internetu to zapnout nejde, všechno ostatní ano.</p><p id="nx" role="alert"></p><button class="main" id="yes">Pokračovat přes internet</button><button class="row" id="no">Nechat vypnuté</button></dialog>
 <script>
 'use strict';
 const $ = (s) => document.querySelector(s), to = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
-let pc, talk, sound, mode = 'keys', seen = null, heard = 0, tries = 0;
+const WEB = 'https://david325345.github.io/nuvio-openings/remote-test/', home = 'a=' + to.a + '&p=' + to.p + '&u=' + to.u + '&k=' + to.k + '&f=' + to.f;
+let pc, talk, sound, mode = to.m === 'point' ? 'point' : 'keys', gyro = isSecureContext && to.go === 'gyro', seen = null, heard = 0, tries = 0;
 
 // ---- straight to the Apple TV: everything needed is after the # in the address, which a browser never sends to the web
 const ready = () => pc && !['closed', 'failed', 'disconnected'].includes(pc.connectionState) && talk && talk.readyState === 'open';
@@ -112,52 +128,75 @@ addEventListener('keydown', (e) => {
   if (!v || (v === 'ok' && e.target.matches('button'))) return; e.preventDefault(); key(v);
 });
 
-// ---- tilting: how far the phone has turned since the finger went down
-const pad = $('#pad'), FULL = 25, STEP = 11;
-let from = null, swiped = false, turn = null, zero = null, sensor = false, last = 0, sent = 0, moved = false, spot = [0, 0];
-const draw = (x, y) => { spot = [x, y]; $('#ball').style.transform = `translate(${x * 74}%,${y * 74}%)`; };
+// ---- moving the phone: tilting presses arrows, pointing moves the arrow on the screen
+const pad = $('#pad'), FULL = 25, STEP = 11, asks = typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function', touch = matchMedia('(pointer: coarse)').matches;
+let from = null, swiped = false, turn = null, zero = null, sensor = false, last = 0, sent = 0, moved = false, begun = 0, way2 = [0, 0], answer = '';
+const holding = () => gyro || mode === 'point', draw = (x, y) => { $('#ball').style.transform = `translate(${x * 74}%,${y * 74}%)`; };
 function lean(x, y, far) { // x, y: -1...1, far: how much of a full tilt
   const d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; } draw(x, y); const now = Date.now();
   if (now - sent > 50) { sent = now; say({ k: 'tilt', on: true, x: +x.toFixed(2), y: +y.toFixed(2) }); }
   if (far >= STEP / FULL) { moved = true; if (now - last > Math.max(170, 620 - 450 * Math.min(1, far))) { last = now; key(way(x, y)); } } else if (far < 0.25) last = 0;
 }
+function glide(x, y) { // in the television's own points, 1920 across
+  way2[0] += x; way2[1] += y; if (Date.now() - sent < 30) return; sent = Date.now();
+  say({ k: 'move', x: Math.round(way2[0]), y: Math.round(way2[1]) }); way2 = [0, 0];
+}
 addEventListener('deviceorientation', (e) => {
-  if (e.beta == null) return; if (!sensor) { sensor = true; hint(); } turn = e;
-  if (!from || mode !== 'tilt' || !agreed) return; if (!zero) zero = [e.beta, e.gamma];
-  // Past a quarter turn gamma flips over; a tilt of the hand never needs that much.
-  let b = e.beta - zero[0], g = e.gamma - zero[1]; if (Math.abs(g) > 90) g -= Math.sign(g) * 180;
+  if (e.beta == null) return; if (!sensor) { sensor = true; paint(); } const was = turn; turn = { a: e.alpha || 0, b: e.beta, g: e.gamma };
+  if (!from || !gyro) return;
+  if (mode === 'point') { // where the top of the phone points: alpha to the sides, beta up and down
+    if (!was) return; let a = was.a - turn.a, b = was.b - turn.b; if (Math.abs(a) > 180) a -= Math.sign(a) * 360; if (Math.abs(a) > 20 || Math.abs(b) > 20) return;
+    const m = Math.hypot(a, b), gain = 60 * Math.min(1.6, 0.5 + m * 1.2); begun += m; if (begun > 1.5) moved = true; glide(a * gain, b * gain); draw(Math.max(-1, Math.min(1, a)), Math.max(-1, Math.min(1, b))); return;
+  }
+  if (!zero) zero = turn; let b = turn.b - zero.b, g = turn.g - zero.g; if (Math.abs(g) > 90) g -= Math.sign(g) * 180; // past a quarter turn gamma flips over
   const flat = screen.orientation ? screen.orientation.angle : 0; if (flat === 90) [b, g] = [-g, b]; else if (flat === 270) [b, g] = [g, -b];
   lean(g / FULL, b / FULL, Math.hypot(b, g) / FULL);
 });
-pad.addEventListener('pointerdown', (e) => { from = [e.clientX, e.clientY]; swiped = moved = false; last = 0; zero = turn && [turn.beta, turn.gamma]; if (mode === 'tilt') { pad.setPointerCapture(e.pointerId); pad.classList.add('held'); $('#ball').textContent = ''; } });
+pad.addEventListener('pointerdown', (e) => { from = [e.clientX, e.clientY]; swiped = moved = false; last = begun = 0; way2 = [0, 0]; zero = turn; if (holding()) { try { pad.setPointerCapture(e.pointerId); } catch {} pad.classList.add('held'); $('#ball').textContent = ''; } });
 pad.addEventListener('pointermove', (e) => {
-  if (!from || mode !== 'tilt' || sensor) return; const r = pad.clientWidth * 0.3, x = (e.clientX - from[0]) / r, y = (e.clientY - from[1]) / r; lean(x, y, Math.hypot(x, y));
+  if (!from || !holding() || (gyro && sensor)) return; const x = e.clientX - from[0], y = e.clientY - from[1], r = pad.clientWidth * 0.3;
+  if (mode === 'point') { from = [e.clientX, e.clientY]; const m = Math.hypot(x, y); begun += m; if (begun > 8) moved = true; const gain = 2.2 + Math.min(3, m * 0.25); glide(x * gain, y * gain); const c = pad.getBoundingClientRect(); draw(Math.max(-1, Math.min(1, (e.clientX - c.x) / c.width * 2 - 1)), Math.max(-1, Math.min(1, (e.clientY - c.y) / c.height * 2 - 1))); }
+  else lean(x / r, y / r, Math.hypot(x, y) / r);
 });
 const up = (e) => {
   if (!from) return; const x = e.clientX - from[0], y = e.clientY - from[1]; from = null;
-  if (mode === 'keys') { if (e.type === 'pointerup' && Math.hypot(x, y) > 36) { swiped = true; key(way(x, y)); setTimeout(() => { swiped = false; }, 60); } return; }
-  pad.classList.remove('held'); $('#ball').textContent = 'Drž'; draw(0, 0); say({ k: 'tilt', on: false }); if (e.type === 'pointerup' && !moved) key('ok');
+  if (!holding()) { if (e.type === 'pointerup' && Math.hypot(x, y) > 36) { swiped = true; key(way(x, y)); setTimeout(() => { swiped = false; }, 60); } return; }
+  if (mode === 'point' && (way2[0] || way2[1])) { sent = 0; glide(0, 0); }
+  pad.classList.remove('held'); draw(0, 0); paint(); if (mode === 'keys') say({ k: 'tilt', on: false }); if (e.type === 'pointerup' && !moved) key(mode === 'point' ? 'click' : 'ok');
 };
 pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up); pad.addEventListener('contextmenu', (e) => e.preventDefault());
 
-const asks = typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function';
-let answer = '', agreed = false;
-try { agreed = localStorage.getItem('gyro') === 'yes'; } catch {}
-const touch = matchMedia('(pointer: coarse)').matches;
-function hint() {
-  $('#notice').hidden = mode !== 'tilt' || agreed;
-  $('#allow').hidden = mode !== 'tilt' || (agreed && (!asks || sensor));
-  pad.hidden = $('#hint').hidden = mode === 'tilt' && !agreed;
-  $('#hint').textContent = mode === 'keys' ? (touch ? 'Klepni na šipku, nebo po kruhu přejeď prstem.' : 'Klikni na šipku, přejeď po kruhu myší, nebo použij šipky a Enter na klávesnici.')
-    : sensor ? 'Drž kruh a nakloň telefon tam, kam chceš. Krátké klepnutí je OK.' : answer || (asks ? 'Telefon se jednou zeptá, jestli stránce pohyb povolíš.' : touch ? 'Telefon zatím žádný pohyb neposlal. Kruh jde táhnout i prstem.' : 'Počítač gyroskop nemá. Drž kruh a táhni myší, dělá to totéž.');
+function paint() {
+  document.querySelectorAll('#mode button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.m === mode));
+  document.querySelectorAll('[data-in]').forEach((o) => { o.hidden = (o.dataset.in === 'hold') !== holding(); });
+  $('#gyro').setAttribute('aria-checked', gyro); $('#allow').hidden = !(gyro && asks && !sensor); $('#ball').textContent = gyro ? 'Drž' : 'Táhni';
+  const by = touch ? 'prstem' : 'myší';
+  $('#hint').textContent = !gyro ? (mode === 'point' ? `Táhni po kruhu ${by}, šipka na televizi jede s tebou. Krátké klepnutí je kliknutí.` : touch ? 'Klepni na šipku, nebo po kruhu přejeď prstem.' : 'Klikni na šipku, přejeď po kruhu myší, nebo použij šipky a Enter na klávesnici.')
+    : sensor ? (mode === 'point' ? 'Drž kruh a miř telefonem na televizi. Krátké klepnutí je kliknutí.' : 'Drž kruh a nakloň telefon tam, kam chceš. Krátké klepnutí je OK.')
+    : answer || (asks ? 'Telefon se zeptá, jestli stránce pohyb povolíš.' : touch ? 'Telefon zatím žádný pohyb neposlal.' : `Počítač gyroskop nemá. Drž kruh a táhni ${by}, dělá to totéž.`);
 }
-$('#allow').onclick = async () => { agreed = true; try { localStorage.setItem('gyro', 'yes'); } catch {} hint(); if (!asks) return; try { const r = await DeviceOrientationEvent.requestPermission(); answer = r === 'granted' ? 'Povoleno, čekám na první pohyb.' : 'Gyroskop je zakázaný. Zavři stránku, otevři ji znovu a povol pohyb.'; } catch (e) { answer = 'Gyroskop se nepovedlo zapnout: ' + e.message; } hint(); };
-document.querySelectorAll('#mode button').forEach((b) => { b.onclick = () => { mode = b.dataset.m; document.querySelectorAll('#mode button').forEach((o) => o.setAttribute('aria-pressed', o === b)); document.querySelectorAll('[data-in]').forEach((o) => { o.hidden = o.dataset.in !== mode; }); hint(); }; });
+document.querySelectorAll('#mode button').forEach((b) => { b.onclick = () => { mode = b.dataset.m; paint(); }; });
+$('#gyro').onclick = () => { if (!gyro && !isSecureContext) return web('gyro'); gyro = !gyro; paint(); };
+$('#allow').onclick = async () => { try { const r = await DeviceOrientationEvent.requestPermission(); answer = r === 'granted' ? 'Povoleno, čekám na první pohyb.' : 'Pohyb je zakázaný. Zavři stránku, otevři ji znovu a povol ho.'; } catch (e) { answer = 'Gyroskop se nepovedlo zapnout: ' + e.message; } paint(); };
+
+// ---- the only two things that need the internet: the same page again, over https. Everything else comes from the television.
+let what = '';
+function web(w) {
+  what = w; $('#nx').textContent = ''; $('#nt').textContent = w === 'mic' ? 'Zapnout mikrofon?' : 'Zapnout gyroskop?';
+  $('#nl').textContent = (w === 'mic' ? 'Zvuk i povely' : 'Pohyb telefonu i povely') + ' jdou dál přímo do televize po domácí síti. Na GitHub se neposílají.'; $('#notice').showModal();
+}
+$('#no').onclick = () => $('#notice').close();
+$('#yes').onclick = async () => {
+  $('#yes').disabled = true; $('#nx').textContent = '';
+  try { await fetch(WEB, { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(6000) }); location.href = WEB + '#' + home + '&go=' + what + '&m=' + mode; } catch { $('#nx').textContent = 'Internet teď není dostupný, zapnout to nejde. Ovládání funguje dál.'; }
+  $('#yes').disabled = false;
+};
 
 // ---- microphone: plain sound, 16,000 samples a second
 let rec = null;
 $('#mic').onclick = async () => {
   if (rec) return stop();
+  if (!isSecureContext) return web('mic');
   if (!ready()) { $('#heard').textContent = 'Nejdřív se musí připojit televize.'; return; }
   const r = rec = { n: 0 }; $('#mic').textContent = 'Přestat';
   try {
@@ -182,8 +221,8 @@ function stop() {
 }
 $('form').onsubmit = (e) => { e.preventDefault(); const v = $('#text').value.trim(); if (v && ready()) { say({ k: 'text', v }); $('#text').value = ''; } };
 
-$('#about').textContent = to.a ? 'Zkušební stránka. Povely jdou přímo do televize v domácí síti. Když se prohlížeč zeptá na místní síť, povol ji.' : 'Otevři stránku přes QR kód na televizi, je v něm adresa i klíč.';
-hint(); show(); if (location.protocol !== 'https:' && location.hostname !== 'localhost') $('#about').textContent += ' Bez https nepůjde gyroskop ani mikrofon.';
+$('#about').textContent = !to.a ? 'Otevři stránku přes QR kód na televizi, je v něm adresa i klíč.' : isSecureContext ? 'Tahle stránka je načtená z internetu, kvůli gyroskopu a mikrofonu. Povely jdou přímo do televize. Když se prohlížeč zeptá na místní síť, povol ji.' : 'Tahle stránka je z televize, internet nepotřebuje.';
+paint(); show(); if (to.go === 'mic' && isSecureContext) $('#mic').scrollIntoView({ block: 'center' });
 connect();
 </script>
 </body>
