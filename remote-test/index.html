@@ -55,15 +55,16 @@ input{flex:1;min-width:0;height:52px;padding:0 18px;border:1px solid var(--edge)
 <header><h1>Ovladač</h1><div id="state" role="status"><i></i><span>Připojuji</span></div></header>
 <div class="group" id="now" aria-live="polite"><p id="row">Televize</p><b id="name">Zatím nic</b></div>
 <div class="two" id="mode"><button class="pill" aria-pressed="true" data-m="keys">Šipky</button><button class="pill" aria-pressed="false" data-m="tilt">Naklánění</button></div>
+<div class="group" id="notice" hidden><b>Než zapneš gyroskop</b><p>Prohlížeče ho pustí jen stránce z internetu přes https. Proto se tahle stránka při otevření načte z GitHubu, který přitom jako každý web vidí tvou IP adresu.</p><p>Pohyb telefonu i povely jdou přímo do televize po domácí síti. Na GitHub se neposílají.</p><p>Bez internetu se stránka nenačte, takže gyroskop nepůjde zapnout.</p></div>
+<button class="main" id="allow" hidden>Zapnout gyroskop</button>
 <div id="pad">
 <span data-in="keys"><button aria-label="Nahoru" data-k="up" style="left:36.5%;top:2%"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button><button aria-label="Dolů" data-k="dn" style="left:36.5%;bottom:2%"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><button aria-label="Doleva" data-k="le" style="left:2%;top:36.5%"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><button aria-label="Doprava" data-k="ri" style="right:2%;top:36.5%"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><button class="ok" data-k="ok">OK</button></span>
 <span data-in="tilt" hidden><span id="ring"></span><span id="ball">Drž</span></span>
 </div>
 <p class="hint" id="hint"></p>
-<button class="main" id="allow" hidden>Povolit gyroskop</button>
 <div class="two"><button class="row" data-k="back">Zpět</button><button class="row" data-k="home">Domů</button></div>
 <h2>Mikrofon</h2>
-<div class="group"><button class="main" id="mic">Začít mluvit</button><div id="bar"><i></i></div><p id="heard">Zvuk jde přímo do televize, nikam jinam se neposílá.</p></div>
+<div class="group"><button class="main" id="mic">Začít mluvit</button><div id="bar"><i></i></div><p id="heard">Zvuk jde přímo do televize po domácí síti. Z GitHubu se při otevření načetla jen stránka.</p></div>
 <h2>Text</h2>
 <div class="group"><form><input id="text" autocomplete="off" enterkeyhint="send" aria-label="Text pro televizi" placeholder="Napiš nebo nadiktuj"><button class="main">Poslat</button></form><p>Na telefonu klepni do pole a na klávesnici na mikrofon.</p></div>
 <p id="about"></p>
@@ -74,7 +75,7 @@ const $ = (s) => document.querySelector(s), to = Object.fromEntries(new URLSearc
 let pc, talk, sound, mode = 'keys', seen = null, heard = 0, tries = 0;
 
 // ---- straight to the Apple TV: everything needed is after the # in the address, which a browser never sends to the web
-const ready = () => pc && pc.connectionState !== 'closed' && talk && talk.readyState === 'open';
+const ready = () => pc && !['closed', 'failed', 'disconnected'].includes(pc.connectionState) && talk && talk.readyState === 'open';
 const say = (m) => { if (ready()) talk.send(JSON.stringify(m)); };
 const show = () => {
   const on = ready(); document.body.classList.toggle('on', on);
@@ -122,7 +123,7 @@ function lean(x, y, far) { // x, y: -1...1, far: how much of a full tilt
 }
 addEventListener('deviceorientation', (e) => {
   if (e.beta == null) return; if (!sensor) { sensor = true; hint(); } turn = e;
-  if (!from || mode !== 'tilt') return; if (!zero) zero = [e.beta, e.gamma];
+  if (!from || mode !== 'tilt' || !agreed) return; if (!zero) zero = [e.beta, e.gamma];
   // Past a quarter turn gamma flips over; a tilt of the hand never needs that much.
   let b = e.beta - zero[0], g = e.gamma - zero[1]; if (Math.abs(g) > 90) g -= Math.sign(g) * 180;
   const flat = screen.orientation ? screen.orientation.angle : 0; if (flat === 90) [b, g] = [-g, b]; else if (flat === 270) [b, g] = [g, -b];
@@ -140,14 +141,17 @@ const up = (e) => {
 pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up); pad.addEventListener('contextmenu', (e) => e.preventDefault());
 
 const asks = typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function';
-let answer = '';
+let answer = '', agreed = false;
+try { agreed = localStorage.getItem('gyro') === 'yes'; } catch {}
 const touch = matchMedia('(pointer: coarse)').matches;
 function hint() {
-  $('#allow').hidden = !(mode === 'tilt' && asks && !sensor);
+  $('#notice').hidden = mode !== 'tilt' || agreed;
+  $('#allow').hidden = mode !== 'tilt' || (agreed && (!asks || sensor));
+  pad.hidden = $('#hint').hidden = mode === 'tilt' && !agreed;
   $('#hint').textContent = mode === 'keys' ? (touch ? 'Klepni na šipku, nebo po kruhu přejeď prstem.' : 'Klikni na šipku, přejeď po kruhu myší, nebo použij šipky a Enter na klávesnici.')
     : sensor ? 'Drž kruh a nakloň telefon tam, kam chceš. Krátké klepnutí je OK.' : answer || (asks ? 'Telefon se jednou zeptá, jestli stránce pohyb povolíš.' : touch ? 'Telefon zatím žádný pohyb neposlal. Kruh jde táhnout i prstem.' : 'Počítač gyroskop nemá. Drž kruh a táhni myší, dělá to totéž.');
 }
-$('#allow').onclick = async () => { try { const r = await DeviceOrientationEvent.requestPermission(); answer = r === 'granted' ? 'Povoleno, čekám na první pohyb.' : 'Gyroskop je zakázaný. Zavři stránku, otevři ji znovu a povol pohyb.'; } catch (e) { answer = 'Gyroskop se nepovedlo zapnout: ' + e.message; } hint(); };
+$('#allow').onclick = async () => { agreed = true; try { localStorage.setItem('gyro', 'yes'); } catch {} hint(); if (!asks) return; try { const r = await DeviceOrientationEvent.requestPermission(); answer = r === 'granted' ? 'Povoleno, čekám na první pohyb.' : 'Gyroskop je zakázaný. Zavři stránku, otevři ji znovu a povol pohyb.'; } catch (e) { answer = 'Gyroskop se nepovedlo zapnout: ' + e.message; } hint(); };
 document.querySelectorAll('#mode button').forEach((b) => { b.onclick = () => { mode = b.dataset.m; document.querySelectorAll('#mode button').forEach((o) => o.setAttribute('aria-pressed', o === b)); document.querySelectorAll('[data-in]').forEach((o) => { o.hidden = o.dataset.in !== mode; }); hint(); }; });
 
 // ---- microphone: plain sound, 16,000 samples a second
