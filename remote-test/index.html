@@ -15,36 +15,52 @@
 :root{color-scheme:dark;--edge:rgba(255,255,255,.12);--soft:rgba(255,255,255,.6)}
 *{box-sizing:border-box}
 body{margin:0;background:#0d0d0d;color:#fff;font:16px/1.4 Inter,-apple-system,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
-main{max-width:430px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px}
+main{--b:clamp(44px,4vmin + 4.2vh,76px);--g:clamp(8px,1.6vh,18px);--left:max(16px,env(safe-area-inset-left));--right:max(16px,env(safe-area-inset-right));max-width:660px;margin:0 auto}
+/* The remote itself always fits the screen: everything has its height and the circle takes what is left. */
+#remote{height:100vh;min-height:380px;max-height:1120px;padding:max(10px,env(safe-area-inset-top)) var(--right) max(12px,env(safe-area-inset-bottom)) var(--left);display:flex;flex-direction:column;gap:var(--g);font-size:clamp(15px,12px + 1vmin,21px)}
+#rest{padding:4px var(--right) calc(28px + env(safe-area-inset-bottom)) var(--left);display:flex;flex-direction:column;gap:14px;scroll-margin-top:max(10px,env(safe-area-inset-top))}
+@supports (height:1svh){main{--b:clamp(44px,4vmin + 4.2svh,76px);--g:clamp(8px,1.6svh,18px)}#remote{height:100svh}}
 header{display:flex;align-items:center;gap:12px}
-h1{flex:1;margin:0;font-size:26px;line-height:32px;letter-spacing:-.02em}
+h1{flex:1;margin:0;font-size:1.5em;line-height:1.2;letter-spacing:-.02em}
+#more{width:44px;height:44px;margin:-6px -8px -6px 0;border:0;border-radius:22px;background:none;color:var(--soft);display:grid;place-items:center}
 h2{margin:8px 0 0;font-size:19px;line-height:24px}
 p{margin:0;font-size:14px;line-height:20px;color:var(--soft)}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 :focus-visible{outline:3px solid #fff;outline-offset:3px}
-#state{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+#state{display:flex;align-items:center;gap:8px;font-size:.82em;font-weight:600}
 #state i{width:9px;height:9px;border-radius:5px;background:#f2a24c}
 .on #state i{background:#4fd1a1}
 .group{border:1px solid var(--edge);border-radius:20px;background:linear-gradient(160deg,#242426,#18181a);padding:14px 16px;display:flex;flex-direction:column;gap:12px}
-#now{gap:1px;min-height:74px;justify-content:center}
-#now b{font-size:19px;line-height:25px}
-.two,.three{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
-.three{grid-template-columns:repeat(3,minmax(0,1fr))}
-.pill{height:46px;border:1px solid rgba(255,255,255,.07);border-radius:23px;background:rgba(255,255,255,.08);font-weight:600}
-.pill[aria-pressed=true],.main{background:#fff;color:#000}
+#now{gap:1px;padding:.55em 1em;justify-content:center}
+#now p{font-size:.82em;line-height:1.35}
+#now p,#now b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#now b{font-size:1.15em;line-height:1.3}
+#getting:empty{display:none}
+.bar{display:grid;gap:8px;grid-template-columns:minmax(0,2fr) minmax(0,1.1fr)}
+#mode{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-radius:99px;background:rgba(255,255,255,.08)}
+.pill{height:var(--b);padding:0 4px;border:0;border-radius:99px;background:none;font-size:.94em;font-weight:600}
+#gyro{border:1px solid rgba(255,255,255,.22)}
+.pill[aria-pressed=true],.pill[aria-checked=true],.main{background:#fff;color:#000}
+.three{display:grid;gap:var(--g);grid-template-columns:repeat(3,minmax(0,1fr))}
+.three button{height:calc(var(--b)*1.2);border:1px solid var(--edge);border-radius:99px;background:linear-gradient(160deg,#2a2a2c,#171718);display:grid;place-items:center}
+.three button:active{background:#4a4a4c}
+.three svg{height:calc(var(--b)*.58);width:auto}
 .main{height:52px;border:0;border-radius:26px;font-weight:700;padding:0 22px}
 .main:disabled,.row:disabled{opacity:.4;cursor:default}
 .row{height:60px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(255,255,255,.06);font-weight:600}
-#pad{position:relative;align-self:center;width:min(326px,82vw);aspect-ratio:1;border-radius:50%;border:1px solid var(--edge);background:linear-gradient(160deg,#2a2a2c,#171718);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#room{flex:1;min-height:0;display:grid;place-items:center}
+#pad{position:relative;width:min(326px,82vw,46vh);font-size:24px;aspect-ratio:1;border-radius:50%;border:1px solid var(--edge);background:linear-gradient(160deg,#2a2a2c,#171718);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #pad button{position:absolute;width:27%;height:27%;border:0;border-radius:50%;background:none;display:grid;place-items:center}
+#pad svg{width:40%;height:40%}
 #pad button:active{background:rgba(255,255,255,.14)}
-#pad .ok{left:31%;top:31%;width:38%;height:38%;background:#fff;color:#000;font-size:24px;font-weight:700}
+#pad .ok{left:31%;top:31%;width:38%;height:38%;background:#fff;color:#000;font-size:1em;font-weight:700}
 #pad .ok:active{background:#cfcfcf}
-#ball{position:absolute;left:31%;top:31%;width:38%;height:38%;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;font-size:21px;font-weight:700;pointer-events:none}
+#ball{position:absolute;left:31%;top:31%;width:38%;height:38%;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;font-size:.88em;font-weight:700;pointer-events:none}
 #pad.held #ball{background:#fff;color:#000}
 #ring{position:absolute;inset:16%;border:2px dashed rgba(255,255,255,.22);border-radius:50%;pointer-events:none}
-.hint{text-align:center}
+.hint{text-align:center;font-size:.86em;line-height:1.35}
+@supports (width:1cqw){#room{container-type:size}#pad{width:min(100cqw,100cqh,580px);font-size:calc(min(100cqw,100cqh,580px)*.075)}}
 .switch{display:flex;align-items:center;gap:12px;height:62px;padding:0 16px;text-align:left}
 .switch span{flex:1;display:flex;flex-direction:column}
 .switch small{font-size:13px;font-weight:500;color:var(--soft)}
@@ -62,6 +78,10 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 #bar{height:8px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}
 #bar i{display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(0);background:#fff}
 form{display:flex;gap:8px}
+form .main{height:var(--b);border-radius:99px;padding:0 1.15em;font-size:.94em}
+#speak{flex:none;width:var(--b);padding:0;display:grid;place-items:center}
+#speak svg{width:48%;height:48%}
+#speak.on{background:#4fd1a1}
 .get{display:flex;flex-direction:column;gap:6px}
 .get div{display:flex;gap:10px;font-size:14px}
 .get b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -71,7 +91,8 @@ label{display:flex;align-items:center;gap:12px;font-weight:600}
 select{flex:1;min-width:0;height:46px;padding:0 14px;border:1px solid var(--edge);border-radius:23px;background:#2a2a2c;color:#fff;font:inherit}
 #said{font-size:17px;line-height:24px;color:#fff}
 #said:empty{display:none}
-input{flex:1;min-width:0;height:52px;padding:0 18px;border:1px solid var(--edge);border-radius:26px;background:rgba(255,255,255,.06)}
+input{flex:1;min-width:0;height:var(--b);padding:0 1.1em;border:1px solid var(--edge);border-radius:99px;background:rgba(255,255,255,.06);font-size:max(16px,.94em)}
+#sent{text-align:center;font-size:.86em;line-height:1.35}
 #dark{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .6s}
 .dark #dark{opacity:.96;pointer-events:auto;transition:opacity 1.5s}
 details{border:1px solid var(--edge);border-radius:20px;padding:0 16px}
@@ -85,28 +106,55 @@ details .group{border:0;background:none;padding:0 0 16px}
 .tick{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;z-index:1;pointer-events:auto}
 #ring .tick{inset:-20%;width:140%;height:140%}
 .quiet .tick,#pad:not(.gyro) #ring .tick{display:none}
-#sent:empty{display:none}
+#sent:empty,#hint:empty{display:none}
 [hidden]{display:none!important}
+/* The circle held with the gyroscope on: nothing else on the page may be touched by the hand that holds the phone. */
+#remote>:not(#room),#rest{transition:opacity .2s}
+.busy #remote>:not(#room),.busy #rest{pointer-events:none;opacity:.3;transition-delay:.15s}
+.busy .tick{pointer-events:none}
+.busy #ring .tick{pointer-events:auto}
+html:has(.busy),.busy{touch-action:none;overscroll-behavior:none}
+/* Low screens: only what needs saying. */
+@media (max-height:640px){#hint:not(.must){display:none}}
+@media (max-height:500px) and (orientation:portrait){#remote{--g:6px}#row{display:none}}
+/* A phone on its side: the circle on the left, the rest beside it. */
+@media (orientation:landscape) and (max-height:559px){
+main{max-width:940px}
+#remote{min-height:290px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-rows:repeat(3,auto) 1fr repeat(5,auto);column-gap:24px}
+#remote>*{grid-column:2}
+#remote>#room{grid-column:1;grid-row:1/-1}
+#remote>.three{grid-row:7}#remote>form{grid-row:8}#remote>#sent{grid-row:9}
+}
+/* iPad on its side and computers: the settings stand beside the remote. */
+@media (orientation:landscape) and (min-height:560px) and (min-width:900px){
+main{max-width:1240px;display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,430px);gap:12px}
+#remote{position:sticky;top:0;width:100%;max-width:660px;justify-self:center}
+#rest{padding-top:max(22px,env(safe-area-inset-top))}
+#more,#getting{display:none}
+}
 </style>
 </head>
 <body>
 <main id="all">
-<header><h1>Ovladač</h1><div id="state" role="status"><i></i><span>Připojuji</span></div></header>
-<div class="group" id="now" aria-live="polite"><p id="row">Televize</p><b id="name">Nic nehraje</b></div>
-<div class="group" id="gets" hidden></div>
-<div class="two" id="mode"><button class="pill" aria-pressed="true" data-m="keys">Šipky</button><button class="pill" aria-pressed="false" data-m="point">Ukazatel</button></div>
-<button class="row switch" id="gyro" role="switch" aria-checked="false"><span><b>Gyroskop</b><small>Ovládání pohybem telefonu</small></span><i></i></button>
+<section id="remote" aria-label="Ovladač">
+<header><h1>Ovladač</h1><div id="state" role="status"><i></i><span>Připojuji</span></div><button id="more" aria-label="Nastavení"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.6"/><circle cx="8" cy="16" r="2.6"/></svg></button></header>
+<div class="group" id="now" aria-live="polite"><p id="row">Televize</p><b id="name">Nic nehraje</b><p id="getting"></p></div>
+<div class="bar"><div id="mode" role="group" aria-label="Čím se ovládá"><button class="pill" aria-pressed="true" data-m="keys">Šipky</button><button class="pill" aria-pressed="false" data-m="point">Ukazatel</button></div><button class="pill" id="gyro" role="switch" aria-checked="false">Gyroskop</button></div>
 <button class="main" id="allow" hidden>Povolit pohyb telefonu</button>
-<div id="pad">
+<div id="room"><div id="pad">
 <span data-in="keys"><button aria-label="Nahoru" data-k="up" style="left:36.5%;top:2%"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button><button aria-label="Dolů" data-k="dn" style="left:36.5%;bottom:2%"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><button aria-label="Doleva" data-k="le" style="left:2%;top:36.5%"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><button aria-label="Doprava" data-k="ri" style="right:2%;top:36.5%"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><button class="ok" data-k="ok">OK</button></span>
 <span data-in="hold" hidden><span id="ring"></span><span id="ball"></span></span>
-</div>
+</div></div>
 <p class="hint" id="hint"></p>
+<div class="three"><button data-k="back" aria-label="Zpět"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5L7.5 12l7.5 7.5"/></svg></button><button data-k="play" aria-label="Přehrát nebo pozastavit"><svg viewBox="0 0 30 24" fill="currentColor"><path d="M3 5.6v12.8c0 .9 1 1.5 1.8 1l10-6.4c.7-.5.7-1.5 0-2l-10-6.4C4 4.1 3 4.7 3 5.6z"/><rect x="19" y="4.5" width="3" height="15" rx="1"/><rect x="25" y="4.5" width="3" height="15" rx="1"/></svg></button><button data-k="home" aria-label="Domů"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2.5"/><path d="M8.5 20.5h7"/></svg></button></div>
+<form><button class="main" id="speak" type="button" aria-label="Mluvit" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5v3"/></svg></button><input id="text" autocomplete="off" enterkeyhint="send" aria-label="Povel nebo název pro televizi" placeholder="Povel nebo název"><button class="main">Poslat</button></form>
+<p id="sent" role="status"></p>
+</section>
+<section id="rest" aria-label="Nastavení">
+<div class="group" id="gets" hidden></div>
 <div class="row" id="pace" hidden><b>Rychlost šipky</b><button aria-label="Pomalejší">−</button><output aria-live="polite"></output><button aria-label="Rychlejší">+</button></div>
-<div class="three"><button class="row" data-k="back">Zpět</button><button class="row" data-k="play" aria-label="Přehrát nebo pozastavit">▶︎ ❙❙</button><button class="row" data-k="home">Domů</button></div>
-<h2>Diktování a text</h2>
-<button class="main" id="speak" hidden>Mluvit</button>
-<div class="group"><form><input id="text" autocomplete="off" enterkeyhint="send" aria-label="Povel nebo název pro televizi" placeholder="Povel nebo název"><button class="main">Poslat</button></form><p>Klepni do pole, na klávesnici telefonu na mikrofon a řekni povel nebo název, třeba „přehraj Kmotra“ nebo „přeskoč úvod“. Přepíše to telefon a do televize jde jen text.</p><p id="sent" role="status"></p></div>
+<h2>Diktování</h2>
+<div class="group"><p>Klepni do pole, na klávesnici telefonu na mikrofon a řekni povel nebo název, třeba „přehraj Kmotra“ nebo „přeskoč úvod“. Přepíše to telefon a do televize jde jen text.</p></div>
 <!-- Put aside: the phone's own dictation does without a model on the Apple TV. -->
 <details id="own" hidden><summary>Mikrofon s přepisem v televizi</summary>
 <div class="group"><p>Jen pokud klávesnice telefonu tvůj jazyk diktovat neumí. Řeč přepíše televize, k některým jazykům si ale musí nejdřív stáhnout model.</p><label>Jazyk<select id="lang"></select></label><button class="main" id="mic">Začít mluvit</button><div id="bar"><i></i></div><p id="said" aria-live="polite"></p><p id="heard"></p></div>
@@ -116,6 +164,7 @@ details .group{border:0;background:none;padding:0 0 16px}
 <button class="row switch" data-s="awake" role="switch"><span><b>Nezhasínat displej</b><small>Dokud je televize připojená</small></span><i></i></button>
 <button class="row switch" data-s="dim" role="switch"><span><b>Ztmavit displej</b><small>Po 20 s bez dotyku, klepnutí ho rozsvítí</small></span><i></i></button>
 <p id="about"></p>
+</section>
 </main>
 <div id="dark"></div>
 <dialog id="notice" aria-labelledby="nt"><b id="nt"></b><p id="nr"></p><p>Stránka se proto teď jednou načte z GitHubu, který přitom jako každý web vidí tvou IP adresu.</p><p id="nl"></p><p>Bez internetu to zapnout nejde, všechno ostatní ano.</p><p id="nx" role="alert"></p><button class="main" id="yes">Pokračovat přes internet</button><button class="row" id="no">Nechat vypnuté</button></dialog>
@@ -165,6 +214,7 @@ let model = {};
 function told(m) {
   if (m.now) { $('#row').textContent = m.now.title ? (m.now.plays ? 'Přehrává se' : 'Pozastaveno') + (m.now.line ? ' · ' + m.now.line : '') : 'Televize'; $('#name').textContent = m.now.title || 'Nic nehraje'; }
   if (m.get) {
+    const g = m.get[0]; $('#getting').textContent = g ? 'Stahování: ' + g.name + (g.part != null ? ' · ' + Math.floor(g.part * 100) + ' %' : '') + (STATES[g.state] ? ' · ' + STATES[g.state] : '') + (m.get.length > 1 ? ' · další ' + (m.get.length - 1) : '') : '';
     $('#gets').hidden = !m.get.length;
     $('#gets').replaceChildren(...m.get.map((g) => {
       const box = document.createElement('div'), top = document.createElement('div'), name = document.createElement('b'), how = document.createElement('span'), line = document.createElement('div'), fill = document.createElement('i');
@@ -196,7 +246,7 @@ document.querySelectorAll('[data-k]').forEach((b) => b.addEventListener('click',
 // Android lets a page vibrate. Safari doesn't, but its own switch gives a tick when a finger flips it, so an
 // invisible one lies over every button. Flipped by the page itself it only ticks up to iOS 26.4.
 const ticks = !navigator.vibrate && 'switch' in HTMLInputElement.prototype;
-if (ticks) for (const b of document.querySelectorAll('[data-k], #mode button, #pace button, .switch, #ring')) {
+if (ticks) for (const b of document.querySelectorAll('[data-k], .pill, #pace button, .switch, #ring')) {
   const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.className = 'tick'; i.tabIndex = -1; i.setAttribute('aria-hidden', 'true');
   if (getComputedStyle(b).position === 'static') b.style.position = 'relative'; b.append(i);
 }
@@ -221,7 +271,7 @@ addEventListener('keydown', (e) => {
 
 // ---- moving the phone: tilting presses arrows, pointing moves the arrow on the screen
 const pad = $('#pad'), FULL = 25, STEP = 11, asks = typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function', touch = matchMedia('(pointer: coarse)').matches;
-let from = null, swiped = false, turn = null, zero = null, sensor = false, last = 0, sent = 0, moved = false, begun = 0, way2 = [0, 0], answer = '', when = 0;
+let finger = null, from = null, swiped = false, turn = null, zero = null, sensor = false, last = 0, sent = 0, moved = false, begun = 0, way2 = [0, 0], answer = '', when = 0;
 let pace = 4; try { pace = Math.min(7, Math.max(1, +localStorage.pace || 4)); } catch {}
 const holding = () => gyro || mode === 'point', draw = (x, y) => { $('#ball').style.transform = `translate(${x * 74}%,${y * 74}%)`; };
 function lean(x, y, far) { // x, y: -1...1, far: how much of a full tilt
@@ -246,7 +296,9 @@ addEventListener('deviceorientation', (e) => {
   const flat = screen.orientation ? screen.orientation.angle : 0; if (flat === 90) [b, g] = [-g, b]; else if (flat === 270) [b, g] = [g, -b];
   lean(g / FULL, b / FULL, Math.hypot(b, g) / FULL);
 });
-pad.addEventListener('pointerdown', (e) => { from = [e.clientX, e.clientY]; swiped = moved = false; last = begun = 0; way2 = [0, 0]; zero = turn; if (holding()) { try { pad.setPointerCapture(e.pointerId); } catch {} pad.classList.add('held'); $('#ball').textContent = ''; } });
+const busy = (on) => document.body.classList.toggle('busy', on);
+for (const n of ['touchmove', 'gesturestart']) addEventListener(n, (e) => { if (from && gyro && !(e.touches && e.touches.length < 2)) e.preventDefault(); }, { passive: false }); // a second finger neither scrolls nor zooms
+pad.addEventListener('pointerdown', (e) => { if (from && gyro && e.pointerId !== finger) return; finger = e.pointerId; busy(gyro); from = [e.clientX, e.clientY]; swiped = moved = false; last = begun = 0; way2 = [0, 0]; zero = turn; if (holding()) { try { pad.setPointerCapture(e.pointerId); } catch {} pad.classList.add('held'); $('#ball').textContent = ''; } });
 pad.addEventListener('pointermove', (e) => {
   if (from && !holding() && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 14) clearTimeout(held);
   if (!from || !holding() || (gyro && sensor)) return; const x = e.clientX - from[0], y = e.clientY - from[1], r = pad.clientWidth * 0.3;
@@ -254,12 +306,12 @@ pad.addEventListener('pointermove', (e) => {
   else lean(x / r, y / r, Math.hypot(x, y) / r);
 });
 const up = (e) => {
-  if (!from) return; const x = e.clientX - from[0], y = e.clientY - from[1]; from = null;
+  if (e.pointerId !== finger) return; busy(false); if (!from) return; const x = e.clientX - from[0], y = e.clientY - from[1]; from = null;
   if (!holding()) { if (e.type === 'pointerup' && Math.hypot(x, y) > 36) { swiped = true; key(way(x, y)); setTimeout(() => { swiped = false; }, 60); } return; }
   if (mode === 'point' && (way2[0] || way2[1])) { sent = 0; glide(0, 0); }
   pad.classList.remove('held'); draw(0, 0); paint(); if (mode === 'keys') say({ k: 'tilt', on: false }); if (e.type === 'pointerup' && !moved) { key(mode === 'point' ? 'click' : 'ok'); if (ticks && !gyro && wants.buzz) flip.click(); }
 };
-pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up); pad.addEventListener('contextmenu', (e) => e.preventDefault());
+pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up); pad.addEventListener('lostpointercapture', up); pad.addEventListener('contextmenu', (e) => e.preventDefault());
 
 function paint() {
   document.querySelectorAll('#mode button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.m === mode));
@@ -267,12 +319,14 @@ function paint() {
   pad.classList.toggle('gyro', gyro); $('#gyro').setAttribute('aria-checked', gyro); $('#allow').hidden = !(gyro && asks && !sensor); $('#ball').textContent = gyro ? 'Drž' : 'Táhni';
   $('#pace').hidden = !(gyro && mode === 'point'); $('#pace output').textContent = pace; const [less, more] = document.querySelectorAll('#pace button'); less.disabled = pace <= 1; more.disabled = pace >= 7;
   const by = touch ? 'prstem' : 'myší';
+  $('#hint').classList.toggle('must', gyro && !sensor);
   $('#hint').textContent = !gyro ? (mode === 'point' ? `Táhni po kruhu ${by}, šipka na televizi jede s tebou. Krátké klepnutí je kliknutí.` : touch ? 'Klepni na šipku, nebo po kruhu přejeď prstem.' : 'Klikni na šipku, přejeď po kruhu myší, nebo použij šipky a Enter na klávesnici.')
     : sensor ? (mode === 'point' ? 'Drž kruh a miř telefonem na televizi. Krátké klepnutí je kliknutí.' : 'Drž kruh a nakloň telefon tam, kam chceš. Krátké klepnutí je OK.')
     : answer || (asks ? 'Nejdřív klepni na Povolit pohyb telefonu. Do té doby šipku posouvá jen prst.' : touch ? 'Telefon zatím žádný pohyb neposlal.' : `Počítač gyroskop nemá. Drž kruh a táhni ${by}, dělá to totéž.`);
 }
 document.querySelectorAll('#mode button').forEach((b) => { b.onclick = () => { mode = b.dataset.m; paint(); }; });
 document.querySelectorAll('#pace button').forEach((b, i) => { b.onclick = () => { pace = Math.min(7, Math.max(1, pace + (i ? 1 : -1))); try { localStorage.pace = pace; } catch {} paint(); buzz(30); }; });
+$('#more').onclick = () => $('#rest').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
 $('#gyro').onclick = () => { if (!gyro && !isSecureContext) return web('gyro'); gyro = !gyro; paint(); };
 $('#allow').onclick = async () => { try { const r = await DeviceOrientationEvent.requestPermission(); answer = r === 'granted' ? 'Povoleno, čekám na první pohyb.' : 'Pohyb je zakázaný. Zavři stránku, otevři ji znovu a povol ho.'; } catch (e) { answer = 'Gyroskop se nepovedlo zapnout: ' + e.message; } paint(); };
 
@@ -317,30 +371,31 @@ function stop() {
   const r = rec; rec = null; if (r.stream) r.stream.getTracks().forEach((t) => t.stop()); if (r.ctx) r.ctx.close();
   if (r.n) setTimeout(() => say({ k: 'mic', on: false }), 250); else say({ k: 'mic', on: false }); speak();
 }
-const send = (v) => { if (!v || !ready()) return false; say({ k: 'text', v, lang: 'cs' }); $('#sent').textContent = 'Posláno: „' + v + '“'; return true; };
+let clean = 0; const note = (t, ms = 12000) => { clearTimeout(clean); $('#sent').textContent = t; if (ms) clean = setTimeout(() => { $('#sent').textContent = ''; }, ms); }; // short, the circle gets its place back
+const send = (v) => { if (!v || !ready()) return false; say({ k: 'text', v, lang: 'cs' }); note('Posláno: „' + v + '“', 5000); return true; };
 $('form').onsubmit = (e) => { e.preventDefault(); if (send($('#text').value.trim())) { $('#text').value = ''; $('#text').blur(); } };
 
 // ---- on trial: the browser's own recognizer, one tap and what was said goes out by itself. Only over https, and
 // the browser may send the sound to Apple or Google, so it says that before the first time.
 const Ear = self.SpeechRecognition || self.webkitSpeechRecognition; let ear = null, warned = false;
-const idle = () => { ear = null; $('#speak').textContent = 'Mluvit'; };
+const idle = () => { ear = null; $('#speak').classList.remove('on'); $('#speak').setAttribute('aria-label', 'Mluvit'); };
 $('#speak').hidden = !isSecureContext;
 $('#speak').onclick = () => {
   if (ear) return ear.stop();
-  if (!ready()) { $('#sent').textContent = 'Nejdřív se musí připojit televize.'; return; }
-  if (!Ear) { $('#sent').textContent = 'Tenhle prohlížeč řeč přepsat neumí. Zkus Safari nebo Chrome, nebo použij mikrofon na klávesnici.'; return; }
+  if (!ready()) return note('Nejdřív se musí připojit televize.');
+  if (!Ear) return note('Tenhle prohlížeč řeč přepsat neumí. Zkus Safari nebo Chrome, nebo použij mikrofon na klávesnici.');
   let told = warned; try { told = told || localStorage.ear; } catch {}
-  if (!told) { warned = true; $('#speak').textContent = 'Rozumím, mluvit'; $('#sent').textContent = 'Řeč přepíše prohlížeč. Zvuk při tom může poslat na servery Applu, Googlu nebo Microsoftu, do televize jde jen text.'; return; }
+  if (!told) { warned = true; return note('Řeč přepíše prohlížeč. Zvuk při tom může poslat na servery Applu, Googlu nebo Microsoftu, do televize jde jen text. Jestli to nevadí, klepni na mikrofon znovu.', 0); }
   try { localStorage.ear = 1; } catch {}
   const r = ear = new Ear(); let words = '', wrong = '', quiet = setTimeout(() => r.stop(), 12000); r.lang = 'cs-CZ'; r.interimResults = true; r.maxAlternatives = 1;
-  $('#speak').textContent = 'Poslouchám…'; $('#sent').textContent = 'Řekni povel nebo název.';
-  r.onresult = (e) => { words = [...e.results].map((x) => x[0].transcript).join(' ').replace(/\s+/g, ' ').trim(); if (words) $('#sent').textContent = '„' + words + '“'; clearTimeout(quiet); quiet = setTimeout(() => r.stop(), 1500); }; // not every browser notices the end by itself
+  $('#speak').classList.add('on'); $('#speak').setAttribute('aria-label', 'Hotovo'); note('Poslouchám. Řekni povel nebo název.', 0);
+  r.onresult = (e) => { words = [...e.results].map((x) => x[0].transcript).join(' ').replace(/\s+/g, ' ').trim(); if (words) note('„' + words + '“', 0); clearTimeout(quiet); quiet = setTimeout(() => r.stop(), 1500); }; // not every browser notices the end by itself
   r.onerror = (e) => { wrong = e.error; };
   r.onend = () => {
     clearTimeout(quiet); if (ear !== r) return; idle(); if (send(words)) return buzz(30);
-    $('#sent').textContent = { 'not-allowed': 'Prohlížeč nemá povolený mikrofon nebo rozpoznávání řeči. Povol je v nastavení telefonu u prohlížeče.', 'service-not-allowed': 'Tenhle prohlížeč řeč rozpoznávat nedovolí. Použij mikrofon na klávesnici.', 'language-not-supported': 'Tenhle prohlížeč česky neumí. Použij mikrofon na klávesnici.', network: 'Rozpoznávání se nedostalo na internet.', 'audio-capture': 'Mikrofon není k dispozici.' }[wrong] || (words ? 'Televize se odpojila, nic se neposlalo.' : 'Nic jsem neslyšel, zkus to znovu.') + (wrong && wrong !== 'no-speech' ? ' (' + wrong + ')' : '');
+    note({ 'not-allowed': 'Prohlížeč nemá povolený mikrofon nebo rozpoznávání řeči. Povol je v nastavení telefonu u prohlížeče.', 'service-not-allowed': 'Tenhle prohlížeč řeč rozpoznávat nedovolí. Použij mikrofon na klávesnici.', 'language-not-supported': 'Tenhle prohlížeč česky neumí. Použij mikrofon na klávesnici.', network: 'Rozpoznávání se nedostalo na internet.', 'audio-capture': 'Mikrofon není k dispozici.' }[wrong] || (words ? 'Televize se odpojila, nic se neposlalo.' : 'Nic jsem neslyšel, zkus to znovu.') + (wrong && wrong !== 'no-speech' ? ' (' + wrong + ')' : ''));
   };
-  try { r.start(); } catch (e) { clearTimeout(quiet); idle(); $('#sent').textContent = 'Rozpoznávání se nepovedlo spustit: ' + e.message; }
+  try { r.start(); } catch (e) { clearTimeout(quiet); idle(); note('Rozpoznávání se nepovedlo spustit: ' + e.message); }
 };
 
 // ---- the phone's own screen: kept on while the television is there, and darkened when nobody touches it.
