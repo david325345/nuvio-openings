@@ -80,6 +80,9 @@ details .group{border:0;background:none;padding:0 0 16px}
 #pace button{width:52px;height:44px;border:0;border-radius:12px;background:rgba(255,255,255,.1);font-size:24px;font-weight:600}
 #pace button:disabled{opacity:.35}
 #pace output{min-width:28px;text-align:center;font-variant-numeric:tabular-nums}
+.tick{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;z-index:1;pointer-events:auto}
+#ring .tick{inset:-20%;width:140%;height:140%}
+.quiet .tick,#pad:not(.gyro) #ring .tick{display:none}
 #sent:empty{display:none}
 [hidden]{display:none!important}
 </style>
@@ -185,11 +188,17 @@ function speak() {
 }
 
 // ---- arrows, OK, swipes and a computer's keyboard
-const key = (v, long) => { say({ k: 'key', v, long: !!long }); buzz(long ? 25 : 10); };
+const key = (v, long) => { say({ k: 'key', v, long: !!long }); buzz(long ? 60 : 30); };
 document.querySelectorAll('[data-k]').forEach((b) => b.addEventListener('click', () => { if (!swiped) key(b.dataset.k); }));
-// Android lets a page vibrate. Safari doesn't, but its own switch gives a tick when it is flipped, so a hidden one is.
+// Android lets a page vibrate. Safari doesn't, but its own switch gives a tick when a finger flips it, so an
+// invisible one lies over every button. Flipped by the page itself it only ticks up to iOS 26.4.
+const ticks = !navigator.vibrate && 'switch' in HTMLInputElement.prototype;
+if (ticks) for (const b of document.querySelectorAll('[data-k], #mode button, #pace button, .switch, #ring')) {
+  const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.className = 'tick'; i.tabIndex = -1; i.setAttribute('aria-hidden', 'true');
+  if (getComputedStyle(b).position === 'static') b.style.position = 'relative'; b.append(i);
+}
 const flip = document.createElement('label'); flip.style.cssText = 'position:fixed;left:-99px;opacity:0'; flip.setAttribute('aria-hidden', 'true'); flip.innerHTML = '<input type="checkbox" switch tabindex="-1">'; document.body.append(flip);
-const buzz = (ms) => { if (!wants.buzz) return; if (navigator.vibrate) navigator.vibrate(ms); else flip.click(); };
+const buzz = (ms) => { if (!wants.buzz) return; if (navigator.vibrate) navigator.vibrate(ms); else if (!ticks || swiped) flip.click(); };
 // Held, an arrow goes on and OK is a long press.
 let held = 0;
 const letGo = () => { clearTimeout(held); if (swiped) setTimeout(() => { swiped = false; }, 60); };
@@ -202,7 +211,7 @@ document.querySelectorAll('[data-k]').forEach((b) => {
 });
 const way = (x, y) => Math.abs(x) > Math.abs(y) ? (x > 0 ? 'ri' : 'le') : (y > 0 ? 'dn' : 'up');
 addEventListener('keydown', (e) => {
-  if (e.target.matches('input') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.target.matches('input:not(.tick)') || e.metaKey || e.ctrlKey || e.altKey) return;
   const v = { ArrowUp: 'up', ArrowDown: 'dn', ArrowLeft: 'le', ArrowRight: 'ri', Enter: 'ok', Backspace: 'back', Escape: 'back' }[e.key];
   if (!v || (v === 'ok' && e.target.matches('button'))) return; e.preventDefault(); key(v);
 });
@@ -245,14 +254,14 @@ const up = (e) => {
   if (!from) return; const x = e.clientX - from[0], y = e.clientY - from[1]; from = null;
   if (!holding()) { if (e.type === 'pointerup' && Math.hypot(x, y) > 36) { swiped = true; key(way(x, y)); setTimeout(() => { swiped = false; }, 60); } return; }
   if (mode === 'point' && (way2[0] || way2[1])) { sent = 0; glide(0, 0); }
-  pad.classList.remove('held'); draw(0, 0); paint(); if (mode === 'keys') say({ k: 'tilt', on: false }); if (e.type === 'pointerup' && !moved) key(mode === 'point' ? 'click' : 'ok');
+  pad.classList.remove('held'); draw(0, 0); paint(); if (mode === 'keys') say({ k: 'tilt', on: false }); if (e.type === 'pointerup' && !moved) { key(mode === 'point' ? 'click' : 'ok'); if (ticks && !gyro && wants.buzz) flip.click(); }
 };
 pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up); pad.addEventListener('contextmenu', (e) => e.preventDefault());
 
 function paint() {
   document.querySelectorAll('#mode button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.m === mode));
   document.querySelectorAll('[data-in]').forEach((o) => { o.hidden = (o.dataset.in === 'hold') !== holding(); });
-  $('#gyro').setAttribute('aria-checked', gyro); $('#allow').hidden = !(gyro && asks && !sensor); $('#ball').textContent = gyro ? 'Drž' : 'Táhni';
+  pad.classList.toggle('gyro', gyro); $('#gyro').setAttribute('aria-checked', gyro); $('#allow').hidden = !(gyro && asks && !sensor); $('#ball').textContent = gyro ? 'Drž' : 'Táhni';
   $('#pace').hidden = !(gyro && mode === 'point'); $('#pace output').textContent = pace; const [less, more] = document.querySelectorAll('#pace button'); less.disabled = pace <= 1; more.disabled = pace >= 7;
   const by = touch ? 'prstem' : 'myší';
   $('#hint').textContent = !gyro ? (mode === 'point' ? `Táhni po kruhu ${by}, šipka na televizi jede s tebou. Krátké klepnutí je kliknutí.` : touch ? 'Klepni na šipku, nebo po kruhu přejeď prstem.' : 'Klikni na šipku, přejeď po kruhu myší, nebo použij šipky a Enter na klávesnici.')
@@ -260,7 +269,7 @@ function paint() {
     : answer || (asks ? 'Telefon se zeptá, jestli stránce pohyb povolíš.' : touch ? 'Telefon zatím žádný pohyb neposlal.' : `Počítač gyroskop nemá. Drž kruh a táhni ${by}, dělá to totéž.`);
 }
 document.querySelectorAll('#mode button').forEach((b) => { b.onclick = () => { mode = b.dataset.m; paint(); }; });
-document.querySelectorAll('#pace button').forEach((b, i) => { b.onclick = () => { pace = Math.min(7, Math.max(1, pace + (i ? 1 : -1))); try { localStorage.pace = pace; } catch {} paint(); buzz(10); }; });
+document.querySelectorAll('#pace button').forEach((b, i) => { b.onclick = () => { pace = Math.min(7, Math.max(1, pace + (i ? 1 : -1))); try { localStorage.pace = pace; } catch {} paint(); buzz(30); }; });
 $('#gyro').onclick = () => { if (!gyro && !isSecureContext) return web('gyro'); gyro = !gyro; paint(); };
 $('#allow').onclick = async () => { try { const r = await DeviceOrientationEvent.requestPermission(); answer = r === 'granted' ? 'Povoleno, čekám na první pohyb.' : 'Pohyb je zakázaný. Zavři stránku, otevři ji znovu a povol ho.'; } catch (e) { answer = 'Gyroskop se nepovedlo zapnout: ' + e.message; } paint(); };
 
@@ -320,8 +329,8 @@ async function awake() {
     if (video) { if (on && video.paused) video.play().catch(() => {}); else if (!on) video.pause(); }
   }
 }
-const marks = () => document.querySelectorAll('[data-s]').forEach((b) => b.setAttribute('aria-checked', wants[b.dataset.s]));
-document.querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => { const n = b.dataset.s; wants[n] = !wants[n]; try { localStorage[n] = +wants[n]; } catch {} marks(); awake(); buzz(10); }; });
+const marks = () => { document.body.classList.toggle('quiet', !wants.buzz); document.querySelectorAll('[data-s]').forEach((b) => b.setAttribute('aria-checked', wants[b.dataset.s])); };
+document.querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => { const n = b.dataset.s; wants[n] = !wants[n]; try { localStorage[n] = +wants[n]; } catch {} marks(); awake(); buzz(30); }; });
 addEventListener('pointerdown', () => { touched = Date.now(); }, true);
 addEventListener('pointerup', () => { touched = Date.now(); awake(); }, true); // a video may only start from a touch
 $('#dark').addEventListener('click', () => { touched = Date.now(); document.body.classList.remove('dark'); });
