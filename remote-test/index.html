@@ -283,17 +283,25 @@ function glide(x, y) { // in the television's own points, 1920 across
   way2[0] += x; way2[1] += y; if (Date.now() - sent < 30) return; sent = Date.now();
   const [r, d] = way2.map(Math.round); if (r || d) say({ k: 'move', x: r, y: d }); way2 = [way2[0] - r, way2[1] - d];
 }
+// How the phone is turned: 90 with its top to the left, 270 to the right. The old property says the same on every phone.
+const turned = () => ((typeof window.orientation === 'number' ? window.orientation : screen.orientation ? screen.orientation.angle : 0) + 360) % 360;
+// Where the upper edge of what is on the screen points, whichever way the phone is held: to the side and up, in degrees.
+function aim(t, flat) {
+  if (flat % 180 === 0) return [t.a, flat ? -t.b : t.b];
+  const r = Math.PI / 180, [sa, ca, sb, cb, sg, cg] = [t.a, t.b, t.g].flatMap((v) => [Math.sin(v * r), Math.cos(v * r)]), s = flat === 270 ? -1 : 1;
+  return [Math.atan2(-s * (ca * cg - sa * sb * sg), s * (sa * cg + ca * sb * sg)) / r, Math.asin(Math.max(-1, Math.min(1, -s * cb * sg))) / r];
+}
 addEventListener('deviceorientation', (e) => {
   if (e.beta == null) return; if (!sensor) { sensor = true; paint(); } const was = turn; turn = { a: e.alpha || 0, b: e.beta, g: e.gamma };
   if (!from || !gyro) return;
-  if (mode === 'point') { // where the top of the phone points: alpha to the sides, beta up and down
-    if (!was) return; let a = was.a - turn.a, b = was.b - turn.b; if (Math.abs(a) > 180) a -= Math.sign(a) * 360; if (Math.abs(a) > 20 || Math.abs(b) > 20) return;
+  if (mode === 'point') {
+    if (!was) return; const flat = turned(), [a0, b0] = aim(was, flat), [a1, b1] = aim(turn, flat), b = b0 - b1; let a = a0 - a1; if (Math.abs(a) > 180) a -= Math.sign(a) * 360; if (Math.abs(a) > 20 || Math.abs(b) > 20) return;
     const m = Math.hypot(a, b), took = Math.min(0.1, Math.max(0.005, (e.timeStamp - when) / 1000)); when = e.timeStamp;
     // By degrees a second, whatever the phone's rhythm: slowly it aims, quickly it crosses the screen.
     const gain = 60 * 1.3 ** (pace - 4) * Math.min(1.6, 0.5 + m / took / 50); begun += m; if (begun > 1.5) moved = true; glide(a * gain, b * gain); draw(Math.max(-1, Math.min(1, a)), Math.max(-1, Math.min(1, b))); return;
   }
   if (!zero) zero = turn; let b = turn.b - zero.b, g = turn.g - zero.g; if (Math.abs(g) > 90) g -= Math.sign(g) * 180; // past a quarter turn gamma flips over
-  const flat = screen.orientation ? screen.orientation.angle : 0; if (flat === 90) [b, g] = [-g, b]; else if (flat === 270) [b, g] = [g, -b];
+  const flat = turned(); if (flat === 90) [b, g] = [-g, b]; else if (flat === 270) [b, g] = [g, -b];
   lean(g / FULL, b / FULL, Math.hypot(b, g) / FULL);
 });
 const busy = (on) => document.body.classList.toggle('busy', on);
