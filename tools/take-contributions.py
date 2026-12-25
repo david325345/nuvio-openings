@@ -19,6 +19,8 @@ SHOW = re.compile(r'mal-[1-9]\d{0,6}|tt\d{5,10}')
 LINK = re.compile(r'https://a\.animethemes\.moe/[\w.-]+\.ogg')
 MOST_SOUNDS, MOST_FILES, MOST_NAMES, MOST_ISSUES = 4, 5000, 5, 1000      # learned openings of a season in one language, files of a show, names of a file, issues at a time
 LONGEST = {'opening': 180, 'ending': 240}
+# From this length on it is a film, which ends with a whole song.
+FILM, LONGEST_OF_FILM = 40 * 60, {**LONGEST, 'ending': 480}
 IDS = {'imdb': re.compile(r'tt\d{5,10}'), **{k: re.compile(r'[1-9]\d{0,9}') for k in ('mal', 'anilist', 'anidb', 'kitsu', 'tmdb', 'tvdb')}}
 
 def number(x, low, high): return isinstance(x, (int, float)) and not isinstance(x, bool) and low <= x <= high
@@ -112,7 +114,7 @@ def take(contributions):
         name = x['nameHash'] if isinstance(x.get('nameHash'), str) and re.fullmatch(r'[0-9a-f]{64}', x['nameHash']) else None
         files = votes.setdefault(show, load(os.path.join(VOTES, show + '.json'), []))
         wrong = x['wrong'] if isinstance(x.get('wrong'), list) else []
-        said = {kind: t for kind, longest in LONGEST.items() if (t := times(x.get(kind), duration, longest)) or kind in wrong}
+        said = {kind: t for kind, longest in (LONGEST if duration < FILM else LONGEST_OF_FILM).items() if (t := times(x.get(kind), duration, longest)) or kind in wrong}
         if said and (size or own or name):
             file = next((f for f in files if same(f, x, size, own)), None) or next((f for f in files if name and called(f, x, name, own)), None)
             if not file and any(said.values()) and len(files) < MOST_FILES:

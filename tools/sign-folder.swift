@@ -7,10 +7,31 @@ import ShazamKit
 
 enum Failure: Error { case noSound }
 
+/// A few sounds on AnimeThemes are 44.1 kHz.
+func resampled(_ samples: [Float], from rate: Double, to format: AVAudioFormat) throws -> [Float] {
+    guard !samples.isEmpty, let own = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1), let converter = AVAudioConverter(from: own, to: format),
+          let whole = AVAudioPCMBuffer(pcmFormat: own, frameCapacity: AVAudioFrameCount(samples.count)),
+          let part = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 48_000) else { throw Failure.noSound }
+    whole.frameLength = whole.frameCapacity
+    samples.withUnsafeBufferPointer { whole.floatChannelData![0].update(from: $0.baseAddress!, count: samples.count) }
+    var result: [Float] = [], given = false, status = AVAudioConverterOutputStatus.haveData
+    while status == .haveData {
+        var problem: NSError?
+        status = converter.convert(to: part, error: &problem) { _, answer in
+            answer.pointee = given ? .endOfStream : .haveData
+            defer { given = true }
+            return given ? nil : whole
+        }
+        if let problem { throw problem }
+        result.append(contentsOf: UnsafeBufferPointer(start: part.floatChannelData![0], count: Int(part.frameLength)))
+    }
+    return result
+}
+
 /// The whole sound as 48 kHz in one channel, the way Nuvio hears an episode (the same as make-fingerprints).
 func fingerprint(of file: URL) throws -> [String: Any] {
     let input = try AVAudioFile(forReading: file), channels = Int(input.processingFormat.channelCount)
-    guard input.processingFormat.sampleRate == 48_000, let part = AVAudioPCMBuffer(pcmFormat: input.processingFormat, frameCapacity: 48_000) else { throw Failure.noSound }
+    guard let part = AVAudioPCMBuffer(pcmFormat: input.processingFormat, frameCapacity: 48_000) else { throw Failure.noSound }
     var samples: [Float] = []
     while (try? input.read(into: part, frameCount: 48_000)) != nil, part.frameLength > 0 {
         for index in 0..<Int(part.frameLength) {
@@ -20,6 +41,7 @@ func fingerprint(of file: URL) throws -> [String: Any] {
         }
     }
     let format = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1)!
+    if input.processingFormat.sampleRate != 48_000 { samples = try resampled(samples, from: input.processingFormat.sampleRate, to: format) }
     guard !samples.isEmpty, let whole = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count)) else { throw Failure.noSound }
     whole.frameLength = whole.frameCapacity
     samples.withUnsafeBufferPointer { whole.floatChannelData![0].update(from: $0.baseAddress!, count: samples.count) }

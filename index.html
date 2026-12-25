@@ -232,7 +232,7 @@ async function open(a) {
   viewers.append(make('h3', '', 'Rips checked in Nuvio'));
   if (!(a.mal in sent)) return viewers.append(make('p', '', 'None yet. Nuvio still recognizes the songs above in any rip.'));
   try {
-    const { files } = await (await fetch(`data/shared/mal-${Number(a.mal)}.json`)).json(), range = t => t && `${time(t.start)}–${time(t.end)}`;
+    const { files } = await (await fetch(`data/shared/mal-${Number(a.mal)}.json`, { cache: 'no-cache' })).json(), range = t => t && `${time(t.start)}–${time(t.end)}`;
     viewers.append(make('p', '', 'Somebody played these files and Nuvio found the songs at these times. Whoever plays the same file has the Skip buttons right from the start.'));
     for (const f of files) viewers.append(make('div', 'song', make('span', 'slug', `Ep ${f.episode}`),
       make('span', '', [f.opening && `Opening ${range(f.opening)}`, f.ending && `Ending ${range(f.ending)}`].filter(Boolean).join(', '),
@@ -251,7 +251,8 @@ $('find').addEventListener('submit', e => e.preventDefault());
 $('find').addEventListener('input', () => { shown = page; draw(); });
 $('more').addEventListener('click', () => { shown += page; draw(); });
 
-const get = (path, otherwise) => fetch(path).then(r => { if (!r.ok) throw r.status; return r.json(); }).catch(e => { if (otherwise === undefined) throw e; return otherwise; });
+// GitHub lets a browser keep a file for ten minutes; asking whether it changed costs almost nothing.
+const get = (path, otherwise) => fetch(path, { cache: 'no-cache' }).then(r => { if (!r.ok) throw r.status; return r.json(); }).catch(e => { if (otherwise === undefined) throw e; return otherwise; });
 // What people watch now goes first; its posters come with it.
 const popular = Promise.race([aniList('sort:TRENDING_DESC,isAdult:false').catch(() => []), new Promise(done => setTimeout(done, 2500, []))]);
 Promise.all([get('data/index.json'), get('data/viewers.json', {}), get('data/missing.json', []), get('data/news.json', {}), popular]).then(([index, viewers, lacks, news, now]) => {

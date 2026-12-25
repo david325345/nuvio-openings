@@ -3,6 +3,8 @@ name: What is new
 # Only Apple's system can make them, and GitHub doesn't always have a Mac free: a job gives up after
 # 15 minutes of waiting, so there are three of them. What none of them makes is there next week.
 on:
+  schedule:
+    - cron: '23 4 * * 1'
   workflow_dispatch:
     inputs:
       most:
@@ -22,7 +24,7 @@ jobs:
       - uses: actions/checkout@v5
       - id: ask
         run: |
-          python3 tools/update.py ask --known
+          python3 tools/update.py ask
           echo "missing=$(python3 -c "import json; print(len(json.load(open('data/missing.json'))))")" >> "$GITHUB_OUTPUT"
       - run: bash tools/save.sh 'What AnimeThemes says now'
   first:

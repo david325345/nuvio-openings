@@ -52,10 +52,8 @@ def ask():
     all_anime = everything(); by = by_number(all_anime); latest(); files = {int(f[:-5]) for f in os.listdir(MAL) if f.endswith('.json')}
     # Half a list would look like thousands of anime gone.
     if len(by) < .9 * len(files): raise SystemExit(f'only {len(by)} anime, something is wrong')
-    only = files if '--known' in sys.argv else None      # for the sample: nothing but the anime already here
     lines, missing, changed = {a['mal']: a for a in load(INDEX, [])}, {}, 0
     for mal, anime in sorted(by.items(), key=lambda a: (newest_first(a[1]), -a[0])):
-        if only is not None and mal not in only: continue
         path = os.path.join(MAL, f'{mal}.json'); old = load(path); sounds = old['sounds'] if old else {}
         for _, _, audio in audios(anime):
             known = sounds.get(str(audio['id']))
