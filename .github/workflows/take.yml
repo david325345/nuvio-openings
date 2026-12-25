@@ -1,12 +1,13 @@
 name: Take contributions
 # A viewer's Nuvio opens an issue for each episode it found something out about. Every run takes all of the
 # new ones, so it doesn't matter when GitHub leaves out a run that waited behind another.
-# What came without an account waits at Cloudflare (cloudflare/worker.js) and is fetched every hour.
+# What came without an account waits at Cloudflare (cloudflare/worker.js) and is fetched by every run. GitHub
+# starts the scheduled ones late and leaves many out, so there are more of them than needed.
 on:
   issues:
     types: [opened]
   schedule:
-    - cron: '17 * * * *'
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
 permissions:
   contents: write

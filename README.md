@@ -30,7 +30,7 @@ A workflow (`weekly.yml`) asks AnimeThemes for its list, renews what the files h
 **Please share what your Nuvio finds.** Every time here helps whoever plays the same file next. Nuvio asks about it before it sends anything, and *Share Found Openings and Endings* in its settings turns it on and off. There are two ways:
 
 - **With a GitHub account, the better one.** Nuvio opens an issue here for an episode it found something out about, and closes it right away. A few minutes later it's in the database. Issues are public, under the name of your GitHub account: everybody can see which episodes you sent.
-- **Without an account.** Nuvio sends it to an inbox at Cloudflare, which a workflow here empties every hour. Nobody's name is with it.
+- **Without an account.** Nuvio sends it to an inbox at Cloudflare, which a workflow here empties several times a day. Nobody's name is with it.
 
 Each finding has only what the database lacks:
 

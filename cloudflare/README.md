@@ -1,6 +1,6 @@
 # The inbox at Cloudflare
 
-Nuvio sends here what it found when somebody shares without a GitHub account. `worker.js` keeps it in a D1 database until the workflow `take.yml` fetches it, once an hour. It has no key to GitHub. The free plan is enough: at its daily limit it stops taking until midnight UTC, and Nuvio tries again another time.
+Nuvio sends here what it found when somebody shares without a GitHub account. `worker.js` keeps it in a D1 database until the workflow `take.yml` fetches it. That is planned four times an hour, but GitHub leaves many of the runs out, so it can take a few hours. It has no key to GitHub. The free plan is enough: at its daily limit it stops taking until midnight UTC, and Nuvio tries again another time.
 
 ## Setting it up
 
