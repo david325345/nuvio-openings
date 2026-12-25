@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Ovladač">
 <meta name="referrer" content="no-referrer">
-<title>Zkouška ovladače</title>
+<title>Ovladač Nuvio</title>
 <style>
 :root{color-scheme:dark;--edge:rgba(255,255,255,.12);--soft:rgba(255,255,255,.6)}
 *{box-sizing:border-box}
@@ -43,67 +43,91 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 #pad.held #ball{background:#fff;color:#000}
 #ring{position:absolute;inset:16%;border:2px dashed rgba(255,255,255,.22);border-radius:50%;pointer-events:none}
 .hint{text-align:center}
-#gyro{display:flex;align-items:center;gap:12px;height:62px;padding:0 16px;text-align:left}
-#gyro span{flex:1;display:flex;flex-direction:column}
-#gyro small{font-size:13px;font-weight:500;color:var(--soft)}
-#gyro i{position:relative;width:52px;height:30px;border-radius:15px;background:rgba(255,255,255,.24)}
-#gyro i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:12px;background:#fff;transition:transform .15s}
-#gyro[aria-checked=true] i{background:#fff}
-#gyro[aria-checked=true] i::after{background:#000;transform:translateX(22px)}
+.switch{display:flex;align-items:center;gap:12px;height:62px;padding:0 16px;text-align:left}
+.switch span{flex:1;display:flex;flex-direction:column}
+.switch small{font-size:13px;font-weight:500;color:var(--soft)}
+.switch i{position:relative;width:52px;height:30px;border-radius:15px;background:rgba(255,255,255,.24)}
+.switch i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:12px;background:#fff;transition:transform .15s}
+.switch[aria-checked=true] i{background:#fff}
+.switch[aria-checked=true] i::after{background:#000;transform:translateX(22px)}
 dialog{width:min(390px,calc(100vw - 32px));border:1px solid var(--edge);border-radius:24px;background:#1c1c1e;color:#fff;padding:20px}
 dialog[open]{display:flex;flex-direction:column;gap:12px}
 dialog b{font-size:19px;line-height:25px}
 dialog::backdrop{background:rgba(0,0,0,.6)}
 #nx{color:#ffb36b;font-weight:600}
 #nx:empty{display:none}
-@media (prefers-reduced-motion:reduce){#gyro i::after{transition:none}}
+@media (prefers-reduced-motion:reduce){.switch i::after{transition:none}}
 #bar{height:8px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}
 #bar i{display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(0);background:#fff}
 form{display:flex;gap:8px}
+.get{display:flex;flex-direction:column;gap:6px}
+.get div{display:flex;gap:10px;font-size:14px}
+.get b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.line{height:5px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden}
+.line i{display:block;height:100%;background:#fff}
+label{display:flex;align-items:center;gap:12px;font-weight:600}
+select{flex:1;min-width:0;height:46px;padding:0 14px;border:1px solid var(--edge);border-radius:23px;background:#2a2a2c;color:#fff;font:inherit}
+#said{font-size:17px;line-height:24px;color:#fff}
+#said:empty{display:none}
 input{flex:1;min-width:0;height:52px;padding:0 18px;border:1px solid var(--edge);border-radius:26px;background:rgba(255,255,255,.06)}
+#dark{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .6s}
+.dark #dark{opacity:.96;pointer-events:auto;transition:opacity 1.5s}
+details{border:1px solid var(--edge);border-radius:20px;padding:0 16px}
+summary{padding:16px 0;font-weight:600;cursor:pointer}
+details .group{border:0;background:none;padding:0 0 16px}
+#sent:empty{display:none}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main id="all">
 <header><h1>Ovladač</h1><div id="state" role="status"><i></i><span>Připojuji</span></div></header>
-<div class="group" id="now" aria-live="polite"><p id="row">Televize</p><b id="name">Zatím nic</b></div>
+<div class="group" id="now" aria-live="polite"><p id="row">Televize</p><b id="name">Nic nehraje</b></div>
+<div class="group" id="gets" hidden></div>
 <div class="two" id="mode"><button class="pill" aria-pressed="true" data-m="keys">Šipky</button><button class="pill" aria-pressed="false" data-m="point">Ukazatel</button></div>
-<button class="row" id="gyro" role="switch" aria-checked="false"><span><b>Gyroskop</b><small>Ovládání pohybem telefonu</small></span><i></i></button>
+<button class="row switch" id="gyro" role="switch" aria-checked="false"><span><b>Gyroskop</b><small>Ovládání pohybem telefonu</small></span><i></i></button>
 <button class="main" id="allow" hidden>Povolit pohyb telefonu</button>
 <div id="pad">
 <span data-in="keys"><button aria-label="Nahoru" data-k="up" style="left:36.5%;top:2%"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button><button aria-label="Dolů" data-k="dn" style="left:36.5%;bottom:2%"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><button aria-label="Doleva" data-k="le" style="left:2%;top:36.5%"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><button aria-label="Doprava" data-k="ri" style="right:2%;top:36.5%"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><button class="ok" data-k="ok">OK</button></span>
 <span data-in="hold" hidden><span id="ring"></span><span id="ball"></span></span>
 </div>
 <p class="hint" id="hint"></p>
-<div class="two"><button class="row" data-k="back">Zpět</button><button class="row" data-k="home">Domů</button></div>
-<h2>Mikrofon</h2>
-<div class="group"><button class="main" id="mic">Začít mluvit</button><div id="bar"><i></i></div><p id="heard">Zvuk jde přímo do televize po domácí síti.</p></div>
-<h2>Text</h2>
-<div class="group"><form><input id="text" autocomplete="off" enterkeyhint="send" aria-label="Text pro televizi" placeholder="Napiš nebo nadiktuj"><button class="main">Poslat</button></form><p>Na telefonu klepni do pole a na klávesnici na mikrofon.</p></div>
+<div class="three"><button class="row" data-k="back">Zpět</button><button class="row" data-k="play" aria-label="Přehrát nebo pozastavit">▶︎ ❙❙</button><button class="row" data-k="home">Domů</button></div>
+<h2>Diktování a text</h2>
+<div class="group"><form><input id="text" autocomplete="off" enterkeyhint="send" aria-label="Povel nebo název pro televizi" placeholder="Povel nebo název"><button class="main">Poslat</button></form><p>Klepni do pole, na klávesnici telefonu na mikrofon a řekni povel nebo název, třeba „přehraj Kmotra“ nebo „přeskoč úvod“. Přepíše to telefon a do televize jde jen text.</p><p id="sent" role="status"></p></div>
+<!-- Put aside: the phone's own dictation does without a model on the Apple TV. -->
+<details id="own" hidden><summary>Mikrofon s přepisem v televizi</summary>
+<div class="group"><p>Jen pokud klávesnice telefonu tvůj jazyk diktovat neumí. Řeč přepíše televize, k některým jazykům si ale musí nejdřív stáhnout model.</p><label>Jazyk<select id="lang"></select></label><button class="main" id="mic">Začít mluvit</button><div id="bar"><i></i></div><p id="said" aria-live="polite"></p><p id="heard"></p></div>
+</details>
+<h2>Telefon</h2>
+<button class="row switch" data-s="buzz" role="switch"><span><b>Odezva při stisku</b><small>Telefon při každém stisku lehce cukne</small></span><i></i></button>
+<button class="row switch" data-s="awake" role="switch"><span><b>Nezhasínat displej</b><small>Dokud je televize připojená</small></span><i></i></button>
+<button class="row switch" data-s="dim" role="switch"><span><b>Ztmavit displej</b><small>Po 20 s bez dotyku, klepnutí ho rozsvítí</small></span><i></i></button>
 <p id="about"></p>
 </main>
-<dialog id="notice" aria-labelledby="nt"><b id="nt"></b><p>Prohlížeče to pustí jen stránce z internetu přes https. Stránka se proto teď jednou načte z GitHubu, který přitom jako každý web vidí tvou IP adresu.</p><p id="nl"></p><p>Bez internetu to zapnout nejde, všechno ostatní ano.</p><p id="nx" role="alert"></p><button class="main" id="yes">Pokračovat přes internet</button><button class="row" id="no">Nechat vypnuté</button></dialog>
+<div id="dark"></div>
+<dialog id="notice" aria-labelledby="nt"><b id="nt"></b><p id="nr"></p><p>Stránka se proto teď jednou načte z GitHubu, který přitom jako každý web vidí tvou IP adresu.</p><p id="nl"></p><p>Bez internetu to zapnout nejde, všechno ostatní ano.</p><p id="nx" role="alert"></p><button class="main" id="yes">Pokračovat přes internet</button><button class="row" id="no">Nechat vypnuté</button></dialog>
 <script>
 'use strict';
 const $ = (s) => document.querySelector(s), to = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
 const WEB = 'https://david325345.github.io/nuvio-openings/remote-test/', home = 'a=' + to.a + '&p=' + to.p + '&u=' + to.u + '&k=' + to.k + '&f=' + to.f;
-let pc, talk, sound, mode = to.m === 'point' ? 'point' : 'keys', gyro = isSecureContext && to.go === 'gyro', seen = null, heard = 0, tries = 0;
+let pc, talk, sound, mode = to.m === 'point' ? 'point' : 'keys', gyro = isSecureContext && to.go === 'gyro', seen = null, heard = 0, tries = 0, rec = null;
 
 // ---- straight to the Apple TV: everything needed is after the # in the address, which a browser never sends to the web
 const ready = () => pc && !['closed', 'failed', 'disconnected'].includes(pc.connectionState) && talk && talk.readyState === 'open';
 const say = (m) => { if (ready()) talk.send(JSON.stringify(m)); };
 const show = () => {
   const on = ready(); document.body.classList.toggle('on', on);
+  speak();
   $('#state span').textContent = on ? 'Připojeno' : !to.a ? 'Bez televize' : seen ? 'Naposledy v ' + seen.toLocaleTimeString('cs', { hour: 'numeric', minute: '2-digit' }) : 'Připojuji';
 };
 async function connect() {
   if (!to.a || ready()) return;
   if (pc) pc.close();
   const p = pc = new RTCPeerConnection(), t = p.createDataChannel('talk', { negotiated: true, id: 0, ordered: false }), s = p.createDataChannel('sound', { negotiated: true, id: 1 });
-  t.onopen = () => { tries = 0; heard = Date.now(); show(); };
+  t.onopen = () => { tries = 0; heard = Date.now(); show(); if ($('#own').open) say({ k: 'lang', v: lang, get: false }); };
   t.onclose = () => { if (pc === p) { show(); later(); } };
-  t.onmessage = (e) => { const m = JSON.parse(e.data); seen = new Date(); heard = Date.now(); $('#row').textContent = m.row || 'Televize'; $('#name').textContent = m.name || 'Zatím nic'; };
+  t.onmessage = (e) => { seen = new Date(); heard = Date.now(); told(JSON.parse(e.data)); };
   p.onconnectionstatechange = () => { if (pc === p && ['failed', 'disconnected'].includes(p.connectionState)) { if (p.connectionState === 'failed') p.close(); show(); later(); } };
   talk = t; sound = s;
   await p.setLocalDescription();
@@ -112,15 +136,64 @@ async function connect() {
   setTimeout(() => { if (pc === p && !ready()) later(); }, 6000);
 }
 let wait;
-const later = () => { clearTimeout(wait); wait = setTimeout(connect, Math.min(8000, 700 * ++tries)); };
+const later = () => { clearTimeout(wait); wait = setTimeout(connect, Math.min(3000, 700 * ++tries)); };
 // The Apple TV has to answer: one that slept or started again would otherwise look connected for a while.
-setInterval(() => { if (document.hidden || !ready()) return; if (Date.now() - heard > 6000) { pc.close(); show(); tries = 0; connect(); } else say({ k: 'hi' }); }, 2000);
-document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (ready()) { heard = Date.now() - 3500; say({ k: 'hi' }); } else { tries = 0; connect(); } });
+let asked = 0;
+setInterval(() => {
+  if (document.hidden || !ready()) return; const now = Date.now(), silent = asked > heard;
+  if (silent && now - asked > 5000) { asked = 0; pc.close(); show(); tries = 0; connect(); return; }
+  if (!silent) asked = now; say({ k: 'hi' });
+}, 2000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (ready()) { asked = Date.now() - 2500; heard = Math.min(heard, asked - 1); say({ k: 'hi' }); } else { tries = 0; connect(); } });
 window.addEventListener('hashchange', () => location.reload());
 
+// ---- what the television tells: what plays, the downloads and the dictation
+const STATES = { paused: 'pozastaveno', planned: 'naplánováno', failed: 'nepovedlo se', sending: 'na NAS', done: 'hotovo' };
+let model = {};
+function told(m) {
+  if (m.now) { $('#row').textContent = m.now.title ? (m.now.plays ? 'Přehrává se' : 'Pozastaveno') + (m.now.line ? ' · ' + m.now.line : '') : 'Televize'; $('#name').textContent = m.now.title || 'Nic nehraje'; }
+  if (m.get) {
+    $('#gets').hidden = !m.get.length;
+    $('#gets').replaceChildren(...m.get.map((g) => {
+      const box = document.createElement('div'), top = document.createElement('div'), name = document.createElement('b'), how = document.createElement('span'), line = document.createElement('div'), fill = document.createElement('i');
+      box.className = 'get'; line.className = 'line'; name.textContent = g.name; fill.style.width = (g.part || 0) * 100 + '%';
+      how.textContent = [g.part != null ? Math.floor(g.part * 100) + ' %' : '', g.speed || STATES[g.state] || ''].filter(Boolean).join(' · ');
+      top.append(name, how); line.append(fill); box.append(top, line); return box;
+    }));
+  }
+  if (m.lang) { model = m.lang; if (model.v === lang) $('#said').textContent = model.said ? '„' + model.said + '“' : ''; speak(); }
+}
+// Languages at least one of the television's recognizers knows.
+const LANGS = ['cs', 'en', 'sk', 'ar', 'bg', 'da', 'de', 'el', 'es', 'et', 'fi', 'fr', 'hr', 'hu', 'it', 'ja', 'ko', 'lt', 'lv', 'mt', 'nl', 'pl', 'pt', 'ro', 'ru', 'sl', 'sv', 'uk', 'vi', 'zh'];
+const store = { get: () => { try { return localStorage.lang; } catch {} }, set: (v) => { try { localStorage.lang = v; } catch {} } };
+let lang = [to.l, store.get(), navigator.language.slice(0, 2), 'en'].find((l) => LANGS.includes(l));
+$('#lang').append(...LANGS.map((l) => { let n = l; try { n = new Intl.DisplayNames([l], { type: 'language' }).of(l); } catch {} return new Option(n[0].toUpperCase() + n.slice(1), l, false, l === lang); }));
+$('#lang').onchange = () => { lang = $('#lang').value; store.set(lang); model = {}; $('#said').textContent = ''; say({ k: 'lang', v: lang, get: false }); speak(); };
+$('#own').ontoggle = () => { if ($('#own').open) say({ k: 'lang', v: lang, get: false }); };
+function speak() {
+  if (rec) return; const s = model.v === lang ? model.state : '', b = $('#mic'), size = model.size ? ' (' + model.size + ' MB)' : '';
+  b.disabled = ready() && ['downloading', 'writing', 'unsupported'].includes(s);
+  b.textContent = !ready() ? 'Začít mluvit' : s === 'absent' ? 'Stáhnout do televize' + size : s === 'failed' ? 'Zkusit stáhnout znovu' : s === 'downloading' ? 'Stahuje se ' + Math.floor((model.part || 0) * 100) + ' %' : s === 'writing' ? 'Přepisuji' : 'Začít mluvit';
+  $('#bar i').style.transform = `scaleX(${s === 'downloading' ? model.part || 0 : 0})`;
+  $('#heard').textContent = { absent: (model.by === 'apple' ? 'Tenhle jazyk televize umí sama, jen si k němu jednou stáhne slovník.' : 'Tenhle jazyk televize sama neumí. Stáhne si k němu jednou model a pak už internet nepotřebuje.'), downloading: 'Model se stahuje do televize. Ovladač mezitím funguje dál.', failed: 'Model se nepovedlo stáhnout. Zkontroluj internet a volné místo v televizi.', unsupported: 'Tenhle jazyk na televizi přepsat nejde.', writing: 'Televize převádí řeč na text.' }[s] || 'Klepni, řekni povel nebo název a klepni znovu. Zvuk jde přímo do televize.';
+}
+
 // ---- arrows, OK, swipes and a computer's keyboard
-const key = (v) => { say({ k: 'key', v }); if (navigator.vibrate) navigator.vibrate(8); };
+const key = (v, long) => { say({ k: 'key', v, long: !!long }); buzz(long ? 25 : 10); };
 document.querySelectorAll('[data-k]').forEach((b) => b.addEventListener('click', () => { if (!swiped) key(b.dataset.k); }));
+// Android lets a page vibrate. Safari doesn't, but its own switch gives a tick when it is flipped, so a hidden one is.
+const flip = document.createElement('label'); flip.style.cssText = 'position:fixed;left:-99px;opacity:0'; flip.setAttribute('aria-hidden', 'true'); flip.innerHTML = '<input type="checkbox" switch tabindex="-1">'; document.body.append(flip);
+const buzz = (ms) => { if (!wants.buzz) return; if (navigator.vibrate) navigator.vibrate(ms); else flip.click(); };
+// Held, an arrow goes on and OK is a long press.
+let held = 0;
+const letGo = () => { clearTimeout(held); if (swiped) setTimeout(() => { swiped = false; }, 60); };
+document.querySelectorAll('[data-k]').forEach((b) => {
+  b.addEventListener('pointerdown', () => {
+    clearTimeout(held); swiped = false; const v = b.dataset.k, again = () => { swiped = true; from = null; key(v); held = setTimeout(again, 150); };
+    if (['up', 'dn', 'le', 'ri'].includes(v)) held = setTimeout(again, 420); else if (v === 'ok') held = setTimeout(() => { swiped = true; from = null; key(v, true); }, 550);
+  });
+  for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, letGo);
+});
 const way = (x, y) => Math.abs(x) > Math.abs(y) ? (x > 0 ? 'ri' : 'le') : (y > 0 ? 'dn' : 'up');
 addEventListener('keydown', (e) => {
   if (e.target.matches('input') || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -154,6 +227,7 @@ addEventListener('deviceorientation', (e) => {
 });
 pad.addEventListener('pointerdown', (e) => { from = [e.clientX, e.clientY]; swiped = moved = false; last = begun = 0; way2 = [0, 0]; zero = turn; if (holding()) { try { pad.setPointerCapture(e.pointerId); } catch {} pad.classList.add('held'); $('#ball').textContent = ''; } });
 pad.addEventListener('pointermove', (e) => {
+  if (from && !holding() && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 14) clearTimeout(held);
   if (!from || !holding() || (gyro && sensor)) return; const x = e.clientX - from[0], y = e.clientY - from[1], r = pad.clientWidth * 0.3;
   if (mode === 'point') { from = [e.clientX, e.clientY]; const m = Math.hypot(x, y); begun += m; if (begun > 8) moved = true; const gain = 2.2 + Math.min(3, m * 0.25); glide(x * gain, y * gain); const c = pad.getBoundingClientRect(); draw(Math.max(-1, Math.min(1, (e.clientX - c.x) / c.width * 2 - 1)), Math.max(-1, Math.min(1, (e.clientY - c.y) / c.height * 2 - 1))); }
   else lean(x / r, y / r, Math.hypot(x, y) / r);
@@ -182,23 +256,24 @@ $('#allow').onclick = async () => { try { const r = await DeviceOrientationEvent
 // ---- the only two things that need the internet: the same page again, over https. Everything else comes from the television.
 let what = '';
 function web(w) {
-  what = w; $('#nx').textContent = ''; $('#nt').textContent = w === 'mic' ? 'Zapnout mikrofon?' : 'Zapnout gyroskop?';
+  what = w; $('#nx').textContent = ''; $('#nr').textContent = `Je to omezení prohlížeče v telefonu, ne Nuvia ani Apple TV: ${w === 'mic' ? 'k mikrofonu' : 'ke gyroskopu'} pustí jen stránku z internetu přes https.`; $('#nt').textContent = w === 'mic' ? 'Zapnout mikrofon?' : 'Zapnout gyroskop?';
   $('#nl').textContent = (w === 'mic' ? 'Zvuk i povely' : 'Pohyb telefonu i povely') + ' jdou dál přímo do televize po domácí síti. Na GitHub se neposílají.'; $('#notice').showModal();
 }
 $('#no').onclick = () => $('#notice').close();
 $('#yes').onclick = async () => {
   $('#yes').disabled = true; $('#nx').textContent = '';
-  try { await fetch(WEB, { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(6000) }); location.href = WEB + '#' + home + '&go=' + what + '&m=' + mode; } catch { $('#nx').textContent = 'Internet teď není dostupný, zapnout to nejde. Ovládání funguje dál.'; }
+  try { await fetch(WEB, { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(6000) }); location.href = WEB + '#' + home + '&go=' + what + '&m=' + mode + '&l=' + lang + '&s=' + +wants.awake + +wants.dim + +wants.buzz; } catch { $('#nx').textContent = 'Internet teď není dostupný, zapnout to nejde. Ovládání funguje dál.'; }
   $('#yes').disabled = false;
 };
 
 // ---- microphone: plain sound, 16,000 samples a second
-let rec = null;
 $('#mic').onclick = async () => {
   if (rec) return stop();
+  if (ready() && ['absent', 'failed'].includes(model.state)) return say({ k: 'lang', v: lang, get: true });
   if (!isSecureContext) return web('mic');
   if (!ready()) { $('#heard').textContent = 'Nejdřív se musí připojit televize.'; return; }
-  const r = rec = { n: 0 }; $('#mic').textContent = 'Přestat';
+  if (model.v !== lang) return say({ k: 'lang', v: lang, get: true });
+  const r = rec = { n: 0 }; $('#mic').textContent = 'Hotovo'; $('#said').textContent = '';
   try {
     r.stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     if (rec !== r) { r.stream.getTracks().forEach((t) => t.stop()); return; }
@@ -210,19 +285,39 @@ $('#mic').onclick = async () => {
     take.port.onmessage = (e) => {
       if (rec !== r) return; let top = 0;
       for (const v of e.data) { top = Math.max(top, Math.abs(v)); sum += v; many++; pos++; if (pos >= step) { pos -= step; part[at++] = Math.max(-1, Math.min(1, sum / many)) * 32767; sum = many = 0; if (at === 480) { if (sound.readyState === 'open') { sound.send(part.buffer); r.n += 480; } part = new Int16Array(480); at = 0; } } }
-      $('#bar i').style.transform = `scaleX(${Math.min(1, top * 2)})`; $('#heard').textContent = 'Posílám zvuk: ' + (r.n / 16000).toFixed(1).replace('.', ',') + ' s';
+      $('#bar i').style.transform = `scaleX(${Math.min(1, top * 2)})`; $('#heard').textContent = 'Poslouchám ' + Math.floor(r.n / 16000) + ' s. Až domluvíš, klepni na Hotovo.'; if (r.n > 16000 * 29) stop();
     };
     src.connect(take);
   } catch (e) { stop(); $('#heard').textContent = e.name === 'NotAllowedError' ? 'Mikrofon je zakázaný. Povol ho v nastavení stránky.' : 'Mikrofon se nepovedlo zapnout: ' + e.message; }
 };
 function stop() {
   const r = rec; rec = null; if (r.stream) r.stream.getTracks().forEach((t) => t.stop()); if (r.ctx) r.ctx.close();
-  $('#mic').textContent = 'Začít mluvit'; $('#bar i').style.transform = 'scaleX(0)'; if (r.n) { setTimeout(() => say({ k: 'mic', on: false }), 250); $('#heard').textContent = 'Odesláno ' + (r.n / 16000).toFixed(1).replace('.', ',') + ' s zvuku.'; } else say({ k: 'mic', on: false });
+  if (r.n) setTimeout(() => say({ k: 'mic', on: false }), 250); else say({ k: 'mic', on: false }); speak();
 }
-$('form').onsubmit = (e) => { e.preventDefault(); const v = $('#text').value.trim(); if (v && ready()) { say({ k: 'text', v }); $('#text').value = ''; } };
+$('form').onsubmit = (e) => { e.preventDefault(); const v = $('#text').value.trim(); if (v && ready()) { say({ k: 'text', v, lang: 'cs' }); $('#text').value = ''; $('#text').blur(); $('#sent').textContent = 'Posláno: „' + v + '“'; } };
+
+// ---- the phone's own screen: kept on while the television is there, and darkened when nobody touches it.
+// Its brightness is not a page's to change. The proper way needs https; from the television a silent video does the same.
+const saved = (n, i) => { let v = to.s && to.s[i]; try { v = v || localStorage[n]; } catch {} return v !== '0'; }, wants = { awake: saved('awake', 0), dim: saved('dim', 1), buzz: saved('buzz', 2) };
+let lock = null, video = null, touched = Date.now();
+async function awake() {
+  const on = wants.awake && ready() && !document.hidden;
+  if (navigator.wakeLock) {
+    if (on && !lock) { lock = 1; try { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } catch { lock = null; } } else if (!on && lock && lock.release) { const l = lock; lock = null; l.release(); }
+  } else {
+    if (on && !video) { video = document.createElement('video'); video.setAttribute('playsinline', ''); video.loop = true; video.src = 'data:video/mp4;base64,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'; }
+    if (video) { if (on && video.paused) video.play().catch(() => {}); else if (!on) video.pause(); }
+  }
+}
+const marks = () => document.querySelectorAll('[data-s]').forEach((b) => b.setAttribute('aria-checked', wants[b.dataset.s]));
+document.querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => { const n = b.dataset.s; wants[n] = !wants[n]; try { localStorage[n] = +wants[n]; } catch {} marks(); awake(); buzz(10); }; });
+addEventListener('pointerdown', () => { touched = Date.now(); }, true);
+addEventListener('pointerup', () => { touched = Date.now(); awake(); }, true); // a video may only start from a touch
+$('#dark').addEventListener('click', () => { touched = Date.now(); document.body.classList.remove('dark'); });
+setInterval(() => { if (from || rec) touched = Date.now(); document.body.classList.toggle('dark', wants.dim && ready() && Date.now() - touched > 20000); awake(); }, 1000);
 
 $('#about').textContent = !to.a ? 'Otevři stránku přes QR kód na televizi, je v něm adresa i klíč.' : isSecureContext ? 'Tahle stránka je načtená z internetu, kvůli gyroskopu a mikrofonu. Povely jdou přímo do televize. Když se prohlížeč zeptá na místní síť, povol ji.' : 'Tahle stránka je z televize, internet nepotřebuje.';
-paint(); show(); if (to.go === 'mic' && isSecureContext) $('#mic').scrollIntoView({ block: 'center' });
+marks(); paint(); show(); if (to.go === 'mic' && isSecureContext) { $('#own').open = true; $('#mic').scrollIntoView({ block: 'center' }); }
 connect();
 </script>
 </body>
