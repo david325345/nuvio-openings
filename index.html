@@ -232,7 +232,12 @@ async function open(a) {
   viewers.append(make('h3', '', 'Rips checked in Nuvio'));
   if (!(a.mal in sent)) return viewers.append(make('p', '', 'None yet. Nuvio still recognizes the songs above in any rip.'));
   try {
-    const { files } = await (await fetch(`data/shared/mal-${Number(a.mal)}.json`, { cache: 'no-cache' })).json(), range = t => t && `${time(t.start)}–${time(t.end)}`;
+    // Those sent with a GitHub account go before those sent without one, as in Nuvio.
+    const [files, others] = await Promise.all(['shared', 'anonymous'].map(kind => get(`data/${kind}/mal-${Number(a.mal)}.json`, { files: [] }).then(x => x.files)));
+    const same = (f, g) => f.season === g.season && f.episode === g.episode && f.size === g.size && Math.abs(f.duration - g.duration) < 1;
+    for (const o of others) { const f = files.find(f => same(f, o)); if (f) { f.opening ??= o.opening; f.ending ??= o.ending; } else files.push(o); }
+    files.sort((f, g) => f.season - g.season || f.episode - g.episode);
+    const range = t => t && `${time(t.start)}–${time(t.end)}`;
     viewers.append(make('p', '', 'Somebody played these files and Nuvio found the songs at these times. Whoever plays the same file has the Skip buttons right from the start.'));
     for (const f of files) viewers.append(make('div', 'song', make('span', 'slug', `Ep ${f.episode}`),
       make('span', '', [f.opening && `Opening ${range(f.opening)}`, f.ending && `Ending ${range(f.ending)}`].filter(Boolean).join(', '),

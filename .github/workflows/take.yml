@@ -1,11 +1,12 @@
 name: Take contributions
 # A viewer's Nuvio opens an issue for each episode it found something out about. Every run takes all of the
 # new ones, so it doesn't matter when GitHub leaves out a run that waited behind another.
+# What came without an account waits at Cloudflare (cloudflare/worker.js) and is fetched every hour.
 on:
   issues:
     types: [opened]
   schedule:
-    - cron: '17 */6 * * *'
+    - cron: '17 * * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -22,4 +23,6 @@ jobs:
       - run: python3 tools/take-contributions.py
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          OPENINGS_INBOX: ${{ vars.OPENINGS_INBOX }}
+          OPENINGS_READ_KEY: ${{ secrets.OPENINGS_READ_KEY }}
       - run: bash tools/save.sh 'What viewers found out'

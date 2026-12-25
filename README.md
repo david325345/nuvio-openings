@@ -14,9 +14,11 @@ The openings, endings and everything said about them come from [AnimeThemes.moe]
 - `data/index.json`: all of them in one list, without the fingerprints. `index.html` shows it as a page to search in; the posters come straight from [AniList](https://anilist.co), or from [Kitsu](https://kitsu.app) when AniList doesn't answer, and none are kept here.
 - `data/ids.json`: the MyAnimeList number for an AniList, Kitsu or AniDB one, as AnimeThemes has them. A number that belongs to more of them (two parts of a season in one entry) isn't there.
 - `data/shared/<show>.json`: what viewers found out, by `mal-<number>` for an anime and by the IMDb id for any other show: where the opening and the ending are in a file of a certain size and length, and openings learned from episodes. `ids` are the show's numbers at IMDb, TMDB, TheTVDB, MyAnimeList, AniList, AniDB and Kitsu; for anime Nuvio takes them from [Fribb/anime-lists](https://github.com/Fribb/anime-lists) (ODbL) and [AniBridge](https://github.com/anibridge/anibridge-mappings).
+- `data/anonymous/<show>.json`: the same from those who shared without an account. It's kept apart, so that it can be cleaned on its own; Nuvio believes `shared` first.
 - `data/viewers.json`: how many episodes of each show viewers sent the times of, for the page.
 - `data/news.json`: what came last from viewers and from AnimeThemes, with the day, for the page.
-- `votes`: which account said what.
+- `votes`: which account said what, and in `votes/anonymous` which voice.
+- `cloudflare`: the inbox for those without an account, and how to set it up.
 - `tools`: how it's all made. Fingerprints need a Mac (`make-fingerprints.swift`), the rest runs anywhere.
 
 ## What's new at AnimeThemes
@@ -25,9 +27,12 @@ A workflow (`weekly.yml`) asks AnimeThemes for its list, renews what the files h
 
 ## How viewers help
 
-Only with *Share Found Openings and Endings* turned on in Nuvio, which is off by default and asks to sign in to GitHub. Nuvio then opens an issue here for an episode it found something out about, and closes it right away. A few minutes later it's in the database.
+**Please share what your Nuvio finds.** Every time here helps whoever plays the same file next. Nuvio asks about it before it sends anything, and *Share Found Openings and Endings* in its settings turns it on and off. There are two ways:
 
-**Issues are public, under the name of your GitHub account.** Everybody can see which episodes you sent. Each has only what the database lacks:
+- **With a GitHub account, the better one.** Nuvio opens an issue here for an episode it found something out about, and closes it right away. A few minutes later it's in the database. Issues are public, under the name of your GitHub account: everybody can see which episodes you sent.
+- **Without an account.** Nuvio sends it to an inbox at Cloudflare, which a workflow here empties every hour. Nobody's name is with it.
+
+Each finding has only what the database lacks:
 
 - the show's numbers and name, the season and the episode,
 - the file's size and length, the languages of its sound and subtitle tracks, and its name as a hash (SHA-256): the name can't be read from it, but whoever has a file with the same name can tell it's that one,
@@ -36,4 +41,6 @@ Only with *Share Found Openings and Endings* turned on in Nuvio, which is off by
 
 Never links, readable file names, add-ons or anything else about you.
 
-Every account has one voice for each file. When two disagree about the times, nobody's count until a third one decides. Saying that a time doesn't fit is a voice too. A dub with a song of its own has its openings next to the original's.
+For those without an account the inbox keeps a hash of a random number their Nuvio made, and a hash of their network address for about 90 days, so that everything one sender made up can be taken back. Neither is published. Here is only a voice, another one for each episode, so nobody can tell that two of them came from the same Nuvio.
+
+Every account has one voice for each file, and so has every Nuvio without one. The two kinds never change each other's times. When two disagree about the times, nobody's count until a third one decides. Saying that a time doesn't fit is a voice too. A dub with a song of its own has its openings next to the original's.

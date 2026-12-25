@@ -1,7 +1,10 @@
 """The database and as much of GitHub as sharing needs, on this Mac, for trying the app out:
   python3 tools/test-server.py [port, 8798] [folder of the database, this one]
 Start Nuvio with -nuvio.openings.site '"http://127.0.0.1:8798"' -nuvio.openings.github '"http://127.0.0.1:8798"'
-and open http://127.0.0.1:8798/login/device to let it sign in. Every issue is put into the folder at once."""
+and open http://127.0.0.1:8798/login/device to let it sign in. Every issue is put into the folder at once.
+Without an account: node cloudflare/on-this-mac.mjs, Nuvio with -nuvio.openings.inbox '"http://127.0.0.1:8799"', and then
+  OPENINGS_ROOT=folder GITHUB_API_URL=http://127.0.0.1:8798 GITHUB_REPOSITORY=test/openings GITHUB_TOKEN=x \\
+  OPENINGS_INBOX=http://127.0.0.1:8799 OPENINGS_READ_KEY=read python3 tools/take-contributions.py"""
 import http.server, json, os, subprocess, sys, tempfile, time, urllib.parse
 TOOLS = os.path.dirname(os.path.abspath(__file__)); PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8798
 ROOT = os.path.abspath(sys.argv[2]) if len(sys.argv) > 2 else os.path.dirname(TOOLS)
@@ -17,6 +20,8 @@ class Server(http.server.SimpleHTTPRequestHandler):
         if self.path.startswith('/data/'): super().do_GET()
         elif self.path == '/login/device': state['allowed'] = True; self.answer({'signed in': True})
         elif self.path == '/user': self.answer({'login': 'viewer', 'id': 1}) if self.signed_in() else self.answer({}, 401)
+        # Every one is taken at once, so there are none to ask for.
+        elif self.path.startswith('/repos/test/openings/issues'): self.answer([])
         else: self.send_error(404)
     def do_POST(self):
         body = self.body(); form = dict(urllib.parse.parse_qsl(body.decode()))

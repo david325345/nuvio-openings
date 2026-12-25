@@ -1,5 +1,5 @@
 """Puts what viewers sent into the database.
-  python3 tools/take-contributions.py            what is new among the repository's issues (on GitHub)
+  python3 tools/take-contributions.py            what is new among the repository's issues and in the inbox (on GitHub)
   python3 tools/take-contributions.py --folder F files F/*.json: {"user": 1, "body": "…"}, for trying it out
 
 A viewer's Nuvio opens an issue with a JSON block, `Opening: <show> S01E02`, and closes it. Whatever they
@@ -9,7 +9,11 @@ votes/<show>.json     who said what, one voice for each GitHub account. The time
 data/shared/<show>.json, together with openings learned from episodes. When two disagree, there are none
                       until a third one decides. "None" is a voice too: the time doesn't fit.
 data/mal/<id>.json    gets fingerprints of AnimeThemes' sounds that were missing.
-votes/last.json       the last issue taken."""
+votes/last.json       the last issue taken, and the last number from the inbox.
+
+Those without an account send to an inbox at Cloudflare (cloudflare/worker.js), and what they say is kept
+apart, so that all of it can go without touching the rest: votes/anonymous and data/anonymous. A voice there
+is a number that only the inbox can tell the sender of; when it blocks one, their voices go from here as well."""
 import base64, collections, glob, json, os, re, sys, urllib.request
 from anime_file import add_news, DATA, INDEX, MAL, ROOT, ask, audios, compose, load, save_index, write
 
@@ -65,8 +69,10 @@ def learned(x, duration):
 def read(body):
     block = BLOCK.search((body or '').replace('\r\n', '\n'))
     if not block: raise ValueError('no data')
-    try: x = json.loads(block[1], parse_constant=lambda name: None)
+    try: return checked(json.loads(block[1], parse_constant=lambda name: None))
     except RecursionError: raise ValueError('not data') from None
+
+def checked(x):
     if not isinstance(x, dict) or x.get('format') != 1 or not isinstance(x.get('show'), str) or not SHOW.fullmatch(x['show']): raise ValueError('not a show')
     if not whole(x.get('season'), 1, 200) or not whole(x.get('episode'), 1, 5000) or not number(x.get('duration'), 60, 6 * 3600): raise ValueError('not an episode')
     return x
@@ -105,14 +111,34 @@ def known(files):
         if len(first) == 1 or first[0][1] > first[1][1]: best[k] = first[0][0]
     return best
 
-def take(contributions):
-    """(GitHub account's number, contribution) of each, already checked by `read`."""
+def votes_of(place):
+    """What was said about a show. Openings are there only of those without an account, so that they can go with their voice."""
+    x = load(place, [])
+    return x if isinstance(x, dict) else {'files': x, 'openings': []}
+
+def silence(voices, votes, folder):
+    """Takes back everything these voices said."""
+    for path in glob.glob(os.path.join(folder, '*.json')):
+        show, x = os.path.basename(path)[:-5], None
+        x = votes.get(show) or votes_of(path)
+        if not any(v in voices for f in x['files'] for kind in LONGEST for v in f[kind]) and not any(o['by'] in voices for o in x['openings']): continue
+        for f in x['files']:
+            for of in (f['opening'], f['ending'], f.get('ids', {})):
+                for v in voices & of.keys(): del of[v]
+            f['names'] = {n: left for n, of in f.get('names', {}).items() if (left := [v for v in of if v not in voices])}
+        votes[show] = {'files': [f for f in x['files'] if f['opening'] or f['ending']], 'openings': [o for o in x['openings'] if o['by'] not in voices]}
+
+def take(contributions, anonymous=False, removed=()):
+    """(number of the GitHub account or voice, contribution) of each, already checked."""
+    said_in, told_in, others_in = (os.path.join(VOTES, 'anonymous'), 'anonymous', 'shared') if anonymous else (VOTES, 'shared', 'anonymous')
     votes, openings, themes = {}, {}, collections.defaultdict(dict)
+    if removed: silence(set(removed), votes, said_in)
     for user, x in contributions:
         show, duration = x['show'], x['duration']
         size, own = x['size'] if whole(x.get('size'), 1_000_000, 200 * 10**9) else None, tracks(x.get('tracks'))
         name = x['nameHash'] if isinstance(x.get('nameHash'), str) and re.fullmatch(r'[0-9a-f]{64}', x['nameHash']) else None
-        files = votes.setdefault(show, load(os.path.join(VOTES, show + '.json'), []))
+        if show not in votes: votes[show] = votes_of(os.path.join(said_in, show + '.json'))
+        files = votes[show]['files']
         wrong = x['wrong'] if isinstance(x.get('wrong'), list) else []
         said = {kind: t for kind, longest in (LONGEST if duration < FILM else LONGEST_OF_FILM).items() if (t := times(x.get(kind), duration, longest)) or kind in wrong}
         if said and (size or own or name):
@@ -132,26 +158,34 @@ def take(contributions):
         sound = learned(x.get('learned'), duration)
         language = x.get('audioLanguage')      # a dub can have a song of its own
         known_as = {'language': language} if isinstance(language, str) and re.fullmatch(r'[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*', language) else {}
-        if sound: openings.setdefault(show, []).append({'season': x['season'], 'sound': sound, **known_as})
-        if show.startswith('mal-'):
+        if sound: openings.setdefault(show, []).append({'season': x['season'], 'sound': sound, **known_as, **({'by': str(user)} if anonymous else {})})
+        # AnimeThemes' own sounds are for everybody, so only accounts bring them; the weekly run finds the rest.
+        if show.startswith('mal-') and not anonymous:
             for t in (x.get('themes') if isinstance(x.get('themes'), list) else [])[:20]:
                 if isinstance(t, dict) and isinstance(t.get('link'), str) and LINK.fullmatch(t['link']) and number(t.get('seconds'), 5, 600) and signature(t.get('signature')):
                     themes[int(show[4:])].setdefault(t['link'], {'signature': t['signature'], 'seconds': t['seconds'], 'soundFrom': 'viewer'})
     news = []
-    for show, files in votes.items():
-        place = os.path.join(DATA, 'shared', show + '.json'); old = load(place, {'format': 1, 'files': [], 'openings': []})
-        new = {'format': 1, 'files': [], 'openings': list(old['openings'])}
-        if numbers := known(files) or old.get('ids'): new['ids'] = numbers
+    for show, voices in votes.items():
+        files = voices['files']; place = os.path.join(DATA, told_in, show + '.json'); old = load(place, {'format': 1, 'files': [], 'openings': []})
+        heard = voices['openings'] if anonymous else list(old['openings'])
+        for one in openings.get(show, []):
+            of = [o for o in heard if (o['season'], o.get('language')) == (one['season'], one.get('language'))]
+            if len(of) < MOST_SOUNDS and one['sound']['episode'] not in [o['sound']['episode'] for o in of]: heard.append(one)
+        new = {'format': 1, 'files': [], 'openings': [{k: v for k, v in o.items() if k != 'by'} for o in heard]}
+        if numbers := known(files) or (not anonymous and old.get('ids')): new['ids'] = numbers
         for f in sorted(files, key=lambda f: (f['season'], f['episode'], f.get('size') or 0, f['duration'])):
             best = {kind: b for kind in LONGEST if (b := agreed(list(f[kind].values())))}
             names = sorted(f.get('names', {}), key=lambda n: (-len(f['names'][n]), n))[:MOST_NAMES]
             if best: new['files'].append({**{k: v for k, v in f.items() if k not in LONGEST and k not in ('ids', 'names')}, **({'names': names} if names else {}), **best})
-        for one in openings.get(show, []):
-            of = [o for o in new['openings'] if (o['season'], o.get('language')) == (one['season'], one.get('language'))]
-            if len(of) < MOST_SOUNDS and one['sound']['episode'] not in [o['sound']['episode'] for o in of]: new['openings'].append(one)
-        if files: write(os.path.join(VOTES, show + '.json'), files)
-        if new != old: write(place, new)
+        said = os.path.join(said_in, show + '.json')
+        if files or heard and anonymous: write(said, voices if anonymous else files)
+        elif anonymous and os.path.exists(said): os.remove(said)
+        if new['files'] or new['openings'] or not anonymous:
+            if new != old: write(place, new)
+        elif os.path.exists(place): os.remove(place)
         had, has = ({(f['season'], f['episode']) for f in x['files']} for x in (old, new))
+        # The page doesn't tell the two kinds apart, so an episode is new only once.
+        had |= {(f['season'], f['episode']) for f in load(os.path.join(DATA, others_in, show + '.json'), {'files': []})['files']}
         for season in sorted({s for s, _ in has - had}): news.append({'show': show, 'season': season, 'episodes': sorted(e for s, e in has if s == season)})
     add_news('viewers', news)
     added = 0; lines = {a['mal']: a for a in load(INDEX, [])} if themes else {}
@@ -170,9 +204,11 @@ def take(contributions):
     return added
 
 def list_shared():
-    """data/viewers.json: how many episodes of each show viewers sent the times of. The page can't list a folder."""
-    shows = sorted(glob.glob(os.path.join(DATA, 'shared', '*.json')))
-    write(os.path.join(DATA, 'viewers.json'), {os.path.basename(p)[:-5]: len({(f['season'], f['episode']) for f in load(p)['files']}) for p in shows})
+    """data/viewers.json: how many episodes of each show viewers sent the times of, with an account or without. The page can't list a folder."""
+    shows = collections.defaultdict(set)
+    for path in glob.glob(os.path.join(DATA, 'shared', '*.json')) + glob.glob(os.path.join(DATA, 'anonymous', '*.json')):
+        shows[os.path.basename(path)[:-5]] |= {(f['season'], f['episode']) for f in load(path)['files']}
+    write(os.path.join(DATA, 'viewers.json'), {show: len(of) for show, of in sorted(shows.items())})
 
 def issues(after):
     """New issues, the oldest first: (number, account, title, body). Closed or open is the same."""
@@ -186,21 +222,45 @@ def issues(after):
         if len(some) < 100 or some[-1]['number'] <= after: return sorted(found)[:MOST_ISSUES]
         page += 1
 
+def inbox(after):
+    """What came to Cloudflare: [(voice, contribution)], the voices it no longer believes, and the last number."""
+    place, key = os.environ.get('OPENINGS_INBOX'), os.environ.get('OPENINGS_READ_KEY')
+    if not place or not key: return [], [], after
+    found, last, removed = [], after, []
+    while len(found) < MOST_ISSUES:
+        # Up to `after` it is saved here; what comes now isn't yet.
+        question = urllib.request.Request(f'{place}/v1/contributions?after={last}&taken={after}', headers={'Authorization': 'Bearer ' + key, 'User-Agent': 'nuvio-openings/2'})
+        with urllib.request.urlopen(question, timeout=30) as r: some = json.load(r, parse_constant=lambda name: None)
+        found += [(x['voice'], x['n'], x['body']) for x in some['new']]; removed = some['removed']
+        if some['new']: last = some['new'][-1]['n']
+        if not some['more']: break
+    good = []
+    for voice, n, body in found:
+        try: good.append((voice, checked(body)))
+        except ValueError as e: print('refused', n, 'of the inbox:', e)
+    return good, removed, last
+
 def main():
     if '--folder' in sys.argv:
         new, last = [], None
         for n, path in enumerate(sorted(glob.glob(os.path.join(sys.argv[sys.argv.index('--folder') + 1], '*.json')))):
             x = load(path); new.append((n, x['user'], x['title'], x['body']))
     else:
-        last = load(LAST, {'issue': 0})['issue']; new = issues(last)
+        last = load(LAST, {'issue': 0}); new = issues(last['issue'])
     good = []
     for n, user, title, body in new:
         if not TITLE.fullmatch(title or ''): continue      # somebody wrote to us
         try: good.append((user, read(body)))
         except ValueError as e: print('refused', n, e if type(e) is ValueError else 'not JSON')
     added = take(good)
+    if last is not None:
+        now = {**last, 'issue': new[-1][0]} if new else dict(last)
+        # Without Cloudflare everything else goes on; it keeps what waits there.
+        try: sent, removed, now['anonymous'] = inbox(last.get('anonymous', 0))
+        except (OSError, ValueError, KeyError, TypeError) as e: print('the inbox does not answer:', type(e).__name__, e)
+        else: take(sent, True, removed); print(f'{len(sent)} taken from the inbox')
+        if now != last and (new or now.get('anonymous')): write(LAST, now)
     list_shared()
-    if new and last is not None: write(LAST, {'issue': new[-1][0]})
     print(f'{len(new)} new issues, {len(good)} taken, {added} new fingerprints of themes')
 
 if __name__ == '__main__': main()
