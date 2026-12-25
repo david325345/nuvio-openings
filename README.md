@@ -16,6 +16,7 @@ The openings, endings and everything said about them come from [AnimeThemes.moe]
 - `data/shared/<show>.json`: what viewers found out, by `mal-<number>` for an anime and by the IMDb id for any other show: where the opening and the ending are in a file of a certain size and length, and openings learned from episodes. `ids` are the show's numbers at IMDb, TMDB, TheTVDB, MyAnimeList, AniList, AniDB and Kitsu; for anime Nuvio takes them from [Fribb/anime-lists](https://github.com/Fribb/anime-lists) (ODbL) and [AniBridge](https://github.com/anibridge/anibridge-mappings).
 - `data/anonymous/<show>.json`: the same from those who shared without an account. It's kept apart, so that it can be cleaned on its own; Nuvio believes `shared` first.
 - `data/viewers.json`: how many episodes of each show viewers sent the times of, for the page.
+- `data/titles.json`: the name, year and kind of the shows and films that aren't in `data/index.json`, so that the page can show them too. The names come from [Cinemeta](https://v3-cinemeta.strem.io), and so do their posters, straight to the page.
 - `data/news.json`: what came last from viewers and from AnimeThemes, with the day, for the page.
 - `votes`: which account said what, and in `votes/anonymous` which voice.
 - `cloudflare`: the inbox for those without an account, and how to set it up.

@@ -5,8 +5,8 @@
 <base target="_blank">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nuvio openings</title>
-<meta name="description" content="Which anime Nuvio can recognize the opening and the ending of by their sound.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src https://s4.anilist.co https://media.kitsu.app; connect-src 'self' https://graphql.anilist.co https://kitsu.app; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Which anime, series and films Nuvio can recognize the opening and the ending of by their sound.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src https://s4.anilist.co https://media.kitsu.app https://images.metahub.space https://live.metahub.space; connect-src 'self' https://graphql.anilist.co https://kitsu.app; base-uri 'none'; form-action 'none'">
 <style>
 :root{color-scheme:dark;--bg:#0d0d0d;--text:#f4f5f7;--soft:#a9adb6;--surface:#191a1c;--line:#2b2d31;--accent:#83b9ff;--ink:#07111e;--ok:#4fd1a1}
 *{box-sizing:border-box;min-width:0}
@@ -65,7 +65,7 @@ dialog::backdrop{background:rgba(0,0,0,.72)}
 <p id="sum">Anime whose opening and ending Nuvio for Apple TV recognizes by their sound, whichever release you play.</p>
 
 <form id="find" role="search">
-<input id="search" type="search" aria-label="Find an anime" placeholder="Title, song, or MyAnimeList, AniList or Kitsu number" autocomplete="off" spellcheck="false">
+<input id="search" type="search" aria-label="Find a title" placeholder="Title, song, or MyAnimeList, AniList, Kitsu or IMDb number" autocomplete="off" spellcheck="false">
 <select id="what" aria-label="What is known">
 <option value="">Everything</option>
 <option value="both">Opening and ending</option>
@@ -73,6 +73,7 @@ dialog::backdrop{background:rgba(0,0,0,.72)}
 <option value="ED">Only an ending</option>
 <option value="missing">Songs still missing</option>
 <option value="sent">Rip checked in Nuvio</option>
+<option value="other">TV and films</option>
 </select>
 <select id="year" aria-label="Year"><option value="">Any year</option></select>
 </form>
@@ -85,8 +86,8 @@ dialog::backdrop{background:rgba(0,0,0,.72)}
 <div>
 <h2>How it works</h2>
 <ol>
-<li>Nuvio works out which anime and episode you are playing.</li>
-<li>It downloads that anime's fingerprints from here, usually 20 to 50 KB.</li>
+<li>Nuvio works out which title and episode you are playing.</li>
+<li>It downloads that title's fingerprints from here, usually 20 to 50 KB.</li>
 <li>Your Apple TV compares the episode's sound with them. The sound never leaves the Apple TV.</li>
 <li>When they match, the Skip button knows where the opening or the ending is.</li>
 </ol>
@@ -110,6 +111,8 @@ const time = s => `${Math.floor(Math.round(s) / 60)}:${String(Math.round(s) % 60
 const some = (n, one) => `${n.toLocaleString('en')} ${one}${n === 1 ? '' : 's'}`;
 const songs = (a, kind) => new Set(a.songs.map(o => o.slug).filter(s => s.startsWith(kind))).size;
 const title = a => a.english || a.title;
+const kindOf = a => a.mal ? 'Anime' : a.kind === 'film' ? 'Film' : 'TV show';
+const checked = a => a.kind === 'film' ? 'Checked' : `${some(sent[a.key], 'episode')} checked`;
 const episodes = text => {
   if (!text) return 'Every episode';
   if (/^\d+-$/.test(text)) return text === '1-' ? 'Every episode' : `From episode ${parseInt(text)}`;
@@ -117,7 +120,7 @@ const episodes = text => {
 };
 
 // Posters: one question for a whole page of cards, never for more than is shown, kept until the page closes.
-const keep = (mal, url, color) => posters.set(mal, /^https:\/\/(s4\.anilist\.co|media\.kitsu\.app)\//.test(url || '') ? { url, color: /^#[0-9a-f]{6}$/i.test(color || '') ? color : '' } : null);
+const keep = (key, url, color) => posters.set(key, /^https:\/\/(s4\.anilist\.co|media\.kitsu\.app|images\.metahub\.space)\//.test(url || '') ? { url, color: /^#[0-9a-f]{6}$/i.test(color || '') ? color : '' } : null);
 async function answer(url, more) {
   const r = await fetch(url, { signal: AbortSignal.timeout(8000), ...more });
   if (!r.ok) throw r.status;
@@ -133,19 +136,20 @@ async function aniList(of, ids) {
   } catch (e) { aniListRests = Date.now() + 60000; throw e; }
 }
 async function kitsu(anime) {
-  const by = new Map(anime.map(a => [String(a.kitsu), a.mal]));
+  const by = new Map(anime.map(a => [String(a.kitsu), a.key]));
   const found = await answer(`https://kitsu.app/api/edge/anime?filter[id]=${[...by.keys()].join()}&fields[anime]=posterImage,ageRating&page[limit]=20`, { headers: { Accept: 'application/vnd.api+json' } });
   for (const k of found) keep(by.get(k.id), k.attributes.ageRating === 'R18' ? '' : k.attributes.posterImage?.small);
 }
 const take = (media, by) => { for (const m of media) if (by.has(m.id)) keep(by.get(m.id), m.isAdult ? '' : m.coverImage.large, m.coverImage.color); };
 async function load(anime) {
-  const want = () => anime.filter(a => !posters.has(a.mal)), first = want().filter(a => a.anilist);
-  if (first.length) try { take(await aniList('id_in:$ids', first.map(a => a.anilist)), new Map(first.map(a => [a.anilist, a.mal]))); } catch {}
+  for (const a of anime) if (a.imdb && !a.anilist && !a.kitsu) keep(a.key, `https://images.metahub.space/poster/small/${a.imdb}/img`);
+  const want = () => anime.filter(a => !posters.has(a.key)), first = want().filter(a => a.anilist);
+  if (first.length) try { take(await aniList('id_in:$ids', first.map(a => a.anilist)), new Map(first.map(a => [a.anilist, a.key]))); } catch {}
   const rest = want().filter(a => a.kitsu);
   for (let i = 0; i < rest.length; i += 20) try { await kitsu(rest.slice(i, i + 20)); } catch { break; }
 }
 function fill(box, a) {
-  const p = posters.get(a.mal);
+  const p = posters.get(a.key);
   if (!p) return box.replaceChildren(make('span', '', title(a)));
   const img = make('img'); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.src = p.url;
   img.onerror = () => box.replaceChildren(make('span', '', title(a)));
@@ -154,29 +158,29 @@ function fill(box, a) {
 
 function card(a) {
   const box = make('span', 'poster'); fill(box, a);
-  const e = make('button', 'card', make('span', 'face', box, a.mal in sent ? make('span', 'mark', 'Checked rip') : null), make('span', 'name', title(a)),
-    make('span', 'facts', [['OP', 'opening'], ['ED', 'ending']].filter(([k]) => songs(a, k)).map(([k, one]) => some(songs(a, k), one)).join(', ')), make('span', 'facts', season(a)),
-    sent[a.mal] ? make('span', 'facts sent', `${some(sent[a.mal], 'episode')} checked`) : null);
-  e.type = 'button'; e.dataset.mal = a.mal; e.onclick = () => { location.hash = a.mal; };
+  const e = make('button', 'card', make('span', 'face', box, a.key in sent ? make('span', 'mark', 'Checked rip') : null), make('span', 'name', title(a)),
+    make('span', 'facts', a.kind ? kindOf(a) : [['OP', 'opening'], ['ED', 'ending']].filter(([k]) => songs(a, k)).map(([k, one]) => some(songs(a, k), one)).join(', ')), make('span', 'facts', season(a)),
+    sent[a.key] ? make('span', 'facts sent', checked(a)) : null);
+  e.type = 'button'; e.dataset.key = a.key; e.onclick = () => { location.hash = a.key; };
   return make('li', '', e);
 }
 // What came last, above the list while nothing is looked for.
 const day = on => new Date(on + 'T12:00:00').toLocaleDateString('en', { month: 'short', day: 'numeric' });
 function tell(news) {
-  const of = (kind, what) => (news[kind] || []).map(e => [all.find(a => `mal-${a.mal}` === e.show), what(e), e.on]).filter(([a]) => a).slice(0, 12);
+  const of = (kind, what) => (news[kind] || []).map(e => { const a = all.find(a => a.show === e.show); return [a, what(e, a), e.on]; }).filter(([a]) => a).slice(0, 12);
   const list = (n, one) => `${one}${n.length === 1 ? '' : 's'} ${n.length > 3 ? `${n.slice(0, 2).join(', ')} and ${n.length - 2} more` : n.join(', ')}`;
-  const rows = [['New from viewers', of('viewers', e => list(e.episodes, 'Episode'))], ['New from AnimeThemes', of('animethemes', e => e.songs.slice(0, 3).join(', ') + (e.songs.length > 3 ? ` and ${e.songs.length - 3} more` : ''))]].filter(([, r]) => r.length);
+  const rows = [['New from viewers', of('viewers', (e, a) => a?.kind === 'film' ? 'Film' : (a?.kind && e.season ? `Season ${e.season}, ` : '') + list(e.episodes, a?.kind ? 'episode' : 'Episode'))], ['New from AnimeThemes', of('animethemes', e => e.songs.slice(0, 3).join(', ') + (e.songs.length > 3 ? ` and ${e.songs.length - 3} more` : ''))]].filter(([, r]) => r.length);
   const boxes = [];
   $('news').replaceChildren(...rows.map(([name, r]) => make('section', '', make('h2', '', name), make('ul', 'row', ...r.map(([a, what, on]) => {
     const box = make('span', 'poster'), e = make('button', 'card', box, make('span', '', make('span', 'name', title(a)), make('span', 'facts', what), make('span', 'facts', day(on))));
-    fill(box, a); boxes.push([box, a]); e.type = 'button'; e.onclick = () => { location.hash = a.mal; }; return make('li', '', e);
+    fill(box, a); boxes.push([box, a]); e.type = 'button'; e.onclick = () => { location.hash = a.key; }; return make('li', '', e);
   })))));
-  const lacks = [...new Set(boxes.map(([, a]) => a))].filter(a => !posters.has(a.mal));
+  const lacks = [...new Set(boxes.map(([, a]) => a))].filter(a => !posters.has(a.key));
   if (lacks.length) load(lacks).then(() => boxes.forEach(([box, a]) => fill(box, a)));
 }
 const fits = {
-  '': () => true, both: a => songs(a, 'OP') && songs(a, 'ED'), OP: a => !songs(a, 'ED'), ED: a => !songs(a, 'OP'),
-  missing: a => missing[a.mal], sent: a => a.mal in sent
+  '': () => true, both: a => songs(a, 'OP') && songs(a, 'ED'), OP: a => songs(a, 'OP') && !songs(a, 'ED'), ED: a => songs(a, 'ED') && !songs(a, 'OP'),
+  missing: a => missing[a.key], sent: a => a.key in sent, other: a => a.kind && !a.mal
 };
 function draw() {
   const words = plain($('search').value).split(/\s+/).filter(Boolean), year = Number($('year').value), what = fits[$('what').value], mine = ++round;
@@ -194,10 +198,10 @@ function draw() {
   // While somebody types, only the last word asks for posters.
   setTimeout(async () => {
     for (let i = 0; i < now.length && mine === round; i += page) {
-      const part = now.slice(i, i + page).filter(a => !posters.has(a.mal));
+      const part = now.slice(i, i + page).filter(a => !posters.has(a.key));
       if (!part.length) continue;
       await load(part);
-      if (mine === round) for (const a of part) { const box = document.querySelector(`#list [data-mal="${Number(a.mal)}"] .poster`); if (box) fill(box, a); }
+      if (mine === round) for (const a of part) { const box = document.querySelector(`#list [data-key="${a.key}"] .poster`); if (box) fill(box, a); }
     }
   }, 350);
 }
@@ -206,42 +210,52 @@ async function open(a) {
   const box = make('div', 'poster'), body = make('div'), name = make('h2', '', title(a)), close = make('button', '', '×');
   name.id = 'name'; close.id = 'close'; close.type = 'button'; close.setAttribute('aria-label', 'Close'); close.onclick = () => $('detail').close();
   fill(box, a);
-  body.append(name, make('p', '', [a.title !== title(a) && a.title, a.native, season(a)].filter(Boolean).join(' · ')),
-    sent[a.mal] ? make('p', 'sent', `${some(sent[a.mal], 'episode')} checked in Nuvio`) : '');
-  for (const [kind, label] of [['OP', 'Openings'], ['ED', 'Endings']]) {
+  body.append(name, make('p', '', [a.title !== title(a) && a.title, a.native, a.kind && kindOf(a), season(a)].filter(Boolean).join(' · ')),
+    sent[a.key] ? make('p', 'sent', checked(a) + ' in Nuvio') : '');
+  if (!a.kind) for (const [kind, label] of [['OP', 'Openings'], ['ED', 'Endings']]) {
     const of = a.songs.filter(o => o.slug.startsWith(kind));
     body.append(make('h3', '', label));
     if (!of.length) body.append(make('p', '', `None here yet.`));
     for (const o of of) body.append(make('div', 'song', make('span', 'slug', o.slug + (o.version > 1 ? ` v${o.version}` : '')),
       make('span', '', o.song || 'Unknown song', make('span', 'when', [o.group, episodes(o.episodes)].filter(Boolean).join(' · '))), make('span', 'long', time(o.seconds))));
   }
-  if (missing[a.mal]) body.append(make('p', '', `${some(missing[a.mal], 'more song')} at AnimeThemes ${missing[a.mal] === 1 ? 'has' : 'have'} no fingerprint yet.`));
+  if (missing[a.key]) body.append(make('p', '', `${some(missing[a.key], 'more song')} at AnimeThemes ${missing[a.key] === 1 ? 'has' : 'have'} no fingerprint yet.`));
   const viewers = make('div'), links = make('p', 'links');
-  for (const [text, url] of [['AniList', a.anilist && `https://anilist.co/anime/${Number(a.anilist)}`], ['MyAnimeList', `https://myanimelist.net/anime/${Number(a.mal)}`], ['Fingerprint file', `data/mal/${Number(a.mal)}.json`]])
+  for (const [text, url] of [['AniList', a.anilist && `https://anilist.co/anime/${Number(a.anilist)}`], ['MyAnimeList', a.mal && `https://myanimelist.net/anime/${Number(a.mal)}`], ['IMDb', a.kind && a.imdb && `https://www.imdb.com/title/${a.imdb}/`], ['Fingerprint file', !a.kind && `data/mal/${Number(a.mal)}.json`]])
     if (url) { const l = make('a', '', text); l.href = url; links.append(l); }
   body.append(viewers, links);
   $('detail').replaceChildren(close, make('div', 'sheet', box, body));
   if (!$('detail').open) $('detail').showModal();
   $('detail').scrollTop = 0;
-  if (!posters.has(a.mal)) load([a]).then(() => fill(box, a));
-  viewers.append(make('h3', '', 'Rips checked in Nuvio'));
-  if (!(a.mal in sent)) return viewers.append(make('p', '', 'None yet. Nuvio still recognizes the songs above in any rip.'));
+  if (!posters.has(a.key)) load([a]).then(() => fill(box, a));
+  if (!a.kind) viewers.append(make('h3', '', 'Rips checked in Nuvio'));
+  if (!(a.key in sent)) return viewers.append(make('p', '', 'None yet. Nuvio still recognizes the songs above in any rip.'));
   try {
     // Those sent with a GitHub account go before those sent without one, as in Nuvio.
-    const [files, others] = await Promise.all(['shared', 'anonymous'].map(kind => get(`data/${kind}/mal-${Number(a.mal)}.json`, { files: [] }).then(x => x.files)));
+    const told = await Promise.all(['shared', 'anonymous'].map(kind => get(`data/${kind}/${a.show}.json`, {}))), [files, others] = told.map(x => x.files || []);
     const same = (f, g) => f.season === g.season && f.episode === g.episode && f.size === g.size && Math.abs(f.duration - g.duration) < 1;
     for (const o of others) { const f = files.find(f => same(f, o)); if (f) { f.opening ??= o.opening; f.ending ??= o.ending; } else files.push(o); }
     files.sort((f, g) => f.season - g.season || f.episode - g.episode);
     const range = t => t && `${time(t.start)}–${time(t.end)}`;
+    if (a.kind) {
+      const learned = told.flatMap(x => x.openings || []).sort((o, p) => o.season - p.season);
+      viewers.append(make('h3', '', 'Openings'));
+      if (!learned.length) viewers.append(make('p', '', 'No fingerprint yet. Nuvio makes one when it has heard the same opening in two episodes.'));
+      else viewers.append(make('p', '', 'Learned from an episode somebody watched. Nuvio recognizes them in the other episodes, whichever release you play.'));
+      for (const o of learned) viewers.append(make('div', 'song', make('span', 'slug', `S${o.season}`),
+        make('span', '', `Learned from episode ${o.sound.episode}`, make('span', 'when', o.language && `sound ${o.language}`)), make('span', 'long', time(o.sound.opening.end - o.sound.opening.start))));
+      viewers.append(make('h3', '', 'Rips checked in Nuvio'));
+      if (!files.length) return viewers.append(make('p', '', 'None yet.'));
+    }
     viewers.append(make('p', '', 'Somebody played these files and Nuvio found the songs at these times. Whoever plays the same file has the Skip buttons right from the start.'));
-    for (const f of files) viewers.append(make('div', 'song', make('span', 'slug', `Ep ${f.episode}`),
+    for (const f of files) viewers.append(make('div', 'song', make('span', 'slug', a.kind === 'film' ? 'Film' : a.kind ? `S${f.season} E${f.episode}` : `Ep ${f.episode}`),
       make('span', '', [f.opening && `Opening ${range(f.opening)}`, f.ending && `Ending ${range(f.ending)}`].filter(Boolean).join(', '),
-        make('span', 'when', [f.size && `${(f.size / 1e9).toFixed(2)} GB`, f.tracks?.audio?.length && `sound ${f.tracks.audio.join(', ')}`, f.tracks?.subtitles?.length && `subtitles ${f.tracks.subtitles.join(', ')}`].filter(Boolean).join(' · '))),
+        make('span', 'when', [f.size && `${(f.size / 1e9).toFixed(2)} GB`, f.tracks?.audio?.length && `sound ${[...new Set(f.tracks.audio)].join(', ')}`, f.tracks?.subtitles?.length && `subtitles ${[...new Set(f.tracks.subtitles)].join(', ')}`].filter(Boolean).join(' · '))),
       make('span', 'long', time(f.duration))));
   } catch {}
 }
 function go() {
-  const a = all.find(a => a.mal === Number(location.hash.slice(1)));
+  const a = all.find(a => a.key === location.hash.slice(1));
   if (a) open(a); else if ($('detail').open) $('detail').close();
 }
 $('detail').addEventListener('close', () => { if (location.hash) history.pushState(null, '', location.pathname + location.search); });
@@ -255,16 +269,24 @@ $('more').addEventListener('click', () => { shown += page; draw(); });
 const get = (path, otherwise) => fetch(path, { cache: 'no-cache' }).then(r => { if (!r.ok) throw r.status; return r.json(); }).catch(e => { if (otherwise === undefined) throw e; return otherwise; });
 // What people watch now goes first; its posters come with it.
 const popular = Promise.race([aniList('sort:TRENDING_DESC,isAdult:false').catch(() => []), new Promise(done => setTimeout(done, 2500, []))]);
-Promise.all([get('data/index.json'), get('data/viewers.json', {}), get('data/missing.json', []), get('data/news.json', {}), popular]).then(([index, viewers, lacks, news, now]) => {
-  for (const [show, n] of Object.entries(viewers)) if (show.startsWith('mal-')) sent[show.slice(4)] = n;
+Promise.all([get('data/index.json'), get('data/viewers.json', {}), get('data/missing.json', []), get('data/news.json', {}), get('data/titles.json', {}), popular]).then(([index, viewers, lacks, news, titles, now]) => {
+  for (const [show, n] of Object.entries(viewers)) sent[show.replace('mal-', '')] = n;
   for (const l of lacks) for (const mal of l.anime) missing[mal] = (missing[mal] || 0) + 1;
-  const by = new Map(index.filter(a => a.anilist).map(a => [a.anilist, a.mal]));
+  for (const a of index) a.key = String(a.mal), a.show = `mal-${a.mal}`;
+  const anime = index.length, has = new Set(index.map(a => a.show));
+  // What viewers told and AnimeThemes doesn't have: series and films outside anime.
+  for (const [show, t] of Object.entries(titles)) if (!has.has(show) && /^(mal-|tt)\d+$/.test(show) && show in viewers)
+    index.push({ songs: [], synonyms: [], ...t, imdb: /^tt\d+$/.test(t.imdb) ? t.imdb : '', kind: t.kind === 'film' ? 'film' : 'series', show, key: show.replace('mal-', ''), ...(show.startsWith('mal-') ? { mal: Number(show.slice(4)) } : {}) });
+  const by = new Map(index.filter(a => a.anilist).map(a => [a.anilist, a.key]));
   now.forEach((m, i) => { if (by.has(m.id)) rank.set(by.get(m.id), i); }); take(now, by);
-  for (const a of index) a.names = [a.title, a.english].filter(Boolean).map(plain), a.text = plain([a.title, a.english, a.native, ...a.synonyms, a.mal, a.anilist, a.anidb, a.kitsu, ...a.songs.map(o => o.song)].join(' '));
-  all = index.sort((a, b) => (rank.get(a.mal) ?? 99) - (rank.get(b.mal) ?? 99));
+  for (const a of index) a.names = [a.title, a.english].filter(Boolean).map(plain), a.text = plain([a.title, a.english, a.native, ...a.synonyms, a.mal, a.imdb, a.anilist, a.anidb, a.kitsu, ...a.songs.map(o => o.song)].join(' '));
+  // After what people watch now, before the thousands of others.
+  const place = a => rank.get(a.key) ?? (a.kind ? 98 : 99);
+  all = index.sort((a, b) => place(a) - place(b));
   for (const y of [...new Set(all.map(a => a.year).filter(Boolean))].sort((a, b) => b - a)) $('year').append(new Option(y, y));
+  const others = [['series', 'TV show'], ['film', 'film']].map(([k, one]) => [all.filter(a => a.kind === k && !a.mal).length, one]).filter(([n]) => n).map(([n, one]) => some(n, one)).join(' and ');
   const count = kind => all.reduce((n, a) => n + songs(a, kind), 0);
-  $('sum').textContent = `${some(count('OP'), 'opening')} and ${some(count('ED'), 'ending')} of ${all.length.toLocaleString('en')} anime that Nuvio for Apple TV recognizes by their sound, whichever release you play.`;
+  $('sum').textContent = `${some(count('OP'), 'opening')} and ${some(count('ED'), 'ending')} of ${anime.toLocaleString('en')} anime that Nuvio for Apple TV recognizes by their sound, whichever release you play.${others ? ` Viewers have added ${others}.` : ''}`;
   tell(news); draw(); go();
 }).catch(() => { $('count').textContent = 'The list could not be loaded. Try again in a moment.'; });
 }

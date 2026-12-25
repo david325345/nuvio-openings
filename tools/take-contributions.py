@@ -9,15 +9,17 @@ votes/<show>.json     who said what, one voice for each GitHub account. The time
 data/shared/<show>.json, together with openings learned from episodes. When two disagree, there are none
                       until a third one decides. "None" is a voice too: the time doesn't fit.
 data/mal/<id>.json    gets fingerprints of AnimeThemes' sounds that were missing.
+data/titles.json      what the page calls shows that aren't in data/index.json: series and films outside anime.
 votes/last.json       the last issue taken, and the last number from the inbox.
 
 Those without an account send to an inbox at Cloudflare (cloudflare/worker.js), and what they say is kept
 apart, so that all of it can go without touching the rest: votes/anonymous and data/anonymous. A voice there
 is a number that only the inbox can tell the sender of; when it blocks one, their voices go from here as well."""
-import base64, collections, glob, json, os, re, sys, urllib.request
+import base64, collections, glob, json, os, re, sys, urllib.error, urllib.request
 from anime_file import add_news, DATA, INDEX, MAL, ROOT, ask, audios, compose, load, save_index, write
 
-VOTES = os.path.join(ROOT, 'votes'); LAST = os.path.join(VOTES, 'last.json')
+VOTES = os.path.join(ROOT, 'votes'); LAST = os.path.join(VOTES, 'last.json'); TITLES = os.path.join(DATA, 'titles.json')
+CINEMETA = os.environ.get('CINEMETA', 'https://v3-cinemeta.strem.io')
 TITLE = re.compile(r'Opening: (?:mal-|tt)\d+ S\d+E\d+'); BLOCK = re.compile(r'^```json\s*\n(.*)\n```\s*$', re.S | re.M)
 SHOW = re.compile(r'mal-[1-9]\d{0,6}|tt\d{5,10}')
 LINK = re.compile(r'https://a\.animethemes\.moe/[\w.-]+\.ogg')
@@ -210,6 +212,39 @@ def list_shared():
         shows[os.path.basename(path)[:-5]] |= {(f['season'], f['episode']) for f in load(path)['files']}
     write(os.path.join(DATA, 'viewers.json'), {show: len(of) for show, of in sorted(shows.items())})
 
+def cinemeta(imdb):
+    """Name, year and kind of an IMDb number, from the same open catalogue Nuvio uses. None when it isn't there."""
+    for kind in ('series', 'movie'):
+        question = urllib.request.Request(f'{CINEMETA}/meta/{kind}/{imdb}.json', headers={'User-Agent': 'nuvio-openings/2'})
+        try:
+            with urllib.request.urlopen(question, timeout=15) as r: of = json.load(r).get('meta')
+        except urllib.error.HTTPError as e:
+            if e.code != 404: raise
+            continue
+        name = of.get('name') if isinstance(of, dict) else None
+        if not isinstance(name, str) or not name.strip(): continue
+        year = re.match(r'(?:19|20)\d\d', str(of.get('releaseInfo') or of.get('year') or ''))
+        return {'title': name.strip()[:200], 'kind': 'film' if kind == 'movie' else 'series', 'imdb': imdb, **({'year': int(year[0])} if year else {})}
+    return None
+
+def list_titles():
+    """data/titles.json: the names of what only viewers told, so that the page can show and find it."""
+    files = {}
+    for path in sorted(glob.glob(os.path.join(DATA, 'shared', '*.json')) + glob.glob(os.path.join(DATA, 'anonymous', '*.json'))):
+        files.setdefault(os.path.basename(path)[:-5], []).append(path)
+    known_here = {f"mal-{a['mal']}" for a in load(INDEX, [])}; old = load(TITLES, {}); now = {}
+    for show, of in files.items():
+        if show in known_here: continue
+        if show in old: now[show] = old[show]; continue
+        # What AnimeThemes doesn't have goes by the numbers viewers sent with it.
+        numbers = {k: v for path in of for k, v in load(path).get('ids', {}).items()}
+        imdb = show if show.startswith('tt') else numbers.get('imdb')
+        if not imdb: continue
+        try: found = cinemeta(imdb)
+        except (OSError, ValueError, AttributeError) as e: print('no name for', show, type(e).__name__); continue      # the next run asks again
+        if found: now[show] = {**found, **{k: int(numbers[k]) for k in ('anilist', 'kitsu') if k in numbers and show.startswith('mal-')}}
+    if now != old: write(TITLES, now)
+
 def issues(after):
     """New issues, the oldest first: (number, account, title, body). Closed or open is the same."""
     api, repository, token = os.environ.get('GITHUB_API_URL', 'https://api.github.com'), os.environ['GITHUB_REPOSITORY'], os.environ['GITHUB_TOKEN']
@@ -260,7 +295,7 @@ def main():
         except (OSError, ValueError, KeyError, TypeError) as e: print('the inbox does not answer:', type(e).__name__, e)
         else: take(sent, True, removed); print(f'{len(sent)} taken from the inbox')
         if now != last and (new or now.get('anonymous')): write(LAST, now)
-    list_shared()
+    list_shared(); list_titles()
     print(f'{len(new)} new issues, {len(good)} taken, {added} new fingerprints of themes')
 
 if __name__ == '__main__': main()

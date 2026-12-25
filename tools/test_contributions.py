@@ -7,7 +7,11 @@ state = {}
 class Server(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         q = dict(urllib.parse.parse_qsl(urllib.parse.urlparse(self.path).query))
-        if '/issues' in self.path: thing = [i for i in reversed(state['issues'])] if q['page'] == '1' else []
+        if self.path.startswith('/meta/'):
+            state['asked'].append(self.path); name = state['names'].get(self.path)
+            if not name: self.send_response(503 if state['down'] else 404); self.end_headers(); return
+            thing = {'meta': name}
+        elif '/issues' in self.path: thing = [i for i in reversed(state['issues'])] if q['page'] == '1' else []
         elif state['down'] or self.headers['Authorization'] != 'Bearer read': self.send_response(503); self.end_headers(); return
         else:
             state['taken'] = int(q['taken'])
@@ -27,8 +31,8 @@ class Contributions(unittest.TestCase):
     @classmethod
     def tearDownClass(cls): cls.server.shutdown(); cls.server.server_close()
     def setUp(self):
-        self.folder = tempfile.TemporaryDirectory(); state.update(issues=[], inbox=[], removed=[], down=False, taken=None)
-        os.environ.update(OPENINGS_ROOT=self.folder.name, GITHUB_API_URL=self.at, GITHUB_REPOSITORY='test/openings', GITHUB_TOKEN='x', OPENINGS_INBOX=self.at, OPENINGS_READ_KEY='read')
+        self.folder = tempfile.TemporaryDirectory(); state.update(issues=[], inbox=[], removed=[], down=False, taken=None, asked=[], names={})
+        os.environ.update(OPENINGS_ROOT=self.folder.name, GITHUB_API_URL=self.at, GITHUB_REPOSITORY='test/openings', GITHUB_TOKEN='x', OPENINGS_INBOX=self.at, OPENINGS_READ_KEY='read', CINEMETA=self.at)
         for name in ('anime_file', 'take'): sys.modules.pop(name, None)
         spec = importlib.util.spec_from_file_location('take', os.path.join(TOOLS, 'take-contributions.py')); self.take = importlib.util.module_from_spec(spec); spec.loader.exec_module(self.take); sys.argv = ['take']
     def tearDown(self): self.folder.cleanup()
@@ -85,5 +89,18 @@ class Contributions(unittest.TestCase):
     def test_nonsense_is_left_out(self):
         for x in (None, 5, [], {}, {'format': 1, 'show': '../../x'}, finding(1, (900, 100)), finding(1, (0, 1000)), {**finding(), 'duration': 'long'}): self.nobody('aa', x)
         self.nobody('bb', finding(4)); self.take.main(); self.assertEqual(self.times('anonymous'), [(4, 90)]); self.assertEqual(self.file('votes', 'last.json')['anonymous'], 9)
+
+    def test_shows_outside_anime_get_a_name(self):
+        state['names'] = {'/meta/series/tt0944947.json': {'name': ' A series ', 'releaseInfo': '2011-2019'}, '/meta/movie/tt0083658.json': {'name': 'A film', 'year': '1982'}, '/meta/series/tt5555555.json': {'name': 'Rare anime'}}
+        self.nobody('aa', {**finding(2), 'show': 'tt0944947', 'ids': {}}); self.account(1, {**finding(), 'show': 'tt0083658', 'ids': {}})
+        self.account(1, {**finding(), 'show': 'mal-777', 'ids': {'imdb': 'tt5555555', 'anilist': '888'}}); self.nobody('aa', {**finding(), 'show': 'tt7777777'})
+        self.take.main(); names = self.file('data', 'titles.json')
+        self.assertEqual(names['tt0944947'], {'title': 'A series', 'kind': 'series', 'imdb': 'tt0944947', 'year': 2011})
+        self.assertEqual(names['tt0083658'], {'title': 'A film', 'kind': 'film', 'imdb': 'tt0083658', 'year': 1982})
+        self.assertEqual(names['mal-777'], {'title': 'Rare anime', 'kind': 'series', 'imdb': 'tt5555555', 'anilist': 888})
+        self.assertNotIn('tt7777777', names)
+        # Those with a name are not asked for again, and one that is gone leaves the list.
+        state['asked'].clear(); state['down'] = True; self.take.main(); self.assertEqual(state['asked'], ['/meta/series/tt7777777.json']); self.assertEqual(self.file('data', 'titles.json'), names)
+        state['down'] = False; state['removed'] = ['aa']; self.take.main(); self.assertEqual(sorted(self.file('data', 'titles.json')), ['mal-777', 'tt0083658'])
 
 if __name__ == '__main__': unittest.main()
