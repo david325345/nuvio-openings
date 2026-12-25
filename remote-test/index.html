@@ -237,7 +237,7 @@ addEventListener('deviceorientation', (e) => {
     if (!was) return; let a = was.a - turn.a, b = was.b - turn.b; if (Math.abs(a) > 180) a -= Math.sign(a) * 360; if (Math.abs(a) > 20 || Math.abs(b) > 20) return;
     const m = Math.hypot(a, b), took = Math.min(0.1, Math.max(0.005, (e.timeStamp - when) / 1000)); when = e.timeStamp;
     // By degrees a second, whatever the phone's rhythm: slowly it aims, quickly it crosses the screen.
-    const gain = 130 * 1.3 ** (pace - 4) * Math.min(1.9, 0.55 + m / took / 45); begun += m; if (begun > 1.5) moved = true; glide(a * gain, b * gain); draw(Math.max(-1, Math.min(1, a)), Math.max(-1, Math.min(1, b))); return;
+    const gain = 60 * 1.3 ** (pace - 4) * Math.min(1.6, 0.5 + m / took / 50); begun += m; if (begun > 1.5) moved = true; glide(a * gain, b * gain); draw(Math.max(-1, Math.min(1, a)), Math.max(-1, Math.min(1, b))); return;
   }
   if (!zero) zero = turn; let b = turn.b - zero.b, g = turn.g - zero.g; if (Math.abs(g) > 90) g -= Math.sign(g) * 180; // past a quarter turn gamma flips over
   const flat = screen.orientation ? screen.orientation.angle : 0; if (flat === 90) [b, g] = [-g, b]; else if (flat === 270) [b, g] = [g, -b];
@@ -266,7 +266,7 @@ function paint() {
   const by = touch ? 'prstem' : 'myší';
   $('#hint').textContent = !gyro ? (mode === 'point' ? `Táhni po kruhu ${by}, šipka na televizi jede s tebou. Krátké klepnutí je kliknutí.` : touch ? 'Klepni na šipku, nebo po kruhu přejeď prstem.' : 'Klikni na šipku, přejeď po kruhu myší, nebo použij šipky a Enter na klávesnici.')
     : sensor ? (mode === 'point' ? 'Drž kruh a miř telefonem na televizi. Krátké klepnutí je kliknutí.' : 'Drž kruh a nakloň telefon tam, kam chceš. Krátké klepnutí je OK.')
-    : answer || (asks ? 'Telefon se zeptá, jestli stránce pohyb povolíš.' : touch ? 'Telefon zatím žádný pohyb neposlal.' : `Počítač gyroskop nemá. Drž kruh a táhni ${by}, dělá to totéž.`);
+    : answer || (asks ? 'Nejdřív klepni na Povolit pohyb telefonu. Do té doby šipku posouvá jen prst.' : touch ? 'Telefon zatím žádný pohyb neposlal.' : `Počítač gyroskop nemá. Drž kruh a táhni ${by}, dělá to totéž.`);
 }
 document.querySelectorAll('#mode button').forEach((b) => { b.onclick = () => { mode = b.dataset.m; paint(); }; });
 document.querySelectorAll('#pace button').forEach((b, i) => { b.onclick = () => { pace = Math.min(7, Math.max(1, pace + (i ? 1 : -1))); try { localStorage.pace = pace; } catch {} paint(); buzz(30); }; });
