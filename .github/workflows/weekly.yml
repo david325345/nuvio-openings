@@ -26,6 +26,7 @@ jobs:
         run: |
           python3 tools/update.py ask
           echo "missing=$(python3 -c "import json; print(len(json.load(open('data/missing.json'))))")" >> "$GITHUB_OUTPUT"
+      - run: python3 tools/release-days.py
       - run: bash tools/save.sh 'What AnimeThemes says now'
   first:
     needs: ask
@@ -37,6 +38,7 @@ jobs:
         with:
           ref: main
       - run: python3 tools/update.py make --most ${{ github.event_name == 'workflow_dispatch' && inputs.most || 30 }}
+      - run: python3 tools/release-days.py
       - run: bash tools/save.sh 'New openings and endings'
   second:
     needs: [ask, first]

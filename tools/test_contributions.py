@@ -1,6 +1,6 @@
 """What viewers send, from both ways to the files Nuvio reads:  python3 tools/test_contributions.py
 GitHub and Cloudflare are stood in for by a small server here; nothing leaves this Mac."""
-import base64, http.server, importlib.util, json, os, sys, tempfile, threading, unittest, urllib.parse
+import base64, datetime, http.server, importlib.util, json, os, sys, tempfile, threading, unittest, urllib.parse
 TOOLS = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, TOOLS)
 state = {}
 
@@ -17,6 +17,10 @@ class Server(http.server.BaseHTTPRequestHandler):
             state['taken'] = int(q['taken'])
             new = [x for x in state['inbox'] if x['n'] > int(q['after'])]; thing = {'new': new[:2], 'more': len(new) > 1, 'removed': state['removed']}
         data = json.dumps(thing).encode(); self.send_response(200); self.end_headers(); self.wfile.write(data)
+    def do_POST(self):      # AniList
+        ids = json.loads(self.rfile.read(int(self.headers['Content-Length'])))['variables']['ids']; state['asked'].append(ids)
+        if state['down']: self.send_response(503); self.end_headers(); return
+        self.send_response(200); self.end_headers(); self.wfile.write(json.dumps({'data': {'Page': {'media': [{'id': i, 'startDate': state['names'][i]} for i in ids if i in state['names']]}}}).encode())
     def log_message(self, *a): pass
 
 def finding(episode=1, opening=(90, 180), **more):
@@ -32,8 +36,8 @@ class Contributions(unittest.TestCase):
     def tearDownClass(cls): cls.server.shutdown(); cls.server.server_close()
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory(); state.update(issues=[], inbox=[], removed=[], down=False, taken=None, asked=[], names={})
-        os.environ.update(OPENINGS_ROOT=self.folder.name, GITHUB_API_URL=self.at, GITHUB_REPOSITORY='test/openings', GITHUB_TOKEN='x', OPENINGS_INBOX=self.at, OPENINGS_READ_KEY='read', CINEMETA=self.at)
-        for name in ('anime_file', 'take'): sys.modules.pop(name, None)
+        os.environ.update(OPENINGS_ROOT=self.folder.name, GITHUB_API_URL=self.at, GITHUB_REPOSITORY='test/openings', GITHUB_TOKEN='x', OPENINGS_INBOX=self.at, OPENINGS_READ_KEY='read', CINEMETA=self.at, ANILIST_API=self.at)
+        for name in ('anime_file', 'take', 'days'): sys.modules.pop(name, None)
         spec = importlib.util.spec_from_file_location('take', os.path.join(TOOLS, 'take-contributions.py')); self.take = importlib.util.module_from_spec(spec); spec.loader.exec_module(self.take); sys.argv = ['take']
     def tearDown(self): self.folder.cleanup()
     def account(self, user, x):
@@ -105,5 +109,27 @@ class Contributions(unittest.TestCase):
         # Those with a name are not asked for again, and one that is gone leaves the list.
         state['asked'].clear(); state['down'] = True; self.take.main(); self.assertEqual(state['asked'], ['/meta/series/tt7777777.json']); self.assertEqual(self.file('data', 'titles.json'), names)
         state['down'] = False; state['removed'] = ['aa']; self.take.main(); self.assertEqual(sorted(self.file('data', 'titles.json')), ['mal-777', 'tt0083658'])
+
+    def test_the_page_knows_when_something_came(self):
+        self.nobody('aa', finding()); self.take.main(); first = self.file('data', 'added.json'); self.assertRegex(first['mal-52991'], r'^\d{4}-\d\d-\d\dT\d\d:\d\dZ$')
+        self.take.write(self.take.ADDED, {'mal-52991': '2020-01-01T00:00Z', 'mal-1': '2020-01-01T00:00Z'})
+        # The same again is nothing new; another episode is.
+        self.nobody('bb', finding()); self.take.main(); self.assertEqual(self.file('data', 'added.json')['mal-52991'], '2020-01-01T00:00Z')
+        self.nobody('bb', finding(2)); self.take.main(); self.assertEqual({k: v[:4] > '2020' for k, v in self.file('data', 'added.json').items()}, {'mal-52991': True, 'mal-1': False})
+
+    def test_shows_get_the_day_they_came_out(self):
+        state['names'] = {'/meta/series/tt0944947.json': {'name': 'A', 'released': '2011-04-17T00:00:00.000Z'}, '/meta/series/tt0944948.json': {'name': 'B', 'videos': [{'season': 0, 'released': '2010-01-01'}, {'season': 1, 'released': '2012-03-05T01:00:00Z'}, {'season': 1, 'released': '2012-03-04T01:00:00Z'}]}}
+        for show in ('tt0944947', 'tt0944948'): self.nobody('aa', {**finding(), 'show': show, 'ids': {}})
+        self.take.main(); self.assertEqual({k: t['released'] for k, t in self.file('data', 'titles.json').items()}, {'tt0944947': '2011-04-17', 'tt0944948': '2012-03-04'})
+
+    def test_release_days(self):
+        spec = importlib.util.spec_from_file_location('days', os.path.join(TOOLS, 'release-days.py')); days = importlib.util.module_from_spec(spec); spec.loader.exec_module(days); today = datetime.date(2026, 12, 26)
+        self.take.write(self.take.INDEX, [{'mal': m, 'anilist': a, 'year': y} for m, a, y in ((1, 11, 2026), (2, 12, 2025), (3, 13, 2024), (4, None, 2026), (5, 15, 2026), (6, 16, None), (7, 17, 2027))])
+        self.take.write(self.take.TITLES, {'tt0944947': {'imdb': 'tt0944947'}, 'tt0944948': {'imdb': 'tt0944948', 'released': '2020-01-01'}})
+        state['names'] = {11: {'year': 2026, 'month': 12, 'day': 20}, 12: {'year': 2025, 'month': 4, 'day': None}, 15: {'year': 2026, 'month': None, 'day': None}, 17: {'year': 2027, 'month': 1, 'day': 7}, '/meta/series/tt0944947.json': {'name': 'A', 'released': '2011-04-17T00:00:00.000Z'}}
+        known = {'1': '2026-12-20', '2': '2025-04-01', '7': '2027-01-07', 'tt0944947': '2011-04-17'}
+        days.main(today, 0); self.assertEqual(self.file('data', 'released.json'), known); self.assertEqual(state['asked'], [[11, 12, 15, 17], '/meta/series/tt0944947.json'])
+        # Asked again are only those without a day and those whose day may still move; without an answer nothing changes.
+        state['asked'].clear(); state['down'] = True; days.main(today, 0); self.assertEqual(state['asked'], [[11, 15, 17]]); self.assertEqual(self.file('data', 'released.json'), known)
 
 if __name__ == '__main__': unittest.main()

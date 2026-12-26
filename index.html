@@ -2,88 +2,103 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<base target="_blank">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nuvio openings</title>
-<meta name="description" content="Which anime, series and films Nuvio can recognize the opening and the ending of by their sound.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src https://s4.anilist.co https://media.kitsu.app https://images.metahub.space https://live.metahub.space; connect-src 'self' https://graphql.anilist.co https://kitsu.app; base-uri 'none'; form-action 'none'">
+<title>Themeprint for Nuvio</title>
+<meta name="description" content="Which anime, TV shows and films Nuvio can recognize the opening and the ending of by their sound.">
+<meta property="og:title" content="Themeprint for Nuvio">
+<meta property="og:description" content="Which anime, TV shows and films Nuvio can recognize the opening and the ending of by their sound.">
+<meta property="og:image" content="https://david325345.github.io/nuvio-openings/icon.png">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' https://s4.anilist.co https://media.kitsu.app https://images.metahub.space https://live.metahub.space; connect-src 'self' https://graphql.anilist.co https://kitsu.app; base-uri 'none'; form-action 'none'">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.png">
 <style>
-:root{color-scheme:dark;--bg:#0d0d0d;--text:#f4f5f7;--soft:#a9adb6;--surface:#191a1c;--line:#2b2d31;--accent:#83b9ff;--ink:#07111e;--ok:#4fd1a1}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 ui-sans-serif,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
-main{max-width:1240px;margin:auto;padding:clamp(28px,5vw,56px) max(16px,4vw)}
-h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px}
-h2{font-size:22px;line-height:1.25;margin:0 0 12px}
-p{margin:0 0 12px;max-width:66ch;color:var(--soft)}
-a{color:var(--accent)}
-form{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;margin:28px 0 0}
-input,select{height:52px;padding:0 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--text);font:inherit}
-input{width:100%;font-size:17px}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-#count{margin:16px 0;font-size:15px}
-#list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:28px 18px}
-.card{display:block;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.poster{display:grid;place-items:center;aspect-ratio:2/3;margin-bottom:10px;border-radius:12px;overflow:hidden;background:var(--surface);color:var(--soft);font-size:15px;line-height:1.3;text-align:center}
-.poster img{display:block;width:100%;height:100%;object-fit:cover}
-.poster span{padding:14px;overflow-wrap:anywhere}
-.card:hover .poster{box-shadow:0 0 0 2px var(--accent)}
-.name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-weight:600;line-height:1.3}
-.facts{display:block;margin-top:3px;color:var(--soft);font-size:14px}
-.sent{color:var(--ok)}
-.face{display:block;position:relative}
-.mark{position:absolute;left:8px;bottom:8px;padding:3px 9px;border-radius:8px;background:var(--ok);color:var(--ink);font-size:13px;font-weight:700}
-.more{display:block;margin:36px auto 0;height:48px;padding:0 26px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
-#news{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px clamp(24px,4vw,48px);margin:32px 0 36px}
-#news[hidden]{display:none}
-#news h2{font-size:18px}
-.row{list-style:none;margin:0;padding:2px 2px 10px;display:flex;gap:18px;overflow-x:auto}
-.row li{flex:0 0 232px}
-.row .card{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center}
-.row .poster{margin:0;border-radius:8px;font-size:0}
-.about{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:36px clamp(28px,5vw,64px);margin-top:72px;padding-top:44px;border-top:1px solid var(--line)}
-ol{margin:0;padding-left:20px;color:var(--soft)}
-ol li{margin-bottom:8px}
-dialog{width:min(860px,calc(100vw - 32px));max-height:min(88vh,900px);padding:0;border:1px solid var(--line);border-radius:20px;background:#141517;color:var(--text);overflow:auto}
-dialog::backdrop{background:rgba(0,0,0,.72)}
-.sheet{display:grid;grid-template-columns:200px minmax(0,1fr);gap:28px;padding:28px;align-items:start}
-.sheet .poster{margin:0}
-.sheet h2{font-size:28px;line-height:1.15;margin:0 44px 6px 0}
-.sheet h3{font-size:16px;margin:26px 0 4px}
-#close{position:sticky;top:16px;float:right;margin:16px 16px -60px 0;z-index:1;width:44px;height:44px;border:0;border-radius:50%;background:var(--surface);color:var(--text);font:24px/1 sans-serif;cursor:pointer}
-.song{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line)}
-.slug{color:var(--accent);font-weight:700}
-.when{display:block;color:var(--soft);font-size:14px}
-.long{color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums}
-.links{display:flex;flex-wrap:wrap;gap:8px 20px;margin:24px 0 0}
-[hidden]{display:none}
-@media(max-width:640px){form{grid-template-columns:1fr 1fr}input{grid-column:1/-1}#list{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:22px 12px}.name{font-size:15px}.sheet{grid-template-columns:1fr;padding:20px}.sheet .poster{width:120px}}
+@font-face{font-family:Onest;font-weight:400 700;font-display:swap;src:url(fonts/onest.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Onest;font-weight:400 700;font-display:swap;src:url(fonts/onest-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Themeprint;font-weight:800;src:url(fonts/themeprint.woff2) format("woff2");unicode-range:U+65,U+68-69,U+6D-6E,U+70,U+72,U+74}
+*{box-sizing:border-box;min-width:0}h1,h2,h3,p,ul,ol{margin:0;padding:0}ul{list-style:none}button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0;text-align:left}[hidden]{display:none!important}body{margin:0;overflow-x:clip}summary{list-style:none;cursor:pointer}summary::-webkit-details-marker{display:none}.poster{display:grid;place-items:center;aspect-ratio:2/3;overflow:hidden;text-align:center;font-size:13px;line-height:1.2}.poster img{display:block;width:100%;height:100%;object-fit:cover}.poster span{padding:6px;overflow-wrap:anywhere}.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.chips button{flex:none;white-space:nowrap}.links{display:flex;flex-wrap:wrap;gap:6px 18px}.pager{display:flex;align-items:center;justify-content:center;gap:16px;font-variant-numeric:tabular-nums}.pager button{width:44px;height:44px;text-align:center;font-size:22px}.pager button:disabled{opacity:.3;cursor:default}
+/* The colours: what stands on the page (--back, --on), what stands on a card (--card, --ink) */
+:root,[data-colour]{--back:#f3f3f4;--head:#fff;--on:#17171a;--dim:#5f5f67;--rule:#e3e3e6;--field:#f3f3f4;--pick:#17171a;--picked:#fff;--card:#fff;--ink:#17171a;--soft:#5f5f67;--line:#e3e3e6;--well:#f6f6f7;--none:#cfcfd4;--op:#5450e6;--ed:#c8420f;--good:#dff3e7;--goodink:#075b30;--wide:#17171a;--wideink:#fff;--widesoft:#c3c3ca;color-scheme:light}
+[data-colour=snow]{--back:#fff;--card:#f4f5f8;--well:#fff;--line:#dfe1e8;--field:#f4f5f8;--pick:#5450e6;--wide:#5450e6;--widesoft:#ecebff}
+[data-colour=mint]{--back:#dcefe6;--head:#0f4a3a;--on:#0c2f26;--dim:#3c6156;--field:#ffffff1f;--pick:#fff;--picked:#0f4a3a;--ink:#0c2f26;--soft:#4b685f;--line:#dbe7e2;--well:#f1f7f4;--op:#0b6a8f;--wide:#0f4a3a;--widesoft:#bfe0d3}
+[data-colour=sun]{--back:#ffd84d;--head:#ffd84d;--on:#1f1a05;--dim:#5a4c0b;--rule:#e2b81f;--field:#fff;--pick:#1f1a05;--picked:#ffd84d;--card:#fffdf4;--ink:#1f1a05;--soft:#655c3a;--line:#ece4c4;--well:#fbf5de;--wide:#1f1a05;--widesoft:#e6dba8}
+[data-colour=blue]{--back:#1f36e0;--head:#1f36e0;--on:#fff;--dim:#d3d9ff;--rule:#4c60f0;--field:#fff;--pick:#fff;--picked:#1729b8;--ink:#0d1550;--soft:#555c88;--line:#dfe2f5;--well:#f3f4fd;--op:#1f36e0;--wide:#0d1550;--widesoft:#c3caf7}
+[data-colour=night]{--back:#121419;--head:#181b22;--on:#eceef3;--dim:#a3a9b6;--rule:#2b303b;--field:#0c0e12;--pick:#eceef3;--picked:#121419;--card:#1e222b;--ink:#eceef3;--soft:#a3a9b6;--line:#343a46;--well:#262b36;--none:#525a69;--op:#8fa2ff;--ed:#ff9566;--good:#1d4a37;--goodink:#b4f0cf;--wide:#eceef3;--wideink:#121419;--widesoft:#4b5261;color-scheme:dark}
+[data-colour=black]{--back:#000;--head:#000;--on:#fff;--dim:#a6a6ab;--rule:#29292c;--field:#1c1c1f;--pick:#fff;--picked:#000;--card:#19191b;--ink:#fff;--soft:#a6a6ab;--line:#333337;--well:#232326;--none:#57575c;--op:#7fb3ff;--ed:#ffa04d;--good:#163f2b;--goodink:#9ff0c1;--wide:#fff;--wideink:#000;--widesoft:#55555a;color-scheme:dark}
+[data-colour=plum]{--back:#1f1433;--head:#2a1c45;--on:#f4effc;--dim:#bcaed6;--rule:#41305f;--field:#170e28;--pick:#ffb86b;--picked:#1f1433;--card:#2f2150;--ink:#f4effc;--soft:#bcaed6;--line:#483669;--well:#382860;--none:#6a5891;--op:#b3a4ff;--ed:#ff9f7a;--good:#1f5148;--goodink:#b6f5dd;--wide:#ffb86b;--wideink:#1f1433;--widesoft:#573a1c;color-scheme:dark}
+body{background:var(--back);color:var(--on);font:16px/1.45 Onest,ui-sans-serif,-apple-system,"Segoe UI",sans-serif;--g:max(16px,2.5vw,calc((100vw - 1360px)/2 + 34px))}
+:focus-visible{outline:3px solid var(--op);outline-offset:2px}
+header{position:sticky;top:0;z-index:20;background:var(--head);color:var(--on);border-bottom:1px solid var(--rule)}
+header>div{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 28px;align-items:center;padding:12px var(--g)}
+h1{display:flex;align-items:center;gap:12px;font-size:23px;letter-spacing:-.025em;white-space:nowrap}h1 img{width:40px;height:40px}h1 b{font:800 1em/1 Themeprint,Onest,sans-serif;letter-spacing:-.03em}h1 small{margin-left:8px;font-size:15px;font-weight:400;letter-spacing:0;color:var(--dim)}
+.search{width:100%;height:44px;padding:0 16px;border:1px solid var(--rule);border-radius:12px;background:var(--field);color:var(--on)}.search::placeholder{color:var(--dim);opacity:1}
+.how{height:44px;padding:0 4px;color:var(--dim);font-size:15px;font-weight:600;white-space:nowrap}.how:hover{color:var(--on)}.how span{display:none}
+.chips{grid-column:1/-1}.chips button{height:36px;padding:0 14px;border-radius:18px;color:var(--dim);font-weight:600;font-size:15px}.chips button:hover{color:var(--on)}.chips button[aria-pressed=true]{background:var(--pick);color:var(--picked)}.chips span{font-weight:400}
+[data-colour=blue] .search,[data-colour=sun] .search{color:var(--ink)}[data-colour=blue] .search::placeholder,[data-colour=sun] .search::placeholder{color:var(--soft)}
+[data-colour=mint] header{--on:#fff;--dim:#c4dfd5;--rule:#2f6a59}
+main{padding:22px var(--g) 90px}
+h2{font-size:19px;letter-spacing:-.01em}.over{display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px;margin:26px 0 12px}.over h2{margin-right:auto}.over h2 span{font-weight:400;color:var(--dim)}main>div:first-child:empty+div .over{margin-top:0}
+.sorts{display:flex;gap:4px}.sorts button{height:40px;padding:0 14px;border-radius:20px;color:var(--dim);font-size:15px;font-weight:600}.sorts button:hover{color:var(--on)}.sorts button[aria-pressed=true]{background:var(--card);color:var(--ink)}
+.picks{display:flex;gap:8px}.picks label{position:relative;display:block}.picks select{appearance:none;-webkit-appearance:none;height:40px;max-width:190px;padding:0 34px 0 14px;border:1px solid var(--rule);border-radius:20px;background:transparent;color:var(--dim);font:600 15px/1.2 Onest,ui-sans-serif,-apple-system,"Segoe UI",sans-serif;cursor:pointer}.picks select:hover{color:var(--on)}.picks select.set{border-color:var(--on);color:var(--on)}.picks option{background:var(--card);color:var(--ink)}.picks label::after{content:"";position:absolute;right:15px;top:14px;width:7px;height:7px;border:solid var(--dim);border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+.letters{display:flex;gap:2px;margin:0 0 14px;overflow-x:auto;scrollbar-width:none}.letters button{flex:1 0 auto;min-width:30px;height:38px;padding:0 4px;border-radius:9px;text-align:center;font-size:15px;font-weight:600;color:var(--dim)}.letters button:hover{color:var(--on);background:var(--card)}.letters button[aria-pressed=true]{background:var(--pick);color:var(--picked)}.letters button:disabled{opacity:.3;pointer-events:none}
+/* New from viewers: one line that goes sideways */
+.fresh{margin:0 calc(var(--g)*-1)}
+.fresh .head{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 var(--g)}.fresh .head h2{display:flex;gap:2px 18px;margin-right:auto}.fresh .head h2 button{display:block;width:auto;height:44px;border-radius:6px;font-weight:700;letter-spacing:-.01em;color:var(--dim)}.fresh .head h2 button:hover{background:none;color:var(--on)}.fresh .head h2 button[aria-pressed=true]{color:var(--on)}
+.fresh .head button{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--on)}.fresh .head button:hover{background:var(--card);color:var(--ink)}.fresh .head button:disabled{opacity:.3;pointer-events:none}.fresh svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.500;stroke-linecap:round;stroke-linejoin:round}
+.lane{overflow-x:auto;scrollbar-width:none;padding:8px 0 10px;scroll-padding-inline:var(--g)}.lane::-webkit-scrollbar{display:none}
+.lane ul{display:flex;width:max-content;padding-inline:var(--g) calc(var(--g) - var(--gap));--gap:14px}
+.lane li{flex:none;padding-right:var(--gap);scroll-snap-align:start}.lane li button{width:100%;height:100%;border-radius:16px}
+[data-moves=hand] .lane,[data-moves=steps] .lane{scroll-snap-type:x proximity}
+[data-moves=flow] .lane{overflow:hidden;touch-action:pan-y}[data-moves=flow] .lane ul{will-change:transform}
+.lane{cursor:grab;user-select:none;-webkit-user-select:none}.lane.drag,.lane.drag *{cursor:grabbing}.lane.drag{scroll-snap-type:none!important}
+.poster{position:relative}.poster img{position:absolute;inset:0}
+.lane .poster{border-radius:9px;background:var(--well);color:var(--ink)}
+.lane b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-weight:700;line-height:1.25;letter-spacing:-.01em}.lane small{display:block;font-size:14.500px;color:var(--soft)}
+[data-row=cards] .lane li{width:324px}[data-row=cards] .lane button{display:grid;grid-template-columns:66px minmax(0,1fr);gap:14px;align-items:center;padding:10px;background:var(--card);color:var(--ink)}[data-row=cards] .lane button:hover,[data-row=cards] .lane [aria-expanded=true]{box-shadow:0 0 0 2px var(--ink)}[data-row=cards] .lane b{font-size:17px;margin-bottom:3px}
+[data-row=posters] .lane li{width:168px}[data-row=posters] .lane button{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;color:var(--on)}[data-row=posters] .lane .poster{border-radius:14px;margin-bottom:9px}[data-row=posters] .lane small{color:var(--dim)}[data-row=posters] .lane button:hover .poster,[data-row=posters] .lane [aria-expanded=true] .poster{box-shadow:0 0 0 3px var(--on)}
+[data-row=banners] .lane li{width:min(470px,86vw)}[data-row=banners] .lane button{display:grid;grid-template-columns:112px minmax(0,1fr);gap:20px;align-items:center;padding:14px;border-radius:22px;background:var(--wide);color:var(--wideink)}[data-row=banners] .lane b{font-size:25px;line-height:1.12;letter-spacing:-.025em;margin-bottom:8px}[data-row=banners] .lane small{color:var(--widesoft);font-size:16px}[data-row=banners] .lane button:hover b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}[data-row=banners] .lane .poster{border-radius:12px}
+[data-row=line] .fresh{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;margin-top:-22px;background:var(--card);color:var(--ink)}[data-row=line] .fresh .head{display:contents}[data-row=line] .fresh h2{font-size:16px;padding:0 18px 0 var(--g);order:0;margin:0}[data-row=line] .lane{order:1;padding:0;--g:0px}[data-row=line] .tools{order:2;display:flex;padding:0 calc(var(--g) - 10px) 0 6px}[data-row=line] .fresh .head button{color:var(--ink)}[data-row=line] .fresh .head button:hover{background:var(--well)}
+[data-row=line] .lane ul{--gap:0px}[data-row=line] .lane button{display:flex;gap:10px;align-items:center;height:56px;padding:0 20px 0 4px;border-radius:8px;white-space:nowrap}[data-row=line] .lane .poster{width:30px;height:44px;aspect-ratio:auto;border-radius:4px;font-size:0}[data-row=line] .lane b{display:inline;font-size:16px}[data-row=line] .lane small{display:inline;margin-left:8px}[data-row=line] .lane time{display:none}[data-row=line] .lane button:hover b{text-decoration:underline;text-underline-offset:3px}
+.tools{display:flex}[data-row=line] .fresh .head h2{gap:12px}[data-row=line] .fresh .head h2 button{color:var(--soft)}[data-row=line] .fresh .head h2 button:hover{background:none}[data-row=line] .fresh .head h2 button[aria-pressed=true]{color:var(--ink)}
+#spot .panel{margin:8px 0 10px}
+/* The cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr));gap:14px}
+.card{background:var(--card);color:var(--ink);border-radius:16px;scroll-margin-top:130px}
+.card>button{display:grid;grid-template-columns:92px minmax(0,1fr);gap:16px;width:100%;height:100%;padding:12px;border-radius:16px;align-items:start}
+.card:not(.on)>button:hover{box-shadow:0 0 0 2px var(--ink)}
+.card .poster{border-radius:9px;background:var(--well)}
+.name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:17px;font-weight:700;line-height:1.25;letter-spacing:-.01em}
+.sub{display:block;margin-top:2px;color:var(--soft);font-size:14.500px}
+.has{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:9px;font-size:15px;font-weight:600}.has:empty{display:none}.has span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:7px;border-radius:3px;background:var(--c)}
+.has .no{color:var(--soft);font-weight:400}
+.eps{display:flex;flex-wrap:wrap;gap:4px;margin-top:9px}.eps:empty{display:none}.eps span{display:grid;place-items:center;min-width:27px;height:25px;padding:0 5px;border-radius:6px;background:var(--good);color:var(--goodink);font-size:14px;font-weight:600}.eps .txt{background:none;color:var(--soft);padding:0 3px 0 0}
+.card.on{box-shadow:0 0 0 2px var(--ink)}
+.panel{position:relative;grid-column:1/-1;background:var(--card);color:var(--ink);border-radius:16px;box-shadow:0 0 0 2px var(--ink);scroll-margin-top:130px}
+.panel::before{content:"";position:absolute;left:var(--x,-99px);top:-9px;width:16px;height:16px;margin-left:-8px;transform:rotate(45deg);background:var(--card);border:solid var(--ink);border-width:2px 0 0 2px}
+.panel .top{display:flex;gap:14px;align-items:start;padding:18px 18px 6px}.panel .top>div{flex:1}.panel .top strong{display:block;font-size:22px;line-height:1.2;letter-spacing:-.02em}.panel .close{display:grid;place-items:center;flex:none;width:44px;height:44px;margin:-6px -8px 0 0;border-radius:50%}.panel .close:hover{background:var(--well)}.panel .close svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.500;stroke-linecap:round}
+.more{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:20px 40px;padding:8px 18px 24px}
+.more h3{font-size:16px;padding-bottom:6px;border-bottom:2px solid var(--ink)}.more h3+p{padding:10px 0;color:var(--soft)}
+.more summary,.song{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:2px 12px;align-items:center;min-height:50px;padding:7px 0;border-bottom:1px solid var(--line)}
+.more summary:hover{background:var(--well)}
+.more b{font-weight:700}.t{font-variant-numeric:tabular-nums;font-size:15px}.t i{font-style:normal;font-weight:600}.t .o{color:var(--op)}.t .e{color:var(--ed)}
+.n{padding:3px 10px;border-radius:12px;background:var(--well);font-size:14px;font-weight:600;white-space:nowrap}.n.many{background:var(--good);color:var(--goodink)}
+details ul{background:var(--well);border-radius:0 0 10px 10px}details li{display:grid;grid-template-columns:76px minmax(0,1fr);gap:0 12px;padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}details li>b{padding-left:10px;font-size:14px}details p,.song p{color:var(--soft);font-size:14px}
+.links{margin-top:2px;font-size:15px}.links a{color:var(--op);font-weight:600}
+.pager{margin-top:26px}.pager button{border-radius:12px;background:var(--card);color:var(--ink)}
+.none{padding:18px 0;color:var(--dim)}
+.about{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:30px clamp(28px,5vw,72px);margin-top:64px;padding-top:34px;border-top:1px solid var(--rule);scroll-margin-top:110px}.about h2{margin-bottom:10px}.about p,.about ol{max-width:64ch;color:var(--dim)}.about ol{padding-left:20px}.about li+li,.about p+p{margin-top:8px}.about a{color:var(--on);text-underline-offset:3px}
+/* The choice in the corner */
+#look{position:fixed;right:14px;bottom:14px;z-index:60;width:326px;max-width:calc(100vw - 28px);border-radius:18px;background:#26272b;color:#fff;font:500 15px/1.3 ui-sans-serif,-apple-system,"Segoe UI",sans-serif;box-shadow:0 0 0 1px #ffffff2e,0 10px 34px #0006}
+#look.shut{width:auto}#look .top{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:46px;padding:0 16px;font-weight:700}#look .top::after{content:"Hide";font-weight:500;color:#b8bac1}#look.shut .top::after{content:""}#look.shut .in{display:none}
+#look .in{padding:0 12px 14px;max-height:calc(100vh - 90px);overflow:auto}#look p{margin:10px 4px 6px;color:#b8bac1}#look .set{display:flex;gap:4px}#look .set button{flex:1 1 auto;min-height:40px;padding:0 6px;border-radius:9px;background:#ffffff14;text-align:center}#look .set button:hover{background:#ffffff29}#look [aria-pressed=true]{background:#fff!important;color:#111}
+#look .paint{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}#look .paint button{display:grid;justify-items:center;gap:5px;padding:8px 2px 7px;border-radius:11px}#look .paint button:hover{background:#ffffff1f}#look .paint i{position:relative;width:44px;height:30px;border-radius:8px;background:var(--back);box-shadow:0 0 0 1px #80808080;overflow:hidden}#look .paint i::before{content:"";position:absolute;inset:9px 7px -4px;border-radius:4px;background:var(--card)}#look .paint i::after{content:"";position:absolute;left:12px;bottom:6px;width:12px;height:6px;border-radius:2px;background:var(--op);box-shadow:15px 0 0 var(--ed)}#look a{color:#b8bac1}#look :focus-visible{outline-color:#fff}
+@media(max-width:640px){.more summary,.song,details li{grid-template-columns:58px minmax(0,1fr) auto;column-gap:8px}details li{grid-template-columns:58px minmax(0,1fr)}.more{padding-inline:14px}.panel .top{padding-inline:14px}.n{padding-inline:8px}header>div{gap:8px 12px;padding-block:10px}h1 span{display:none}.how{width:44px;border-radius:50%;text-align:center;border:1px solid var(--rule);font-size:17px}.how b{display:none}.how span{display:inline}.fresh .head h2{gap:2px 12px;font-size:16px}.tools button:not(.stop){display:none!important}.over h2{width:100%}[data-row=line] .fresh .head h2{display:none}.picks select{max-width:44vw}.about{margin-top:44px}.card>button{grid-template-columns:78px minmax(0,1fr)}[data-row=cards] .lane li{width:290px}[data-row=posters] .lane li{width:138px}[data-row=banners] .lane button{grid-template-columns:92px minmax(0,1fr);gap:16px}[data-row=banners] .lane b{font-size:21px}[data-row=line] .fresh{grid-template-columns:minmax(0,1fr) auto}[data-row=line] .lane{padding-left:12px}}
 </style>
 </head>
-<body>
+<body data-row="posters" data-moves="flow" data-colour="plum">
+<header><div id="h"><h1><img src="icon.svg" alt="Themeprint"><span aria-hidden="true"><b>themeprint</b><small>for Nuvio</small></span></h1><button type="button" class="how" id="how" aria-label="How it works"><b>How it works</b><span>?</span></button></div></header>
 <main>
-<h1>Nuvio openings</h1>
-<p id="sum">Anime whose opening and ending Nuvio for Apple TV recognizes by their sound, whichever release you play.</p>
-<p id="told" hidden></p>
-
-<form id="find" role="search">
-<input id="search" type="search" aria-label="Find a title" placeholder="Title, song, or MyAnimeList, AniList, Kitsu or IMDb number" autocomplete="off" spellcheck="false">
-<select id="what" aria-label="What is known">
-<option value="">Everything</option>
-<option value="both">Opening and ending</option>
-<option value="OP">Only an opening</option>
-<option value="ED">Only an ending</option>
-<option value="missing">Songs still missing</option>
-<option value="sent">Rip checked in Nuvio</option>
-<option value="other">TV and films</option>
-</select>
-<select id="year" aria-label="Year"><option value="">Any year</option></select>
-</form>
-<div id="news" hidden></div>
-<p id="count" role="status">Loading…</p>
-<ul id="list"></ul>
-<button class="more" id="more" type="button" hidden>Show more</button>
-
-<section class="about">
+<div id="list"><p class="none" role="status">Loading…</p></div>
+<section class="about" id="about">
 <div>
 <h2>How it works</h2>
 <ol>
@@ -96,204 +111,269 @@ dialog::backdrop{background:rgba(0,0,0,.72)}
 <div>
 <h2>What a fingerprint is</h2>
 <p>A short description of how a song sounds, made with Apple's ShazamKit. It holds no music, and the song can't be played back from it.</p>
-<p>They are made from the openings and endings on <a href="https://animethemes.moe">AnimeThemes</a>, and by viewers who share what their Nuvio found.</p>
+<p>They are made from the openings and endings on <a href="https://animethemes.moe" target="_blank" rel="noopener">AnimeThemes</a>, and by viewers who share what their Nuvio found.</p>
+</div>
+<div>
+<h2>What is here</h2>
+<p id="sum"></p>
+<p>An episode checked by a viewer has its times saved: whoever plays the same file has the Skip buttons right from the start. <a href="https://github.com/david325345/nuvio-openings" target="_blank" rel="noopener">All of the data is on GitHub</a>.</p>
 </div>
 </section>
 </main>
-<dialog id="detail" aria-labelledby="name"></dialog>
+<aside id="look" class="shut" aria-label="How the page looks"></aside>
 <script>
 {
-const $ = id => document.getElementById(id), page = 48, posters = new Map(), rank = new Map();
-let all = [], sent = {}, missing = {}, shown = page, round = 0, aniListRests = 0;
-const make = (tag, name, ...inside) => { const e = document.createElement(tag); if (name) e.className = name; e.append(...inside.filter(x => x != null && x !== '')); return e; };
-const plain = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const season = a => [a.season && a.season[0] + a.season.slice(1).toLowerCase(), a.year].filter(Boolean).join(' ');
+/* The data and the pictures */
+const make = (tag, name, ...inside) => { const e = document.createElement(tag); if (name) e.className = name; e.append(...inside.flat(3).filter(x => x != null && x !== '' && x !== false)); return e; };
+const press = (name, act, ...inside) => { const b = make('button', name, ...inside); b.type = 'button'; b.onclick = act; return b; };
+const $ = id => document.getElementById(id);
 const time = s => `${Math.floor(Math.round(s) / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`;
-const some = (n, one, more = one + 's') => `${n.toLocaleString('en')} ${n === 1 ? one : more}`;
-const songs = (a, kind) => new Set(a.songs.map(o => o.slug).filter(s => s.startsWith(kind))).size;
+const range = t => t ? `${time(t.start)}\u2060–\u2060${time(t.end)}` : '';
+const some = (n, one, more = one + 's') => `${(n || 0).toLocaleString('en')} ${n === 1 ? one : more}`;
 const title = a => a.english || a.title;
+const songs = (a, kind) => new Set(a.songs.map(o => o.slug).filter(s => s.startsWith(kind))).size;
+const seasonOf = a => [a.season && a.season[0] + a.season.slice(1).toLowerCase(), a.year].filter(Boolean).join(' ');
 const kindOf = a => a.mal ? 'Anime' : a.kind === 'film' ? 'Film' : 'TV show';
-const checked = a => a.kind === 'film' ? 'Checked' : `${some(sent[a.key], 'episode')} checked`;
-const episodes = text => {
-  if (!text) return 'Every episode';
-  if (/^\d+-$/.test(text)) return text === '1-' ? 'Every episode' : `From episode ${parseInt(text)}`;
-  return (/^\d+$/.test(text) ? 'Episode ' : 'Episodes ') + text.replace(/-/g, '–');
+const day = on => new Date(on + 'T12:00:00').toLocaleDateString('en', { month: 'short', day: 'numeric' });
+const plain = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const episodesText = t => !t || t === '1-' ? 'Every episode' : /^\d+-$/.test(t) ? `From episode ${parseInt(t)}` : (/^\d+$/.test(t) ? 'Episode ' : 'Episodes ') + t.replace(/-/g, '–');
+const code = (a, f) => a.kind === 'film' ? 'Film' : a.kind ? `S${f.season} E${f.episode}` : `Episode ${f.episode}`;
+const size = f => f.size ? `${(f.size / 1e9).toFixed(2)} GB` : 'Size unknown';
+const names = new Intl.DisplayNames(['en'], { type: 'language' });
+const odd = { chi: 'zh', cze: 'cs', dut: 'nl', fre: 'fr', ger: 'de', gre: 'el', per: 'fa', rum: 'ro', slo: 'sk', may: 'ms', ice: 'is', baq: 'eu', alb: 'sq', arm: 'hy', geo: 'ka', bur: 'my', wel: 'cy', mac: 'mk', tib: 'bo' };
+const languages = list => {
+  const said = [...new Set((list || []).map(c => { c = c.toLowerCase().split(/[-_]/)[0]; try { return ['', 'und', 'mul', 'zxx', 'mis'].includes(c) ? 'Unknown' : names.of(odd[c] || c); } catch { return c; } }))];
+  return said.length > 6 ? `${said.slice(0, 5).join(', ')} and ${said.length - 5} more` : said.join(', ');
 };
+const heard = f => [f.tracks?.audio?.length && `Sound: ${languages(f.tracks.audio)}`, f.tracks?.subtitles?.length && `Subtitles: ${languages(f.tracks.subtitles)}`].filter(Boolean);
+const db = { all: [], by: new Map(), sent: {}, news: {} };
 
-// Posters: one question for a whole page of cards, never for more than is shown, kept until the page closes.
-const keep = (key, url, color) => posters.set(key, /^https:\/\/(s4\.anilist\.co|media\.kitsu\.app|images\.metahub\.space)\//.test(url || '') ? { url, color: /^#[0-9a-f]{6}$/i.test(color || '') ? color : '' } : null);
-async function answer(url, more) {
-  const r = await fetch(url, { signal: AbortSignal.timeout(8000), ...more });
-  if (!r.ok) throw r.status;
-  return (await r.json()).data;
-}
+/* Pictures, from the same places as today's page */
+const posters = new Map(), own = /^https:\/\/(s4\.anilist\.co|media\.kitsu\.app|images\.metahub\.space)\//;
+let rests = 0;
+const keep = (key, url, color) => posters.set(key, own.test(url || '') ? { url, color: /^#[0-9a-f]{6}$/i.test(color || '') ? color : '' } : null);
+async function answer(url, more) { const r = await fetch(url, { signal: AbortSignal.timeout(8000), ...more }); if (!r.ok) throw r.status; return (await r.json()).data; }
 async function aniList(of, ids) {
-  // Refused or down: it gets a minute's rest.
-  if (Date.now() < aniListRests) throw 'resting';
-  try {
-    const data = await answer('https://graphql.anilist.co', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ query: `query${ids ? '($ids:[Int])' : ''}{Page(perPage:50){media(type:ANIME,${of}){id isAdult coverImage{large color}}}}`, variables: ids ? { ids } : {} }) });
-    return data.Page.media;
-  } catch (e) { aniListRests = Date.now() + 60000; throw e; }
-}
-async function kitsu(anime) {
-  const by = new Map(anime.map(a => [String(a.kitsu), a.key]));
-  const found = await answer(`https://kitsu.app/api/edge/anime?filter[id]=${[...by.keys()].join()}&fields[anime]=posterImage,ageRating&page[limit]=20`, { headers: { Accept: 'application/vnd.api+json' } });
-  for (const k of found) keep(by.get(k.id), k.attributes.ageRating === 'R18' ? '' : k.attributes.posterImage?.small);
+  if (Date.now() < rests) throw 'resting';
+  try { return (await answer('https://graphql.anilist.co', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ query: `query${ids ? '($ids:[Int])' : ''}{Page(perPage:50){media(type:ANIME,${of}){id isAdult coverImage{large color}}}}`, variables: ids ? { ids } : {} }) })).Page.media; }
+  catch (e) { rests = Date.now() + 60000; throw e; }
 }
 const take = (media, by) => { for (const m of media) if (by.has(m.id)) keep(by.get(m.id), m.isAdult ? '' : m.coverImage.large, m.coverImage.color); };
-async function load(anime) {
-  for (const a of anime) if (a.imdb && !a.anilist && !a.kitsu) keep(a.key, `https://images.metahub.space/poster/small/${a.imdb}/img`);
-  const want = () => anime.filter(a => !posters.has(a.key)), first = want().filter(a => a.anilist);
+async function load(list) {
+  for (const a of list) if (a.imdb && !a.anilist && !a.kitsu) keep(a.key, `https://images.metahub.space/poster/small/${a.imdb}/img`);
+  const want = () => list.filter(a => !posters.has(a.key)), first = want().filter(a => a.anilist);
   if (first.length) try { take(await aniList('id_in:$ids', first.map(a => a.anilist)), new Map(first.map(a => [a.anilist, a.key]))); } catch {}
   const rest = want().filter(a => a.kitsu);
-  for (let i = 0; i < rest.length; i += 20) try { await kitsu(rest.slice(i, i + 20)); } catch { break; }
+  for (let i = 0; i < rest.length; i += 20) {
+    const by = new Map(rest.slice(i, i + 20).map(a => [String(a.kitsu), a.key]));
+    try { for (const k of await answer(`https://kitsu.app/api/edge/anime?filter[id]=${[...by.keys()].join()}&fields[anime]=posterImage,ageRating&page[limit]=20`, { headers: { Accept: 'application/vnd.api+json' } })) keep(by.get(k.id), k.attributes.ageRating === 'R18' ? '' : k.attributes.posterImage?.small); } catch { break; }
+  }
 }
 function fill(box, a) {
-  const p = posters.get(a.key);
-  if (!p) return box.replaceChildren(make('span', '', title(a)));
-  const img = make('img'); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.src = p.url;
-  img.onerror = () => box.replaceChildren(make('span', '', title(a)));
-  box.style.background = p.color; box.replaceChildren(img);
+  const p = posters.get(a.key), text = make('span', '', title(a));
+  if (!p) return box.replaceChildren(text);
+  const img = make('img'); img.alt = ''; img.decoding = 'async'; img.draggable = false; img.src = p.url; img.onerror = () => box.replaceChildren(text);
+  if (p.color) box.style.setProperty('--tint', p.color); box.replaceChildren(img);
 }
-
-function card(a) {
-  const box = make('span', 'poster'); fill(box, a);
-  const e = make('button', 'card', make('span', 'face', box, a.key in sent ? make('span', 'mark', 'Checked rip') : null), make('span', 'name', title(a)),
-    make('span', 'facts', a.kind ? kindOf(a) : [['OP', 'opening'], ['ED', 'ending']].filter(([k]) => songs(a, k)).map(([k, one]) => some(songs(a, k), one)).join(', ')), make('span', 'facts', season(a)),
-    sent[a.key] ? make('span', 'facts sent', checked(a)) : null);
-  e.type = 'button'; e.dataset.key = a.key; e.onclick = () => { location.hash = a.key; };
-  return make('li', '', e);
-}
-// What came last, above the list while nothing is looked for.
-const day = on => new Date(on + 'T12:00:00').toLocaleDateString('en', { month: 'short', day: 'numeric' });
-function tell(news) {
-  const of = (kind, what) => (news[kind] || []).map(e => { const a = all.find(a => a.show === e.show); return [a, what(e, a), e.on]; }).filter(([a]) => a).slice(0, 12);
-  const list = (n, one) => `${one}${n.length === 1 ? '' : 's'} ${n.length > 3 ? `${n.slice(0, 2).join(', ')} and ${n.length - 2} more` : n.join(', ')}`;
-  const rows = [['New from viewers', of('viewers', (e, a) => a?.kind === 'film' ? 'Film' : (a?.kind && e.season ? `Season ${e.season}, ` : '') + list(e.episodes, a?.kind ? 'episode' : 'Episode'))], ['New from AnimeThemes', of('animethemes', e => e.songs.slice(0, 3).join(', ') + (e.songs.length > 3 ? ` and ${e.songs.length - 3} more` : ''))]].filter(([, r]) => r.length);
-  const boxes = [];
-  $('news').replaceChildren(...rows.map(([name, r]) => make('section', '', make('h2', '', name), make('ul', 'row', ...r.map(([a, what, on]) => {
-    const box = make('span', 'poster'), e = make('button', 'card', box, make('span', '', make('span', 'name', title(a)), make('span', 'facts', what), make('span', 'facts', day(on))));
-    fill(box, a); boxes.push([box, a]); e.type = 'button'; e.onclick = () => { location.hash = a.key; }; return make('li', '', e);
-  })))));
-  const lacks = [...new Set(boxes.map(([, a]) => a))].filter(a => !posters.has(a.key));
-  if (lacks.length) load(lacks).then(() => boxes.forEach(([box, a]) => fill(box, a)));
-}
-const fits = {
-  '': () => true, both: a => songs(a, 'OP') && songs(a, 'ED'), OP: a => songs(a, 'OP') && !songs(a, 'ED'), ED: a => songs(a, 'ED') && !songs(a, 'OP'),
-  missing: a => missing[a.key], sent: a => a.key in sent, other: a => a.kind && !a.mal
-};
-function draw() {
-  const words = plain($('search').value).split(/\s+/).filter(Boolean), year = Number($('year').value), what = fits[$('what').value], mine = ++round;
-  const found = all.filter(a => what(a) && (!year || a.year === year) && words.every(w => a.text.includes(w)));
-  // A title that starts with it goes before one with it inside, and that before another name or a song.
-  if (words.length) {
-    const said = words.join(' '), near = a => a.names.some(n => n.startsWith(said)) ? 0 : a.names.some(n => words.every(w => n.includes(w))) ? 1 : 2;
-    found.sort((a, b) => near(a) - near(b));
+const poster = a => { const b = make('span', 'poster'); b.dataset.poster = a.key; fill(b, a); return b; };
+// Asks for the missing pictures, a page of them at a time, for as long as somebody still looks at them.
+async function need(list, still = () => true) {
+  const lacks = [...new Set(list)].filter(a => a && !posters.has(a.key));
+  for (let i = 0; i < lacks.length && still(); i += 48) {
+    const part = lacks.slice(i, i + 48); await load(part);
+    for (const a of part) for (const box of document.querySelectorAll(`[data-poster="${a.key}"]`)) fill(box, a);
   }
-  const now = found.slice(0, shown);
-  $('list').replaceChildren(...now.map(card));
-  $('count').textContent = found.length ? some(found.length, 'title') : 'Nothing like that here yet. Nuvio can still learn an opening from two episodes you watch.';
-  $('more').hidden = found.length <= shown;
-  $('news').hidden = words.length || year || $('what').value || !$('news').children.length;
-  // While somebody types, only the last word asks for posters.
-  setTimeout(async () => {
-    for (let i = 0; i < now.length && mine === round; i += page) {
-      const part = now.slice(i, i + page).filter(a => !posters.has(a.key));
-      if (!part.length) continue;
-      await load(part);
-      if (mine === round) for (const a of part) { const box = document.querySelector(`#list [data-key="${a.key}"] .poster`); if (box) fill(box, a); }
-    }
-  }, 350);
 }
 
-async function open(a) {
-  const box = make('div', 'poster'), body = make('div'), name = make('h2', '', title(a)), close = make('button', '', '×');
-  name.id = 'name'; close.id = 'close'; close.type = 'button'; close.setAttribute('aria-label', 'Close'); close.onclick = () => $('detail').close();
-  fill(box, a);
-  body.append(name, make('p', '', [a.title !== title(a) && a.title, a.native, a.kind && kindOf(a), season(a)].filter(Boolean).join(' · ')),
-    sent[a.key] ? make('p', 'sent', checked(a) + ' in Nuvio') : '');
-  if (!a.kind) for (const [kind, label] of [['OP', 'Openings'], ['ED', 'Endings']]) {
-    const of = a.songs.filter(o => o.slug.startsWith(kind));
-    body.append(make('h3', '', label));
-    if (!of.length) body.append(make('p', '', `None here yet.`));
-    for (const o of of) body.append(make('div', 'song', make('span', 'slug', o.slug + (o.version > 1 ? ` v${o.version}` : '')),
-      make('span', '', o.song || 'Unknown song', make('span', 'when', [o.group, episodes(o.episodes)].filter(Boolean).join(' · '))), make('span', 'long', time(o.seconds))));
-  }
-  if (missing[a.key]) body.append(make('p', '', `${some(missing[a.key], 'more song')} at AnimeThemes ${missing[a.key] === 1 ? 'has' : 'have'} no fingerprint yet.`));
-  const viewers = make('div'), links = make('p', 'links');
-  for (const [text, url] of [['AniList', a.anilist && `https://anilist.co/anime/${Number(a.anilist)}`], ['MyAnimeList', a.mal && `https://myanimelist.net/anime/${Number(a.mal)}`], ['IMDb', a.kind && a.imdb && `https://www.imdb.com/title/${a.imdb}/`], ['Fingerprint file', !a.kind && `data/mal/${Number(a.mal)}.json`]])
-    if (url) { const l = make('a', '', text); l.href = url; links.append(l); }
-  body.append(viewers, links);
-  $('detail').replaceChildren(close, make('div', 'sheet', box, body));
-  if (!$('detail').open) $('detail').showModal();
-  $('detail').scrollTop = 0;
-  if (!posters.has(a.key)) load([a]).then(() => fill(box, a));
-  if (!a.kind) viewers.append(make('h3', '', 'Rips checked in Nuvio'));
-  if (!(a.key in sent)) return viewers.append(make('p', '', 'None yet. Nuvio still recognizes the songs above in any rip.'));
-  try {
-    // Those sent with a GitHub account go before those sent without one, as in Nuvio.
-    const told = await Promise.all(['shared', 'anonymous'].map(kind => get(`data/${kind}/${a.show}.json`, {}))), [files, others] = told.map(x => x.files || []);
-    const same = (f, g) => f.season === g.season && f.episode === g.episode && f.size === g.size && Math.abs(f.duration - g.duration) < 1;
-    for (const o of others) { const f = files.find(f => same(f, o)); if (f) { f.opening ??= o.opening; f.ending ??= o.ending; } else files.push(o); }
-    files.sort((f, g) => f.season - g.season || f.episode - g.episode);
-    const range = t => t && `${time(t.start)}–${time(t.end)}`;
-    if (a.kind) {
-      const learned = told.flatMap(x => x.openings || []).sort((o, p) => o.season - p.season);
-      viewers.append(make('h3', '', 'Openings'));
-      if (!learned.length) viewers.append(make('p', '', 'No fingerprint yet. Nuvio makes one when it has heard the same opening in two episodes.'));
-      else viewers.append(make('p', '', 'Learned from an episode somebody watched. Nuvio recognizes them in the other episodes, whichever release you play.'));
-      for (const o of learned) viewers.append(make('div', 'song', make('span', 'slug', `S${o.season}`),
-        make('span', '', `Learned from episode ${o.sound.episode}`, make('span', 'when', o.language && `sound ${o.language}`)), make('span', 'long', time(o.sound.opening.end - o.sound.opening.start))));
-      viewers.append(make('h3', '', 'Rips checked in Nuvio'));
-      if (!files.length) return viewers.append(make('p', '', 'None yet.'));
-    }
-    viewers.append(make('p', '', 'Somebody played these files and Nuvio found the songs at these times. Whoever plays the same file has the Skip buttons right from the start.'));
-    for (const f of files) viewers.append(make('div', 'song', make('span', 'slug', a.kind === 'film' ? 'Film' : a.kind ? `S${f.season} E${f.episode}` : `Ep ${f.episode}`),
-      make('span', '', [f.opening && `Opening ${range(f.opening)}`, f.ending && `Ending ${range(f.ending)}`].filter(Boolean).join(', '),
-        make('span', 'when', [f.size && `${(f.size / 1e9).toFixed(2)} GB`, f.tracks?.audio?.length && `sound ${[...new Set(f.tracks.audio)].join(', ')}`, f.tracks?.subtitles?.length && `subtitles ${[...new Set(f.tracks.subtitles)].join(', ')}`].filter(Boolean).join(' · '))),
-      make('span', 'long', time(f.duration))));
-  } catch {}
-}
-function go() {
-  const a = all.find(a => a.key === location.hash.slice(1));
-  if (a) open(a); else if ($('detail').open) $('detail').close();
-}
-$('detail').addEventListener('close', () => { if (location.hash) history.pushState(null, '', location.pathname + location.search); });
-$('detail').addEventListener('click', e => { if (e.target === $('detail')) $('detail').close(); });
-addEventListener('hashchange', go); addEventListener('popstate', go);
-$('find').addEventListener('submit', e => e.preventDefault());
-$('find').addEventListener('input', () => { shown = page; draw(); });
-$('more').addEventListener('click', () => { shown += page; draw(); });
-
-// GitHub lets a browser keep a file for ten minutes; asking whether it changed costs almost nothing.
+/* What viewers sent: one entry for an episode, all its versions inside */
 const get = (path, otherwise) => fetch(path, { cache: 'no-cache' }).then(r => { if (!r.ok) throw r.status; return r.json(); }).catch(e => { if (otherwise === undefined) throw e; return otherwise; });
-// What people watch now goes first; its posters come with it.
-const popular = Promise.race([aniList('sort:TRENDING_DESC,isAdult:false').catch(() => []), new Promise(done => setTimeout(done, 2500, []))]);
-Promise.all([get('data/index.json'), get('data/viewers.json', {}), get('data/missing.json', []), get('data/news.json', {}), get('data/titles.json', {}), popular]).then(([index, viewers, lacks, news, titles, now]) => {
-  for (const [show, n] of Object.entries(viewers)) sent[show.replace('mal-', '')] = n;
-  for (const l of lacks) for (const mal of l.anime) missing[mal] = (missing[mal] || 0) + 1;
+const near = (p, q) => Math.abs(p.start - q.start) < 3 && Math.abs(p.end - q.end) < 3;
+const common = list => list.map(t => [t, list.filter(o => near(t, o)).length]).sort((a, b) => b[1] - a[1])[0]?.[0];
+const told = new Map();
+function details(a) {
+  if (!told.has(a.key)) told.set(a.key, (async () => {
+    if (!(a.key in db.sent)) return { groups: [], learned: [] };
+    const both = await Promise.all(['shared', 'anonymous'].map(kind => get(`data/${kind}/${a.show}.json`, {}))), [files, others] = both.map(x => (x.files || []).map(f => ({ ...f })));
+    for (const o of others) { const f = files.find(f => f.season === o.season && f.episode === o.episode && f.size === o.size && Math.abs(f.duration - o.duration) < 1); if (f) { f.opening ??= o.opening; f.ending ??= o.ending; } else files.push(o); }
+    files.sort((f, g) => f.season - g.season || f.episode - g.episode);
+    const by = new Map();
+    for (const f of files) { const k = `${f.season} ${f.episode}`; if (!by.has(k)) by.set(k, { season: f.season, episode: f.episode, files: [] }); by.get(k).files.push(f); }
+    const groups = [...by.values()].map(g => { const of = k => g.files.map(f => f[k]).filter(Boolean), opening = common(of('opening')), ending = common(of('ending')); return { ...g, opening, ending, duration: Math.max(...g.files.map(f => f.duration)), differs: of('opening').some(t => !near(t, opening)) || of('ending').some(t => !near(t, ending)) }; });
+    return { groups, learned: both.flatMap(x => x.openings || []).sort((o, p) => o.season - p.season || o.sound.episode - p.sound.episode) };
+  })());
+  return told.get(a.key);
+}
+// The versions of one song belong together too.
+function songGroups(a, kind) {
+  const by = new Map();
+  for (const o of a.songs.filter(o => o.slug.startsWith(kind))) { if (!by.has(o.slug)) by.set(o.slug, []); by.get(o.slug).push(o); }
+  return [...by.entries()].map(([slug, of]) => ({ slug, of, first: of[0], when: of.length > 1 ? some(of.length, 'version') : [of[0].group, episodesText(of[0].episodes)].filter(Boolean).join(' · ') }));
+}
+function find(text) {
+  const w = plain(text).split(/\s+/).filter(Boolean); if (!w.length) return [];
+  const said = w.join(' '), at = a => a.names.some(n => n === said) ? 0 : a.names.some(n => n.startsWith(said)) ? 1 : a.names.some(n => w.every(x => n.includes(x))) ? 2 : 3;
+  const whole = db.all.some(a => a.text.includes(said)); // the words together, when somebody has them so
+  return db.all.filter(a => whole ? a.text.includes(said) : w.every(x => x.length > 3 ? a.text.includes(x) : ` ${a.text}`.includes(` ${x}`))).map(a => [at(a), a]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+}
+const named = (n, one) => `${one}${n.length === 1 ? '' : 's'} ${n.length > 3 ? `${n.slice(0, 2).join(', ')} and ${n.length - 2} more` : n.join(', ')}`;
+const newsWhat = e => e.songs ? e.songs.slice(0, 3).join(', ') + (e.songs.length > 3 ? ` and ${e.songs.length - 3} more` : '') : e.a.kind === 'film' ? 'Film' : (e.a.kind && e.season ? `Season ${e.season}, ` : '') + named(e.episodes, e.a.kind ? 'episode' : 'Episode');
+const recent = (kind, n = 12) => (db.news[kind] || []).map(e => ({ ...e, a: db.all.find(a => a.show === e.show) })).filter(e => e.a).slice(0, n);
+const links = a => [['AniList', a.anilist && `https://anilist.co/anime/${Number(a.anilist)}`], ['MyAnimeList', a.mal && `https://myanimelist.net/anime/${Number(a.mal)}`], ['IMDb', a.kind && a.imdb && `https://www.imdb.com/title/${a.imdb}/`], ['Fingerprint file', !a.kind && `data/mal/${Number(a.mal)}.json`]].filter(l => l[1]).map(([t, u]) => { const l = make('a', '', t); l.href = u; l.target = '_blank'; return l; });
+const goTo = a => { location.hash = a ? a.key : ''; };
+
+const ready = Promise.all([get('data/index.json'), get('data/viewers.json', {}), get('data/news.json', {}), get('data/titles.json', {}), get('data/released.json', {}), get('data/added.json', {})]).then(([index, viewers, news, titles, days, added]) => {
+  db.news = news;
+  for (const [show, n] of Object.entries(viewers)) db.sent[show.replace('mal-', '')] = n;
   for (const a of index) a.key = String(a.mal), a.show = `mal-${a.mal}`;
-  const anime = index.length, has = new Set(index.map(a => a.show));
   // What viewers told and AnimeThemes doesn't have: series and films outside anime.
-  for (const [show, t] of Object.entries(titles)) if (!has.has(show) && /^(mal-|tt)\d+$/.test(show) && show in viewers)
-    index.push({ songs: [], synonyms: [], ...t, imdb: /^tt\d+$/.test(t.imdb) ? t.imdb : '', kind: t.kind === 'film' ? 'film' : 'series', show, key: show.replace('mal-', ''), ...(show.startsWith('mal-') ? { mal: Number(show.slice(4)) } : {}) });
-  const by = new Map(index.filter(a => a.anilist).map(a => [a.anilist, a.key]));
-  now.forEach((m, i) => { if (by.has(m.id)) rank.set(by.get(m.id), i); }); take(now, by);
-  for (const a of index) a.names = [a.title, a.english].filter(Boolean).map(plain), a.text = plain([a.title, a.english, a.native, ...a.synonyms, a.mal, a.imdb, a.anilist, a.anidb, a.kitsu, ...a.songs.map(o => o.song)].join(' '));
-  // After what people watch now, before the thousands of others.
-  const place = a => rank.get(a.key) ?? (a.kind ? 98 : 99);
-  all = index.sort((a, b) => place(a) - place(b));
-  for (const y of [...new Set(all.map(a => a.year).filter(Boolean))].sort((a, b) => b - a)) $('year').append(new Option(y, y));
-  const others = [['series', 'TV show'], ['film', 'film']].map(([k, one]) => [all.filter(a => a.kind === k && !a.mal).length, one]).filter(([n]) => n).map(([n, one]) => some(n, one)).join(' and ');
-  const ripped = all.filter(a => a.mal && a.key in sent);
-  const count = kind => all.reduce((n, a) => n + songs(a, kind), 0);
-  $('sum').textContent = `${some(count('OP'), 'opening')} and ${some(count('ED'), 'ending')} of ${anime.toLocaleString('en')} anime that Nuvio for Apple TV recognizes by their sound, whichever release you play.${ripped.length ? ` ${some(ripped.length, 'anime', 'anime')} ${ripped.length === 1 ? 'has' : 'have'} a rip checked in Nuvio, ${some(ripped.reduce((n, a) => n + sent[a.key], 0), 'episode')} in all.` : ''}`;
-  const shows = all.filter(a => a.kind === 'series' && !a.mal), add = what => shows.reduce((n, a) => n + (what(a) || 0), 0);
-  $('told').hidden = !others;
-  $('told').textContent = `Viewers have added ${others}${shows.length ? `: the times of ${some(add(a => a.openings), 'opening')} and ${some(add(a => a.endings), 'ending')} in ${some(add(a => sent[a.key]), 'episode')}, and ${some(add(a => a.learned), 'opening')} learned by sound` : ''}.`;
-  tell(news); draw(); go();
-}).catch(() => { $('count').textContent = 'The list could not be loaded. Try again in a moment.'; });
+  const has = new Set(index.map(a => a.show));
+  for (const [show, t] of Object.entries(titles)) if (!has.has(show) && /^(mal-|tt)\d+$/.test(show) && show in viewers) index.push({ songs: [], synonyms: [], ...t, imdb: /^tt\d+$/.test(t.imdb) ? t.imdb : '', kind: t.kind === 'film' ? 'film' : 'series', show, key: show.replace('mal-', ''), ...(show.startsWith('mal-') ? { mal: Number(show.slice(4)) } : {}) });
+  const told = new Map((news.viewers || []).map((e, i) => [e.show, i]).reverse());
+  for (const a of index) {
+    a.names = [a.title, a.english].filter(Boolean).map(plain); a.text = plain([a.title, a.english, a.native, ...a.synonyms, a.mal, a.imdb, a.anilist, a.anidb, a.kitsu, ...a.songs.map(o => o.song)].join(' ')); db.by.set(a.key, a);
+    // When it came out: the day where it is known, else the start of its season or year.
+    const on = days[a.key] || a.released; a.exact = /^\d{4}-\d\d-\d\d$/.test(on || ''); a.out = a.exact ? on : `${a.year || '0000'}-${{ SPRING: '04', SUMMER: '07', FALL: '10' }[a.season] || '01'}-01`;
+    // When viewers added to it last, and its place among those added at once.
+    a.added = /^\d{4}-\d\d-\d\dT/.test(added[a.show] || '') ? added[a.show] : ''; a.turn = told.get(a.show) ?? 1e6; a.rank = a.kind ? 98 : 99;
+  }
+  db.all = index;
+});
+// What people watch now, and its posters with it. The page doesn't wait for it.
+const popular = Promise.all([aniList('sort:TRENDING_DESC,isAdult:false').catch(() => []), ready]).then(([now]) => {
+  const by = new Map(db.all.filter(a => a.anilist).map(a => [a.anilist, a.key])); take(now, by);
+  now.forEach((m, i) => { if (by.has(m.id)) db.by.get(by.get(m.id)).rank = i; });
+});
+// home() without a title in the address, show(a) with one.
+const route = (home, show) => { const go = () => { const a = db.by.get(location.hash.slice(1)); a ? show(a) : home(); }; addEventListener('hashchange', go); return ready.then(go); };
+
+/* The search and what is chosen */
+const tabs = [['', 'All', () => true], ['anime', 'Anime', a => a.mal], ['tv', 'TV and films', a => !a.mal], ['seen', 'Checked by viewers', a => a.key in db.sent]];
+const state = { q: '', tab: '', year: 0, songs: '', page: 0 };
+const OP = a => songs(a, 'OP'), ED = a => songs(a, 'ED'), kinds = [['', 'Any songs', () => true], ['both', 'Opening and ending', a => OP(a) && ED(a)], ['OP', 'Only an opening', a => OP(a) && !ED(a)], ['ED', 'Only an ending', a => ED(a) && !OP(a)]];
+const chosen = () => { const tab = tabs.find(t => t[0] === state.tab)[2], kind = kinds.find(t => t[0] === state.songs)[2]; return (state.q ? find(state.q) : db.all).filter(a => tab(a) && kind(a) && (!state.year || a.year === state.year)); };
+function search(act, hint = 'Title or song') {
+  const i = make('input', 'search'); let wait; i.type = 'search'; i.id = 'search'; i.placeholder = hint; i.setAttribute('aria-label', 'Find a title or a song'); i.autocomplete = 'off'; i.spellcheck = false; i.value = state.q;
+  i.oninput = () => { clearTimeout(wait); wait = setTimeout(() => { state.q = i.value.trim(); state.page = 0; act(); }, 130); }; return i;
+}
+function chips(act) {
+  const box = make('div', 'chips', tabs.map(([k, t, f]) => { const b = press('', () => { state.tab = k; state.page = 0; mark(); act(); }, t, ' ', make('span', '', db.all.filter(f).length.toLocaleString('en'))); b.dataset.k = k; return b; }));
+  const mark = () => { for (const b of box.children) b.setAttribute('aria-pressed', b.dataset.k === state.tab); }; mark(); box.mark = mark; return box;
+}
+const pager = (n, per, act) => { const last = Math.max(1, Math.ceil(n / per)), step = (d, t, s) => { const b = press('', () => { state.page += d; act(true); }, t); b.setAttribute('aria-label', s); b.disabled = state.page + d < 0 || state.page + d >= last; return b; }; return make('div', 'pager', step(-1, '‹', 'Page before'), `${n ? (state.page * per + 1).toLocaleString('en') : 0}–${Math.min(n, (state.page + 1) * per).toLocaleString('en')} of ${n.toLocaleString('en')}`, step(1, '›', 'Next page')); };
+
+const PER = 48, m = $('list'), slot = make('div'); slot.id = 'spot'; let round = 0, open = null, fromRow = false, step;
+
+/* The choice in the corner */
+const choices = { row: { cards: 'Cards', posters: 'Posters', banners: 'Banners', line: 'One line' }, moves: { hand: 'By hand', steps: 'In steps', flow: 'Flowing' }, colour: { grey: 'Grey', snow: 'Snow', mint: 'Mint', sun: 'Sun', blue: 'Blue', night: 'Night', black: 'Black', plum: 'Plum' }, sort: { newest: 'Newest', popular: 'Popular', az: 'A–Z' } };
+const usual = { row: 'posters', moves: 'flow', colour: 'plum' }, set = { ...usual, sort: 'newest' };
+try { for (const [k, v] of Object.entries(JSON.parse(localStorage.look || '{}'))) if (k in usual && v in choices[k]) set[k] = v; } catch {} // what somebody chose here before
+function dress() {
+  Object.assign(document.body.dataset, { row: set.row, moves: set.moves, colour: set.colour });
+  for (const b of $('look').querySelectorAll('[data-k]')) b.setAttribute('aria-pressed', set[b.dataset.k] === b.dataset.v);
+}
+{ const pick = (k, name, ...inside) => { const b = press('', () => { set[k] = name; dress(); try { localStorage.look = JSON.stringify(Object.fromEntries(Object.keys(usual).filter(k => set[k] !== usual[k]).map(k => [k, set[k]]))); } catch {} if (k !== 'colour') row(); }, inside); b.dataset.k = k; b.dataset.v = name; return b; }, all = k => Object.entries(choices[k]);
+  $('look').append(press('top', () => $('look').firstChild.setAttribute('aria-expanded', !$('look').classList.toggle('shut')), 'Look'), make('div', 'in', make('p', '', 'New from viewers'), make('div', 'set', all('row').map(([k, t]) => pick('row', k, t))), make('p', '', 'How it moves'), make('div', 'set', all('moves').map(([k, t]) => pick('moves', k, t))), make('p', '', 'Colours'), make('div', 'paint', all('colour').map(([k, t]) => { const i = make('i'); i.dataset.colour = k; return pick('colour', k, i, t); }))));
+  $('look').firstChild.setAttribute('aria-expanded', 'false'); dress(); }
+
+/* New from viewers */
+const sign = (d, say, act) => { const b = press('', act); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`; b.setAttribute('aria-label', say); return b; };
+let rest = 0, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const wanted = () => !state.q && !state.tab && !state.page && !state.year && !state.songs; let from = 'viewers';
+function row() {
+  clearInterval(step); m.querySelector('.fresh')?.remove(); if (!wanted()) return;
+  if (!db.news[from]?.length) from = 'animethemes'; if (!db.news[from]?.length) return;
+  const seen = new Set(), news = recent(from, 60).filter(e => !seen.has(e.a) && seen.add(e.a)).slice(0, 24), flow = set.moves === 'flow';
+  const one = (e, copy) => { const b = press('', () => { fromRow = true; goTo(open === e.a ? null : e.a); }, poster(e.a), make('span', '', make('b', '', title(e.a)), make('small', '', newsWhat(e)), make('small', '', make('time', '', day(e.on))))), li = make('li', '', b); b.a = e.a; if (copy) { li.setAttribute('aria-hidden', 'true'); b.tabIndex = -1; } return li; };
+  const ul = make('ul', '', news.map(e => one(e)), flow ? Array.from({ length: innerWidth > 2600 ? 2 : 1 }, () => news.map(e => one(e, true))) : []), lane = make('div', 'lane', ul), tools = make('div', 'tools'), box = make('section', 'fresh', make('div', 'head', make('h2', '', [['viewers', 'New from viewers'], ['animethemes', 'From AnimeThemes']].filter(([k]) => db.news[k]?.length).map(([k, t]) => { const b = press('', () => { from = k; if (fromRow) shut(), expand(); row(); m.querySelector('.fresh h2 [aria-pressed=true]').focus({ preventScroll: true }); }, t); b.setAttribute('aria-pressed', k === from); return b; })), tools), lane);
+  const wide = () => ul.children[0].offsetWidth || 1, busy = () => still || drag || open && fromRow || Date.now() < rest || lane.matches(':hover') || lane.querySelector(':focus-visible');
+  let drag = null, moved = false, speed = 0, glide = null, x = 0, whole = 0, edge = 0; // x: how far the endless line has gone, 0 is its start
+  const measure = () => { whole = ul.children[news.length]?.offsetLeft - ul.children[0].offsetLeft; edge = parseFloat(getComputedStyle(ul).paddingLeft) || 0; };
+  const put = v => { x = Math.max(0, v); if (whole > 0) while (x >= whole + edge) x -= whole; ul.style.transform = `translate3d(${-x}px,0,0)`; };
+  const by = d => flow ? put(x + d) : lane.scrollLeft += d, toStart = () => { rest = Date.now() + 2500; speed = 0; if (flow) glide = { from: x, at: performance.now() }; else lane.scrollTo({ left: 0, behavior: 'smooth' }); };
+  const go = n => { const end = lane.scrollLeft + lane.clientWidth >= lane.scrollWidth - 4; lane.scrollTo({ left: n > 0 && end ? 0 : lane.scrollLeft + n * wide(), behavior: 'smooth' }); };
+  if (set.moves !== 'hand') { const paint = () => { const p = sign(still ? 'M7 4.500v15l12-7.500z' : 'M8 5v14M16 5v14', still ? 'Move the row' : 'Stop the row', () => { still = !still; paint(); }), had = tools.querySelector('.stop'); p.className = 'stop'; had ? (had.replaceWith(p), p.focus()) : tools.append(p); }; paint(); }
+  tools.append(sign('M6 5v14M19 5.500v13L9.500 12z', 'To the start', toStart));
+  if (!flow) { const many = () => Math.max(1, Math.floor(lane.clientWidth / wide()) - 1), hand = n => { rest = Date.now() + 9000; go(n * many()); }, back = sign('M15 5l-7 7 7 7', 'Back', () => hand(-1)), on = sign('M9 5l7 7-7 7', 'Further', () => hand(1)), ends = () => { back.disabled = lane.scrollLeft < 4; }; lane.onscroll = ends; tools.append(back, on); ends(); }
+  // Taken by the mouse (in the endless line by a finger too), pulled and let go
+  lane.ondragstart = e => e.preventDefault();
+  lane.onpointerdown = e => { moved = false; if (e.button || e.pointerType !== 'mouse' && !flow) return; drag = { id: e.pointerId, from: e.clientX, x: e.clientX, t: e.timeStamp }; speed = 0; glide = null; };
+  lane.onpointermove = e => { if (!drag || e.pointerId !== drag.id) return; if (e.pointerType === 'mouse' && !e.buttons) return drop(); if (!moved) { if (Math.abs(e.clientX - drag.from) < 6) return; moved = true; lane.setPointerCapture(e.pointerId); lane.classList.add('drag'); } const d = drag.x - e.clientX, dt = Math.max(1, e.timeStamp - drag.t); by(d); speed = Math.max(-2, Math.min(2, .7 * d / dt + .3 * speed)); drag.x = e.clientX; drag.t = e.timeStamp; };
+  const drop = e => { if (!drag) return; if (e && e.timeStamp - drag.t > 90) speed = 0; drag = null; rest = Date.now() + 2500; if (!moved) return; setTimeout(() => { moved = false; }, 50); if (flow) return lane.classList.remove('drag'); const n = Math.round((lane.scrollLeft + speed * 260) / wide()); lane.scrollTo({ left: n * wide(), behavior: 'smooth' }); speed = 0; setTimeout(() => lane.classList.remove('drag'), 600); };
+  lane.onpointerup = lane.onpointercancel = drop; lane.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+  if (flow) {
+    lane.addEventListener('wheel', e => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { e.preventDefault(); glide = null; by(e.deltaX); } }, { passive: false });
+    lane.onscroll = () => { if (lane.scrollLeft) { const d = lane.scrollLeft; lane.scrollLeft = 0; put(x + d); } }; // the keyboard went to one outside the view
+    let last = performance.now(); const pace = set.row === 'line' ? .055 : .042;
+    const tick = now => { if (!box.isConnected) return; const dt = Math.min(50, now - last); last = now; if (glide) { const p = Math.min(1, (now - glide.at) / 600); put(glide.from * (1 - p) ** 3); if (p === 1) glide = null; } else if (!drag && Math.abs(speed) > .02) { by(speed * dt); speed *= .94 ** (dt / 16); if (!x) speed = 0; } else if (!busy()) put(x + pace * dt); requestAnimationFrame(tick); };
+    m.prepend(box); measure(); document.fonts.ready.then(measure); new ResizeObserver(measure).observe(box); requestAnimationFrame(tick);
+  } else m.prepend(box);
+  if (set.moves === 'steps') step = setInterval(() => { if (!busy() && !open && !document.hidden && box.getBoundingClientRect().bottom > 100) go(1); }, 3200);
+  need(news.map(e => e.a)); mark();
+}
+const mark = () => { for (const b of m.querySelectorAll('.lane button')) b.setAttribute('aria-expanded', b.a === open); };
+
+/* The cards */
+const has = (n, one, c) => { const s = make('span', n ? '' : 'no', n ? some(n, one) : `No ${one}`); s.style.setProperty('--c', n ? c : 'var(--none)'); return s; };
+const t = f => make('span', 't', f.opening && make('span', '', make('i', 'o', 'Opening '), range(f.opening)), f.opening && f.ending && make('br'), f.ending && make('span', '', make('i', 'e', 'Ending '), range(f.ending)));
+function card(a) {
+  const facts = make('span', 'has', a.kind ? '' : [has(songs(a, 'OP'), 'opening', 'var(--op)'), has(songs(a, 'ED'), 'ending', 'var(--ed)')]), eps = make('span', 'eps'), c = make('article', 'card'); c.a = a;
+  c.append(press('', () => { fromRow = false; goTo(open === a ? null : a); }, poster(a), make('span', '', make('span', 'name', title(a)), make('span', 'sub', [kindOf(a), lately() && a.added ? `Added ${day(a.added.slice(0, 10))}` : set.sort === 'newest' && !state.q && a.exact ? new Date(a.out + 'T12:00:00').toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' }) : a.year].filter(Boolean).join(' · ')), facts, eps)));
+  if (a.key in db.sent) details(a).then(({ groups, learned }) => {
+    if (a.kind && a.kind !== 'film' && learned.length) { const s = [...new Set(learned.map(o => o.season))], one = has(1, 'opening', 'var(--op)'); one.textContent = `Opening of season ${s.join(', ')}`; facts.replaceChildren(one); }
+    const many = new Set(groups.map(g => g.season)).size > 1, shown = groups.slice(0, many ? 5 : 8); eps.replaceChildren(make('span', 'txt', a.kind && a.kind !== 'film' && !many ? `Season ${groups[0].season}` : 'Checked'), ...(a.kind === 'film' ? [] : shown.map(g => make('span', '', many ? `${g.season}×${g.episode}` : g.episode))), groups.length > shown.length ? make('span', 'txt', `+${groups.length - shown.length}`) : '');
+  });
+  return c;
+}
+function panel(a) {
+  const more = make('div', 'more'), x = sign('M6 6l12 12M18 6L6 18', 'Close', () => goTo()), p = make('section', 'panel', make('div', 'top', make('div', '', make('strong', '', title(a)), make('span', 'sub', [a.title !== title(a) && a.title, a.native !== title(a) && a.native, kindOf(a), a.season ? seasonOf(a) : a.year].filter(Boolean).join(' · ')), make('p', 'links', links(a))), x), more); x.className = 'close'; p.a = a; p.setAttribute('aria-label', title(a));
+  details(a).then(({ groups, learned }) => {
+    const ep = make('section', '', make('h3', '', a.kind === 'film' ? 'Versions checked by viewers' : 'Episodes checked by viewers'), groups.length ? groups.map(g => make('details', '', make('summary', '', make('b', '', a.kind ? code(a, g) : `Ep ${g.episode}`), t(g), make('span', g.files.length > 1 ? 'n many' : 'n', some(g.files.length, 'version'))), make('ul', '', g.files.map(f => make('li', '', make('b', '', size(f)), make('div', '', t(f), heard(f).map(x => make('p', '', x)))))))) : make('p', '', 'None yet. Nuvio still recognizes the songs in any release.'));
+    const known = make('section', '', ...(a.kind ? [make('h3', '', 'Openings learned by ear'), learned.length ? learned.map(o => make('div', 'song', make('b', '', `S${o.season}`), `From episode ${o.sound.episode}`, make('span', 't', time(o.sound.opening.end - o.sound.opening.start)))) : make('p', '', 'None yet. Nuvio needs to hear the same opening in two episodes.')] : [['OP', 'Openings'], ['ED', 'Endings']].flatMap(([k, n], i) => { const g = songGroups(a, k), h = make('h3', '', n); if (i) h.style.marginTop = '22px'; return [h, g.length ? g.map(s => make('div', 'song', make('b', '', s.slug), make('div', '', s.first.song || 'Unknown song', make('p', '', s.when)), make('span', 't', time(s.first.seconds)))) : make('p', '', 'None here yet.')]; })));
+    more.append(ep, known);
+  });
+  return p;
+}
+/* The cards stay where they are: a title opens under the whole line its card stands in, one from the row above or from a link under that row. */
+let shown;
+function place(c) {
+  const all = [...c.parentNode.querySelectorAll('.card')], line = all.filter(o => o.offsetTop === c.offsetTop); line[line.length - 1].after(shown);
+  shown.style.setProperty('--x', `${c.offsetLeft - shown.offsetLeft + c.offsetWidth / 2}px`);
+}
+function expand() {
+  const list = [...m.querySelectorAll('.cards .card')], on = open && !fromRow && list.find(c => c.a === open), hold = on || m.querySelector('.cards'), y = hold?.getBoundingClientRect().top;
+  shown?.remove(); for (const c of list) { c.classList.toggle('on', c === on); c.firstChild.setAttribute('aria-expanded', c === on); }
+  shown = open ? panel(open) : null; if (on) place(on); else if (open) slot.append(shown);
+  if (on) scrollBy(0, on.getBoundingClientRect().top - y); mark(); return on || shown; // what was opened before may have stood above
+}
+addEventListener('resize', () => { const c = shown && m.querySelector('.card.on'); if (c) { shown.remove(); place(c); } });
+/* The list: by name, by what people watch now, or the newest first; a search keeps its own order, the best first */
+const today = new Date().toLocaleDateString('sv'), list = make('div'), byName = new Intl.Collator('en', { numeric: true }), bare = new Map(), nameOf = a => { if (!bare.has(a)) bare.set(a, plain(title(a)).replace(/^[^\p{L}\p{N}]+/u, '') || plain(title(a))); return bare.get(a); };
+const first = a => /^[a-z]/.test(nameOf(a)) ? nameOf(a)[0].toUpperCase() : '#', orders = { az: (a, b) => (first(a) === '#') - (first(b) === '#') || byName.compare(nameOf(a), nameOf(b)), newest: (a, b) => (a.out > today) - (b.out > today) || (a.out < b.out) - (a.out > b.out) || a.rank - b.rank, popular: (a, b) => a.rank - b.rank || (a.out < b.out) - (a.out > b.out) }; let letter = '';
+// Among what viewers checked, the newest is what they sent last, not what came out last.
+const lately = () => state.tab === 'seen' && set.sort === 'newest' && !state.q;
+const choice = (say, options, act) => { const s = make('select', '', options.map(([v, t]) => new Option(t, v))); s.setAttribute('aria-label', say); s.onchange = () => { act(s.value); s.classList.toggle('set', !!s.value); state.page = 0; shut(); draw(); }; return make('label', '', s); };
+let years, kindsOf;
+function draw(top) {
+  const mine = ++round, by = lately() ? (a, b) => (a.added < b.added) - (a.added > b.added) || a.turn - b.turn || orders.newest(a, b) : orders[set.sort]; let l = chosen(); if (!state.q && by) l = [...l].sort(by);
+  const az = !state.q && set.sort === 'az', starts = az ? new Set(l.map(first)) : null; if (!az || !starts.has(letter)) letter = ''; if (letter) l = l.filter(a => first(a) === letter);
+  const now = l.slice(state.page * PER, (state.page + 1) * PER), again = act => () => { act(); state.page = 0; shut(); draw(); };
+  const sorts = make('div', 'sorts', Object.entries(choices.sort).map(([k, t]) => { const b = press('', again(() => { set.sort = k; }), t); b.setAttribute('aria-pressed', set.sort === k); return b; })); sorts.setAttribute('aria-label', 'Order'); sorts.setAttribute('role', 'group');
+  const letters = az && starts.size > 6 ? make('div', 'letters', ['All', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ#'].map(c => { const k = c === 'All' ? '' : c, b = press('', again(() => { letter = k; }), c); b.setAttribute('aria-pressed', letter === k); b.disabled = !!k && !starts.has(k); if (c === '#') b.setAttribute('aria-label', 'Numbers and signs'); return b; })) : '';
+  list.replaceChildren(make('div', 'over', make('h2', '', state.q ? `Found for “${state.q}”` : state.tab ? tabs.find(t => t[0] === state.tab)[1] : 'All titles', ' ', make('span', '', l.length.toLocaleString('en'))), make('div', 'picks', years, kindsOf), state.q ? '' : sorts), letters, now.length ? make('div', 'cards', now.map(a => card(a))) : make('p', 'none', 'Nothing like that here yet. Nuvio can still learn an opening from two episodes you watch.'), l.length > PER ? pager(l.length, PER, () => { shut(); draw(true); }) : '');
+  if (wanted() !== !!m.querySelector('.fresh')) row(); need(now, () => mine === round); expand(); if (top) scrollTo(0, 0);
+}
+const shut = () => { open = null; fromRow = false; if (location.hash) history.replaceState(null, '', location.pathname + location.search); };
+/* The start */
+$('how').onclick = () => $('about').scrollIntoView({ behavior: 'smooth' });
+route(() => { open = null; fromRow = false; expand(); }, a => { open = a; const c = expand(); requestAnimationFrame(() => { const y = c.getBoundingClientRect().top; if (y < 110 || y > innerHeight * .5) c.scrollIntoView({ behavior: 'smooth' }); }); });
+ready.then(() => {
+  const act = () => { shut(); draw(); }, shows = db.all.filter(a => a.kind === 'series' && !a.mal), films = db.all.filter(a => a.kind === 'film' && !a.mal), all = (of, n) => of.reduce((sum, a) => sum + (n(a) || 0), 0), anime = db.all.filter(a => !a.kind);
+  years = choice('Year', [['', 'Any year'], ...[...new Set(db.all.map(a => a.year).filter(Boolean))].sort((a, b) => b - a).map(y => [y, y])], y => { state.year = Number(y); });
+  kindsOf = choice('Songs', kinds, k => { state.songs = k; });
+  $('how').before(search(act)); $('h').append(chips(act)); m.replaceChildren(slot, list); draw();
+  $('sum').textContent = `${some(all(anime, OP), 'opening')} and ${some(all(anime, ED), 'ending')} of ${anime.length.toLocaleString('en')} anime. Viewers have checked ${some(all(db.all, a => db.sent[a.key]), 'episode')} so far${shows.length || films.length ? `, also of ${[[shows, 'TV show'], [films, 'film']].filter(([of]) => of.length).map(([of, one]) => some(of.length, one)).join(' and ')}` : ''}.`;
+  popular.then(() => { if (set.sort === 'popular' && !state.q) draw(); });
+}).catch(e => { console.error(e); m.replaceChildren(make('p', 'none', 'The list could not be loaded. Try again in a moment.')); });
 }
 </script>
 </body>

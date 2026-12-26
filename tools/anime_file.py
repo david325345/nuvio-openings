@@ -1,8 +1,9 @@
 """One anime's file data/mal/<MyAnimeList id>.json, its line in data/index.json and its other numbers in data/ids.json."""
-import datetime, json, os, urllib.request
+import datetime, json, os, re, urllib.error, urllib.request
 
 ROOT = os.environ.get('OPENINGS_ROOT') or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA = os.path.join(ROOT, 'data'); MAL = os.path.join(DATA, 'mal'); INDEX = os.path.join(DATA, 'index.json'); IDS = os.path.join(DATA, 'ids.json'); NEWS = os.path.join(DATA, 'news.json')
+DATA = os.path.join(ROOT, 'data'); MAL = os.path.join(DATA, 'mal'); INDEX = os.path.join(DATA, 'index.json'); IDS = os.path.join(DATA, 'ids.json'); NEWS = os.path.join(DATA, 'news.json'); ADDED = os.path.join(DATA, 'added.json')
+CINEMETA = os.environ.get('CINEMETA', 'https://v3-cinemeta.strem.io')
 SITE = os.environ.get('ANIMETHEMES_API', 'https://rs.animethemes.moe/graphql')
 FIELDS = '''
  id slug siteUrl title{romaji english native} synonyms{text language} format season year
@@ -62,6 +63,26 @@ def compose(mal, anime, fingerprint):
     return {'format': 2, 'source': 'AnimeThemes.moe', 'anime': anime, 'sounds': sounds}, {
         'mal': mal, 'anilist': ids.get('ANILIST'), 'anidb': ids.get('ANIDB'), 'kitsu': ids.get('KITSU'), 'title': t['romaji'] or '?', 'english': t['english'], 'native': t['native'],
         'synonyms': [s['text'] for s in anime['synonyms']], 'year': anime['year'], 'season': anime['season'], 'songs': songs}
+
+def first_day(of):
+    """The day a show or a film of Cinemeta's came out: its own, or its first episode's."""
+    days = [of.get('released')] + sorted(str(v.get('released') or v.get('firstAired') or '') for v in of.get('videos') or [] if isinstance(v, dict) and v.get('season'))
+    return next((d[:10] for d in days if isinstance(d, str) and re.match(r'(?:19|20)\d\d-\d\d-\d\d', d)), None)
+
+def cinemeta(imdb):
+    """Name, year, kind and first day of an IMDb number, from the same open catalogue Nuvio uses. None when it isn't there."""
+    for kind in ('series', 'movie'):
+        question = urllib.request.Request(f'{CINEMETA}/meta/{kind}/{imdb}.json', headers={'User-Agent': 'nuvio-openings/2'})
+        try:
+            with urllib.request.urlopen(question, timeout=15) as r: of = json.load(r).get('meta')
+        except urllib.error.HTTPError as e:
+            if e.code != 404: raise
+            continue
+        name = of.get('name') if isinstance(of, dict) else None
+        if not isinstance(name, str) or not name.strip(): continue
+        year = re.match(r'(?:19|20)\d\d', str(of.get('releaseInfo') or of.get('year') or ''))
+        return {'title': name.strip()[:200], 'kind': 'film' if kind == 'movie' else 'series', 'imdb': imdb, **({'year': int(year[0])} if year else {}), **({'released': day} if (day := first_day(of)) else {})}
+    return None
 
 def add_news(kind, new):
     """data/news.json: what came last from "viewers" and from "animethemes", for the page. `new` are entries

@@ -2,7 +2,7 @@
 
 Fingerprints of anime openings and endings, and where openings and endings are in episodes. [Nuvio](https://github.com/bobsupra/NuvioTVOS) for Apple TV recognizes them by sound and shows its Skip button at the right place, whatever release you play.
 
-**5,010 anime with 14,608 openings and endings.**
+**5,010 anime with 14,608 openings and endings.** You can look through them at [Themeprint](https://david325345.github.io/nuvio-openings/).
 
 No sound or video is here. A fingerprint is a short description of how a song sounds, made with Apple's ShazamKit; the song can't be played back from it.
 
@@ -18,6 +18,8 @@ The openings, endings and everything said about them come from [AnimeThemes.moe]
 - `data/viewers.json`: how many episodes of each show viewers sent the times of, for the page.
 - `data/titles.json`: the name, year and kind of the shows and films that aren't in `data/index.json`, so that the page can show them too, with the number of episodes whose opening or ending viewers sent and of openings learned from them. The names come from [Cinemeta](https://v3-cinemeta.strem.io), and so do their posters, straight to the page.
 - `data/news.json`: what came last from viewers and from AnimeThemes, with the day, for the page.
+- `data/added.json`: when viewers last added an episode to each show, and `data/released.json`: the day a title came out, from AniList for the anime of this year and the last one and from Cinemeta for the rest. The page goes by them when it shows the newest first.
+- `index.html`, `icon.svg`, `icon.png` and `fonts`: the page. The fonts are Onest and, for the name, Bricolage Grotesque, both under the SIL Open Font License.
 - `votes`: which account said what, and in `votes/anonymous` which voice.
 - `cloudflare`: the inbox for those without an account, and how to set it up.
 - `tools`: how it's all made. Fingerprints need a Mac (`make-fingerprints.swift`), the rest runs anywhere.

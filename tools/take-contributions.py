@@ -9,17 +9,17 @@ votes/<show>.json     who said what, one voice for each GitHub account. The time
 data/shared/<show>.json, together with openings learned from episodes. When two disagree, there are none
                       until a third one decides. "None" is a voice too: the time doesn't fit.
 data/mal/<id>.json    gets fingerprints of AnimeThemes' sounds that were missing.
+data/added.json       when viewers last added an episode to each show.
 data/titles.json      what the page calls shows that aren't in data/index.json: series and films outside anime.
 votes/last.json       the last issue taken, and the last number from the inbox.
 
 Those without an account send to an inbox at Cloudflare (cloudflare/worker.js), and what they say is kept
 apart, so that all of it can go without touching the rest: votes/anonymous and data/anonymous. A voice there
 is a number that only the inbox can tell the sender of; when it blocks one, their voices go from here as well."""
-import base64, collections, glob, json, os, re, sys, urllib.error, urllib.request
-from anime_file import add_news, DATA, INDEX, MAL, ROOT, ask, audios, compose, load, save_index, write
+import base64, collections, datetime, glob, json, os, re, sys, urllib.error, urllib.request
+from anime_file import ADDED, add_news, cinemeta, DATA, INDEX, MAL, ROOT, ask, audios, compose, load, save_index, write
 
 VOTES = os.path.join(ROOT, 'votes'); LAST = os.path.join(VOTES, 'last.json'); TITLES = os.path.join(DATA, 'titles.json')
-CINEMETA = os.environ.get('CINEMETA', 'https://v3-cinemeta.strem.io')
 TITLE = re.compile(r'Opening: (?:mal-|tt)\d+ S\d+E\d+'); BLOCK = re.compile(r'^```json\s*\n(.*)\n```\s*$', re.S | re.M)
 SHOW = re.compile(r'mal-[1-9]\d{0,6}|tt\d{5,10}')
 LINK = re.compile(r'https://a\.animethemes\.moe/[\w.-]+\.ogg')
@@ -190,6 +190,8 @@ def take(contributions, anonymous=False, removed=()):
         had |= {(f['season'], f['episode']) for f in load(os.path.join(DATA, others_in, show + '.json'), {'files': []})['files']}
         for season in sorted({s for s, _ in has - had}): news.append({'show': show, 'season': season, 'episodes': sorted(e for s, e in has if s == season)})
     add_news('viewers', news)
+    # When viewers last added an episode to each show, for the page's order; data/news.json forgets the older ones.
+    if news: write(ADDED, {**load(ADDED, {}), **{n['show']: datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ') for n in news}})
     added = 0; lines = {a['mal']: a for a in load(INDEX, [])} if themes else {}
     for mal, of in themes.items():
         path = os.path.join(MAL, f'{mal}.json'); file = load(path) or {'sounds': {}}; anime = file.get('anime')
@@ -211,21 +213,6 @@ def list_shared():
     for path in glob.glob(os.path.join(DATA, 'shared', '*.json')) + glob.glob(os.path.join(DATA, 'anonymous', '*.json')):
         shows[os.path.basename(path)[:-5]] |= {(f['season'], f['episode']) for f in load(path)['files']}
     write(os.path.join(DATA, 'viewers.json'), {show: len(of) for show, of in sorted(shows.items())})
-
-def cinemeta(imdb):
-    """Name, year and kind of an IMDb number, from the same open catalogue Nuvio uses. None when it isn't there."""
-    for kind in ('series', 'movie'):
-        question = urllib.request.Request(f'{CINEMETA}/meta/{kind}/{imdb}.json', headers={'User-Agent': 'nuvio-openings/2'})
-        try:
-            with urllib.request.urlopen(question, timeout=15) as r: of = json.load(r).get('meta')
-        except urllib.error.HTTPError as e:
-            if e.code != 404: raise
-            continue
-        name = of.get('name') if isinstance(of, dict) else None
-        if not isinstance(name, str) or not name.strip(): continue
-        year = re.match(r'(?:19|20)\d\d', str(of.get('releaseInfo') or of.get('year') or ''))
-        return {'title': name.strip()[:200], 'kind': 'film' if kind == 'movie' else 'series', 'imdb': imdb, **({'year': int(year[0])} if year else {})}
-    return None
 
 def list_titles():
     """data/titles.json: the names of what only viewers told, so that the page can show and find it, and how much of it there is."""
