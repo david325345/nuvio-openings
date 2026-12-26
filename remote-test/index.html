@@ -16,7 +16,7 @@
 @supports (height:1svh){:root{--b:clamp(44px,4vmin + 4.2svh,66px);--g:clamp(6px,1.5svh,16px);--d:clamp(50px,8.8svh,88px)}}
 :root{--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px)}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#0d0d0d;color:#fff;overflow:hidden}
+html,body{margin:0;height:100%;background:#0d0d0d;color:#fff;overflow:hidden}body{position:fixed;left:0;top:0;width:100%}
 body{font:16px/1.4 Inter,-apple-system,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 button,input{font:inherit;color:inherit}
 button{position:relative;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
@@ -24,7 +24,7 @@ button{position:relative;padding:0;border:0;background:none;cursor:pointer;touch
 h1,h2,p{margin:0}
 [hidden]{display:none!important}
 svg{display:block;flex:none}
-#app{height:100vh;height:100svh;max-width:620px;margin:0 auto;padding:max(10px,var(--st)) max(16px,var(--sr)) max(12px,var(--sb)) max(16px,var(--sl));display:flex;flex-direction:column;gap:var(--g)}
+#app{height:min(100vh,var(--high,100vh));height:min(100svh,var(--high,100svh));max-width:620px;margin:0 auto;padding:max(10px,var(--st)) max(16px,var(--sr)) max(12px,var(--sb)) max(16px,var(--sl));display:flex;flex-direction:column;gap:var(--g)}
 #app>*{flex:none}
 #app>.grow,.col>.grow{flex:1 1 0;min-height:0}
 /* A phone on its side: what is touched most on the left, the rest beside it. */
@@ -113,7 +113,9 @@ header .bare:first-child{margin-left:-10px}header .bare:last-child{margin-right:
 form{display:flex;gap:8px}
 form .round{width:var(--b);height:var(--b)}
 form input{flex:1;min-width:0;height:var(--b);padding:0 1.1em;border:var(--edge);border-radius:99px;background:rgba(255,255,255,.06);font-size:16px}
-form input::placeholder{color:rgba(255,255,255,.62)}
+form input::placeholder{color:rgba(255,255,255,.62)}form input:placeholder-shown{text-overflow:ellipsis}
+#said{flex:1;min-width:0;height:var(--b);padding:0 1.1em;border:1px solid rgba(255,255,255,.5);border-radius:99px;background:rgba(255,255,255,.1);display:flex;flex-direction:column;justify-content:center;font-size:15px;line-height:18px;overflow-wrap:anywhere}
+#said span{max-height:36px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
 .round.ear{background:#4fd1a1;border-color:#4fd1a1;color:#000}
 
 /* B: the buttons stand as on the remote in the box. */
@@ -170,6 +172,8 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 .facts{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:8px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;min-height:0}
 .about{font-size:14px;line-height:20px;text-align:left;color:rgba(255,255,255,.84);overflow-wrap:anywhere;touch-action:pan-y}.about span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.about.all span{display:block}
 .rows{display:grid;gap:7px;font-size:14px;line-height:20px}.rows div{display:flex;justify-content:space-between;gap:16px}.rows div>span{color:var(--soft);flex:none}.rows b{font-weight:500;text-align:right;min-width:0;overflow-wrap:anywhere}
+.like{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding-top:4px}.strip{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x pan-y}.strip::-webkit-scrollbar{display:none}.strip button{flex:none;width:78px;display:grid;gap:5px;align-content:start;text-align:left;border-radius:10px;touch-action:pan-x pan-y}.like i,.offer i{display:block;aspect-ratio:2/3;border-radius:10px;overflow:hidden;background:rgba(255,255,255,.1)}.like img,.offer img{width:100%;height:100%;object-fit:cover;display:block}.strip span{font-size:12px;line-height:15px;height:30px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:rgba(255,255,255,.84);overflow-wrap:anywhere}.offer{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:start}.offer>div{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}.offer b{font-size:18px;line-height:23px}.offer p{font-size:14px;line-height:20px;max-height:min(140px,24vh);overflow-y:auto;color:rgba(255,255,255,.84);touch-action:pan-y}
+.link{display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none}.link>div{flex:1;min-width:0;display:grid;gap:2px}
 .panel{margin:0 calc(-1*max(16px,var(--sr))) calc(-1*max(12px,var(--sb))) calc(-1*max(16px,var(--sl)));padding:8px 16px max(16px,var(--sb));border-top:var(--edge);border-radius:24px 24px 0 0;background:#1a1a1c}.panel header{min-height:40px}
 .openA .art,.openC .art,.openC .stand,.openC .foot,.openC .keys,.openC .slots,.openC form,.openC .modes,.openC .deck,.openC .pills,.openC .hint:not(.must),.openC .apart,.openA .over .hint{display:none}
 .openB .who b{font-size:20px;line-height:26px}.openB h1{font-size:17px;line-height:22px}
@@ -236,7 +240,15 @@ dialog .main,dialog .lone{height:50px;font-size:16px}
 /* Low screens: only what is needed, and the row of buttons goes into the circle's corners. */
 @media (max-height:690px){.art{display:none}}
 @media (max-height:700px){.lookA .hint:not(.must),.lookB .hint:not(.must),.lookD .hint:not(.must){display:none}}
-@media (max-width:519px) and (min-aspect-ratio:5/9){
+@media (min-height:601px){
+.lookA:not(.wide) .mid{position:relative;gap:clamp(10px,2vh,22px);padding-bottom:clamp(8px,2.8vh,28px)}
+.lookA:not(.wide) .pad{width:min(76cqw,100cqh,440px);font-size:calc(min(76cqw,100cqh,440px)*.082)}
+.lookA:not(.wide) .keys{gap:12px}.lookA:not(.wide) .keys button{height:clamp(60px,9.6vh,88px)}.lookA:not(.wide) .keys button>svg{width:34px;height:34px}
+.lookA:not(.wide) .keys .extra{position:absolute;top:0;left:0;width:clamp(50px,15vw,66px);height:clamp(50px,15vw,66px)}.lookA:not(.wide) .keys .pp~.extra{left:auto;right:0}
+.lookA:not(.wide) .keys .pp svg{width:44px;height:44px}.lookA:not(.wide) .pad [data-k=up] svg,.lookA:not(.wide) .pad [data-k=dn] svg{height:50%}.lookA:not(.wide) .pad [data-k=le] svg,.lookA:not(.wide) .pad [data-k=ri] svg{height:32%}
+.openA:not(.wide) .keys{display:none}
+}
+@media (max-width:519px) and (min-aspect-ratio:5/9) and (max-height:600px){
 .lookA .mid{position:relative;gap:0}
 .lookA .keys{position:absolute;inset:0;display:block;pointer-events:none}
 .lookA .keys .extra{display:none}
@@ -271,30 +283,43 @@ dialog .main,dialog .lone{height:50px;font-size:16px}
 const $ = (s, o = document) => o.querySelector(s), $$ = (s, o = document) => [...o.querySelectorAll(s)], app = $('#app');
 // No page may lock the rotation in iOS. With it off here, the page lies across the turned display just as it stood before:
 // the style is read with width and height changed over, and places on the display are counted from the page's own corner.
-let upright = false, spun = 0;
-const box = (x) => { const r = x.getBoundingClientRect(); if (!spun) return r; const left = spun === 90 ? innerHeight - r.bottom : r.top, top = spun === 90 ? r.left : innerWidth - r.right; return { x: left, y: top, left, top, width: r.height, height: r.width, right: left + r.height, bottom: top + r.width }; };
-const spot = (e) => spun === 90 ? [innerHeight - e.clientY, e.clientX] : spun ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY], wide_ = () => spun ? innerHeight : innerWidth, high_ = () => spun ? innerWidth : innerHeight;
+let upright = false, spun = 0, W = innerWidth, H = innerHeight, typed = 0;
+const box = (x) => { const r = x.getBoundingClientRect(); if (!spun) return r; const left = spun === 90 ? H - r.bottom : r.top, top = spun === 90 ? r.left : W - r.right; return { x: left, y: top, left, top, width: r.height, height: r.width, right: left + r.height, bottom: top + r.width }; };
+const spot = (e) => spun === 90 ? [H - e.clientY, e.clientX] : spun ? [e.clientY, W - e.clientX] : [e.clientX, e.clientY], wide_ = () => spun ? H : W, high_ = () => spun ? W : H;
 const phone = Math.min(screen.width, screen.height) < 600, style = $('style'), straight = style.textContent, small = CSS.supports('height', '1svh') ? 'svh' : 'vh';
 const across = straight.replace(/(\d)(svh|vh|vw)\b/g, (a, d, u) => d + (u === 'vw' ? small : 'vw')).replace(/@media[^{]+/g, (q) => q.replace(/(min|max)-(width|height)/g, (a, b, c) => b + (c === 'width' ? '-height' : '-width')).replace(/min-aspect-ratio:(\d+)\/(\d+)/g, 'max-aspect-ratio:$2/$1'))
-  + ':root{--st:max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));--sb:0px;--sl:env(safe-area-inset-bottom,0px);--sr:env(safe-area-inset-bottom,0px)}body{position:fixed;left:0;top:0;transform-origin:0 0}dialog{rotate:var(--turn)}';
+  + ':root{--st:max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));--sb:0px;--sl:env(safe-area-inset-bottom,0px);--sr:env(safe-area-inset-bottom,0px)}body{transform-origin:0 0}dialog{rotate:var(--turn)}';
 function stand_() {
-  const a = angle(), to_ = upright && phone && (a === 90 || a === 270) ? a : 0, b_ = document.body.style;
+  const to_ = lying(), b_ = document.body.style;
+  if (to_ && W < H) [W, H] = [H, W]; // still the size from before the turn
+  document.documentElement.style.setProperty('--high', (to_ ? W : H) + 'px');
   if (to_ !== spun) { spun = to_; style.textContent = spun ? across : straight; render(); }
   document.documentElement.style.setProperty('--turn', spun === 90 ? '-90deg' : '90deg');
-  b_.width = spun ? innerHeight + 'px' : ''; b_.height = spun ? innerWidth + 'px' : ''; b_.transform = !spun ? '' : spun === 90 ? `translateY(${innerHeight}px) rotate(-90deg)` : `translateX(${innerWidth}px) rotate(90deg)`; if (spun) seat();
+  b_.width = spun ? H + 'px' : ''; b_.height = spun ? W + 'px' : ''; b_.transform = !spun ? '' : spun === 90 ? `translateY(${H}px) rotate(-90deg)` : `translateX(${W}px) rotate(90deg)`; if (spun) seat();
 }
-const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+// Measured again and again, so that whatever iOS told wrong is right a moment later. Not while the keyboard covers half of it.
+const lying = () => { const a = angle(); return upright && phone && (a === 90 || a === 270) ? a : 0; };
+function settle() {
+  if (typing()) typed = Date.now(); if (from || scrub || Date.now() - typed < 700) return;
+  const v = visualViewport, plain_ = v && Math.abs(v.scale - 1) < .02;
+  if (plain_ && (scrollX || scrollY || v.offsetTop > 1 || v.offsetLeft > 1)) scrollTo(0, 0);
+  const w = plain_ ? Math.min(innerWidth, Math.round(v.width)) : innerWidth, h = plain_ ? Math.min(innerHeight, Math.round(v.height)) : innerHeight, new_ = w !== W || h !== H;
+  if (new_) [W, H] = [w, h]; if (new_ || lying() !== spun) { stand_(); if (opened) news(); }
+}
+const soon = () => { settle(); for (const t of [120, 400, 900]) setTimeout(settle, t); };
+const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 // Everything the page needs to find the Apple TV is after the # in its address, and so is this phone's own mark: a page
 // saved on the Home Screen doesn't see what the same page kept in Safari, but its address it has.
 const to = Object.fromEntries(new URLSearchParams(location.hash.slice(1))), kept = (n, v) => { try { if (v === undefined) return localStorage[n]; localStorage[n] = v; } catch {} };
 const me = [to.i, kept('me')].find((v) => /^[a-z0-9]{6,16}$/.test(v)) || Array.from(crypto.getRandomValues(new Uint8Array(8)), (v) => (v % 36).toString(36)).join('');
 kept('me', me); if (to.a && to.i !== me) { const p = new URLSearchParams(location.hash.slice(1)); p.set('i', me); history.replaceState(null, '', '#' + p); }
-const WEB = 'https://david325345.github.io/nuvio-openings/remote-test/', home = ['a', 'p', 'u', 'k', 'f'].map((n) => n + '=' + to[n]).join('&') + '&i=' + me;
+const WEB = 'https://david325345.github.io/nuvio-openings/remote/', home = ['a', 'p', 'u', 'k', 'f'].map((n) => n + '=' + to[n]).join('&') + '&i=' + me;
 let pc, talk, seen = null, heard = 0, tries = 0;
 
 // ---- straight to the Apple TV: everything needed is after the # in the address, which a browser never sends to the web
 const ready = () => pc && !['closed', 'failed', 'disconnected'].includes(pc.connectionState) && talk && talk.readyState === 'open';
-const say = (m) => { if (ready()) talk.send(JSON.stringify(m)); };
+// Until the Apple TV answers, the password goes along: only in here is it safe to say it.
+let met = false; const say = (m) => { if (ready()) talk.send(JSON.stringify(met ? m : { ...m, pw: to.k })); };
 // What to say while it isn't connected.
 const state = () => ready() ? '' : !to.a ? 'No Apple TV' : seen ? 'Last seen ' + seen.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'Connecting';
 let lostAt = Date.now(), dozing = false; const asleep = () => !!stated && lostAt > 0 && Date.now() - lostAt > 4000 && has('get') && gets.some((g) => !['done', 'failed'].includes(g.state)); setInterval(() => { if (asleep() !== dozing) news(); }, 1000);
@@ -303,9 +328,9 @@ async function connect() {
   if (!to.a || ready()) return;
   if (pc) pc.close();
   const p = pc = new RTCPeerConnection(), t = p.createDataChannel('talk', { negotiated: true, id: 0, ordered: false });
-  t.onopen = () => { tries = 0; newest = {}; heard = Date.now(); show(); if (tab('again') === '1') { if (has('text') && look !== 'A') writing = true; listen(); } say({ k: 'me', v: me }); if (page !== 'remote') ask(page); else if (opened) ask('info'); };
+  t.onopen = () => { tries = 0; met = false; newest = {}; wanted.clear(); heard = Date.now(); show(); if (tab('again') === '1') { if (has('text') && look !== 'A') writing = true; listen(); } say({ k: 'me', v: me }); if (page !== 'remote') ask(page); else if (opened) ask('info'); if (to.go === 'ear') { to.go = ''; if (has('text')) { if (look !== 'A') writing = true; render(); note(Ear ? 'Tap the microphone and speak.' : 'This browser doesn’t allow speech recognition. Use the microphone on the keyboard.', 8000); } } };
   t.onclose = () => { if (pc === p) { show(); later(); } };
-  t.onmessage = (e) => { seen = new Date(); heard = Date.now(); told(JSON.parse(e.data)); };
+  t.onmessage = (e) => { met = true; seen = new Date(); heard = Date.now(); told(JSON.parse(e.data)); };
   p.onconnectionstatechange = () => { if (pc === p && ['failed', 'disconnected'].includes(p.connectionState)) { if (p.connectionState === 'failed') p.close(); show(); later(); } };
   talk = t;
   await p.setLocalDescription();
@@ -320,7 +345,7 @@ let asked = 0;
 setInterval(() => {
   if (document.hidden || !ready()) return; const now = Date.now(), silent = asked > heard;
   if (silent && now - asked > 5000) { asked = 0; pc.close(); show(); tries = 0; connect(); return; }
-  if (!silent) asked = now; say({ k: 'hi', v: opened ? 'info' : page });
+  if (!silent) asked = now; say({ k: 'hi', v: opened ? 'info' : page, like: alike });
 }, 2000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (ready()) { asked = Date.now() - 2500; heard = Math.min(heard, asked - 1); say({ k: 'hi' }); } else { tries = 0; connect(); } });
 window.addEventListener('hashchange', () => location.reload());
@@ -329,12 +354,12 @@ window.addEventListener('hashchange', () => location.reload());
 const LOOKS = [['A', 'Classic'], ['B', 'Buttons'], ['C', 'Touch'], ['D', 'Player']];
 const PARTS = [['now', 'Now playing'], ['episodes', 'Episodes'], ['sources', 'Sources'], ['subs', 'Subtitles'], ['next', 'Next episode button'], ['jump', 'Skip Intro button'], ['skip', 'Skip 10 seconds'], ['pointer', 'Pointer'], ['gyro', 'Gyroscope'], ['text', 'Typing and microphone'], ['get', 'Downloads']];
 const CARDS = [['A', 'In place'], ['B', 'Full screen'], ['C', 'Panel'], ['', 'Off']], LINES = [['in', 'On the line'], ['named', 'Named'], ['under', 'Below'], ['', 'Off']];
-let shape = 'A', tint = 'in', opened = false, more = false, info = null, marks = [];
+let alike = true, shape = 'A', tint = 'in', opened = false, more = false, info = null, chosen = null, posters = {}, wanted = new Set(), marks = [];
 let look = 'A', off = new Set(), page = 'remote', writing = false;
 let now = {}, art = '', eps = null, srcs = null, subs = null, lang = '', gets = [], season = null, quality = 'All', at0 = 0, since = 0;
 let mode = to.m === 'point' ? 'point' : 'keys', gyro = isSecureContext && to.go === 'gyro', haptics = true, awake = true, dim = true, dimAt = 20, pace = 4;
 const DIMS = [5, 10, 20, 30, 60, 120, 300, 600], long = (t) => t < 60 ? t + ' s' : t / 60 + ' min';
-const Ear = isSecureContext && (self.SpeechRecognition || self.webkitSpeechRecognition), has = (p) => !off.has(p), WIDE = matchMedia('(orientation:landscape) and (max-height:1100px) and (min-width:520px)');
+const Voice = !isSecureContext || self.SpeechRecognition || self.webkitSpeechRecognition, Ear = isSecureContext && Voice, has = (p) => !off.has(p), WIDE = matchMedia('(orientation:landscape) and (max-height:1100px) and (min-width:520px)');
 
 const svg = (d, s = 24, w = 2) => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const D = {
@@ -355,11 +380,11 @@ const PP = (s) => `<span class="a">${svg(D.play, s)}</span><span class="b">${svg
 
 // ---- pieces
 const b = (label, icon, act, cls = 'round') => `<button type="button" class="${cls}" aria-label="${label}" ${act}>${icon}</button>`;
-const k = (v) => `data-k="${v}"`, go = (v) => `data-do="${v}"`;
+const k = (v) => `data-k="${v}"`, go = (v) => `data-do="${esc(v)}"`;
 const dot = () => stated ? `<span class="lost" role="status">${stated}</span>` : '<i class="dot" role="img" aria-label="Connected"></i>', gear = () => b('Settings', svg(D.set), go('page:set'), 'bare');
 const canEps = () => !stated && now.eps && has('episodes'), canSrc = () => !stated && now.srcs && has('sources'), canSub = () => !stated && now.subs && has('subs'), skips = () => now.len && has('skip');
 const names = () => [['remote', 'Remote'], ...(canEps() ? [['episodes', 'Episodes']] : []), ...(canSrc() ? [['sources', 'Sources']] : []), ...(canSub() ? [['subs', 'Subs']] : [])];
-const picks = (cls, list, on, act) => `<div class="${cls}" role="group">${list.map(([v, n]) => `<button type="button" aria-pressed="${v === on}" ${go(act + ':' + v)}>${n}</button>`).join('')}</div>`;
+const picks = (cls, list, on, act) => `<div class="${cls}" role="group">${list.map(([v, n]) => `<button type="button" aria-pressed="${v === on}" ${go(act + ':' + v)}>${esc(n)}</button>`).join('')}</div>`;
 const tabHead = () => `<header>${names().length > 1 ? picks(names().length > 3 ? 'tabs four' : 'tabs', names(), page, 'page') : '<h1>Remote</h1>'}${dot()}${gear()}</header>`;
 const jump = () => now.jump && has('jump') ? `<button type="button" class="main jump" ${go('jump')}>${esc(now.jump)}</button>` : '';
 const tap = () => now.title && shape ? ` can" role="button" tabindex="0" aria-expanded="${opened}"` : '"';
@@ -379,7 +404,12 @@ function rail(l = tint ? marks : [], len = now.len, more_ = 'aria-label="Positio
 }
 const time = () => !now.len ? '' : `<div class="time">${rail()}<div class="num"><span data-at></span><span data-rest></span></div></div>`;
 const allow = () => gyro && asks && !sensor && !answer ? `<button type="button" class="main" ${go('allow')}>Allow motion</button>` : '';
-const form = () => `<form>${Ear ? b(ear ? 'Done' : 'Speak', svg(D.mic, 22), go('ear'), 'round on' + (ear ? ' ear' : '')) : ''}<input id="text" autocomplete="off" enterkeyhint="send" aria-label="Command or title for the Apple TV" placeholder="Command or title"><button class="main">Send</button></form>`;
+let tip = '', tipping = 0, sent_ = false;
+const form = () => `<form>${Voice ? b(ear ? 'Done' : 'Speak', svg(D.mic, 22), go('ear'), 'round on' + (ear ? ' ear' : '')) : ''}${ear || sent_ ? `<div id="said" role="status"><span>${esc(tip || 'Listening…')}</span></div>` : `<input id="text" autocomplete="off" enterkeyhint="send" aria-label="Command or title for the Apple TV" placeholder="${esc(tip || 'Command or title')}">`}<button class="main"${sent_ ? ' disabled' : ''}>Send</button></form>`;
+function field(t, ms) {
+  clearTimeout(tipping); tip = t; const s = $('#said span'), f = $('#text'); if (s) s.textContent = t || 'Listening…'; else if (f) f.placeholder = t || 'Command or title'; else if (t) note(t, ms || 0);
+  if (ms) tipping = setTimeout(() => { field(''); if (sent_) { sent_ = false; if (!ear) writing = false; render(); } }, ms);
+}
 const must = () => gyro && !sensor && (answer || !asks);
 const hint = () => `<p class="hint${must() ? ' must' : ''}">${hintText()}</p>`;
 function hintText() {
@@ -404,7 +434,7 @@ const soft = (t) => `<p class="soft" role="status">${t}</p>`, date = (d) => new 
 function episodes() {
   const all = eps && eps.seasons || [], chips = all.length > 1 ? picks('chips', all.map((s) => [s, s ? 'Season ' + s : 'Specials']), season, 'season') : '', n = now.next, on = (e) => eps.s === now.s && e.e === now.e;
   if (!eps || eps.s !== season) return chips + `<div class="grow">${soft(eps && !eps.list.length ? 'The episodes aren’t known here.' : 'Loading…')}</div>`;
-  return `${chips}<div class="list grow" data-list>${eps.list.map((e) => `<button type="button" class="item${on(e) ? ' cur' : ''}" ${go(`ep:${eps.s}:${e.e}`)}><b class="num">${e.e}</b><div><strong>${esc(e.t || 'Episode ' + e.e)}</strong>${on(e) ? '<span class="row soft">Now playing<span class="bar"><i></i></span></span>' : e.day || e.seen ? `<span class="soft">${e.day ? 'Airs ' + date(e.day) : 'Watched'}</span>` : ''}</div>${e.seen && !on(e) ? svg(D.check, 20) : ''}</button>`).join('')}</div>${n && has('next') ? `<button type="button" class="next" ${go('next')}>${svg(D.next, 22)}<span><b>Play the next episode</b><small>${n.s === now.s ? '' : 'S' + n.s + ' '}E${n.e}${n.t ? ' · ' + esc(n.t) : ''}</small></span></button>` : ''}`;
+  return `${chips}<div class="list grow" data-list>${eps.list.map((e) => `<button type="button" class="item${on(e) ? ' cur' : ''}" ${go(`ep:${eps.s}:${e.e}`)}><b class="num">${esc(e.e)}</b><div><strong>${esc(e.t || 'Episode ' + e.e)}</strong>${on(e) ? '<span class="row soft">Now playing<span class="bar"><i></i></span></span>' : e.day || e.seen ? `<span class="soft">${e.day ? 'Airs ' + date(e.day) : 'Watched'}</span>` : ''}</div>${e.seen && !on(e) ? svg(D.check, 20) : ''}</button>`).join('')}</div>${n && has('next') ? `<button type="button" class="next" ${go('next')}>${svg(D.next, 22)}<span><b>Play the next episode</b><small>${n.s === now.s ? '' : 'S' + +n.s + ' '}E${+n.e}${n.t ? ' · ' + esc(n.t) : ''}</small></span></button>` : ''}`;
 }
 function sources() {
   const l = srcs && srcs.list || [], all = ['All', ...new Set(l.map((s) => s.tags[0]))]; if (!all.includes(quality)) quality = 'All';
@@ -423,12 +453,15 @@ const ends = () => now.len ? '<span class="num">Ends at <span data-ends></span><
 const about = (all) => info && info.about ? all ? `<p class="about all">${esc(info.about)}</p>` : `<button type="button" class="about${more ? ' all' : ''}" aria-expanded="${more}" ${go('more')}><span>${esc(info.about)}</span></button>` : info ? '' : soft('Loading…');
 const facts = () => info && (info.facts || []).length ? `<p class="soft">${esc(info.facts.join(' · '))}</p>` : '';
 const rows = () => `<div class="rows">${[['Quality', esc((info && info.tags || []).join(' · '))], ['Source', esc(info && info.src)], ['Audio', esc(info && info.audio)], ['Subtitles', info ? esc(info.sub || 'Off') : ''], ['Ends at', now.len ? '<span class="num" data-ends></span>' : '']].filter((x) => x[1]).map(([n, v]) => `<div><span>${n}</span><b>${v}</b></div>`).join('')}</div>`;
+const poster = (x) => posters[x.id] ? `<img alt="" src="${posters[x.id]}">` : '';
+const like = () => alike && info && (info.like || []).length ? `<div class="like"><p class="soft">More like this</p><div class="strip">${info.like.map((x) => `<button type="button" ${go('pick:' + x.id)}><i data-poster="${esc(x.id)}">${poster(x)}</i><span>${esc(x.name)}</span></button>`).join('')}</div></div>` : '';
+const offer = (x) => `<div class="offer"><i data-poster="${esc(x.id)}">${poster(x)}</i><div><b>${esc(x.name)}</b><span class="soft">${esc([x.year, x.rate ? '★ ' + x.rate : ''].filter(Boolean).join(' · '))}</span>${x.about ? `<p>${esc(x.about)}</p>` : ''}</div></div><p class="soft">Opens its page on the Apple TV and stops the video. Continue Watching keeps your place.</p><button type="button" class="main" ${go('show:' + x.id)}>Open on the Apple TV</button><button type="button" class="lone" ${go('unpick')}>Cancel</button>`;
 const headline = () => `<div class="who"><b>${esc(now.name || now.title)}</b><span>${esc(now.name ? [now.title, now.line].filter(Boolean).join(' · ') : now.line)}</span></div>`;
-const grown = () => opened === 'A' ? `<section class="facts" aria-label="Details">${facts()}${about()}${info ? chips([...(info.tags || []).map(esc), esc(info.audio), info.sub && esc(info.sub) + ' subs', ends()]) : ''}</section>` : '';
-const panel = () => `<section class="facts panel" aria-label="Details"><header>${headline()}${b('Close', svg(D.dn), go('fold'), 'bare')}</header>${facts()}${about()}${rows()}</section>`;
+const grown = () => opened === 'A' ? `<section class="facts" aria-label="Details">${facts()}${about()}${info ? chips([...(info.tags || []).map(esc), esc(info.audio), info.sub && esc(info.sub) + ' subs', ends()]) : ''}${like()}</section>` : '';
+const panel = () => `<section class="facts panel" aria-label="Details"><header>${headline()}${b('Close', svg(D.dn), go('fold'), 'bare')}</header>${facts()}${about()}${rows()}${like()}</section>`;
 const full = (w) => {
   const top = `<header>${b('Close', svg(D.dn), go('fold'), 'bare')}<h1>Now playing</h1>${dot()}${jump()}</header>`, art_ = `<div class="art">${pic()}</div>`, play = `${time()}<div class="deck">${skip(0, 29)}${playBtn(30)}${skip(1, 29)}${nextBtn(23)}</div>`;
-  const text = `<div class="list grow" data-list style="gap:14px">${facts()}${about(true)}${rows()}</div>`;
+  const text = `<div class="list grow" data-list style="gap:14px">${facts()}${about(true)}${rows()}${like()}</div>`;
   return w ? cols(art_ + headline() + play, top + text) : top + art_ + headline() + play + text;
 };
 const lists = () => page === 'episodes' ? episodes() : page === 'subs' ? texts() : sources();
@@ -443,7 +476,7 @@ const VIEW = {
     return w ? cols(room.replace('room', 'room grow') + hint(), tabHead() + (allow() ? '' : card()) + modes + allow() + keys() + write) : tabHead() + card() + modes + allow() + (must() ? hint() : '') + `<div class="mid grow">${room}${must() ? '' : hint()}${keys()}</div>` + write;
   },
   B(w) {
-    const head = slim(has('text') ? b(Ear ? 'Speak or type' : 'Type', svg(Ear ? D.mic : D.type, 21), go('write:ear'), 'round small') : '') + (has('now') ? slide() : '') + getting(), t = names().slice(1);
+    const head = slim(has('text') ? b(Voice ? 'Speak or type' : 'Type', svg(Voice ? D.mic : D.type, 21), go('write:ear'), 'round small') : '') + (has('now') ? slide() : '') + getting(), t = names().slice(1);
     if (page !== 'remote') return sheetPage(w);
     const n = nextBtn(27, 'block'), s = skips(), play = (c) => playBtn(29, 'block' + c);
     const three = b('Back', svg(D.back, 28), k('back'), 'block') + b('Home', svg(D.home, 28), k('home'), 'block');
@@ -467,7 +500,7 @@ const VIEW = {
     const t = names(), tabs = t.length > 1 ? picks('pills', t, page, 'page') : '';
     const deck = now.title ? `<div class="deck">${skip(0, 29)}${playBtn(30)}${skip(1, 29)}${nextBtn(23)}</div>` : '';
     const top = (now.title && has('now') ? `<header>${`<div class="who${tap()}><b style="font-size:20px;line-height:26px">${esc(now.title)}</b><span>${esc([now.line, now.name].filter(Boolean).join(' · '))}</span></div>`}${dot()}${jump()}${gear()}</header>${grown()}` : slim()) + getting() + (now.title ? time() + deck : '') + (now.title || now.pick ? tabs : '');
-    const small = page === 'remote' ? `<div class="room side grow">${pad()}${has('text') ? at('tl', b('Type', svg(D.type), go('write'))) + (Ear ? at('tr', b('Speak', svg(D.mic), go('write:ear'))) : '') : ''}${at('ml', pointFlag())}${at('mr', gyroFlag())}${at('bl', b('Back', svg(D.back), k('back')))}${at('br', b('Home', svg(D.home), k('home')))}</div>` : lists().replace(/<button type="button" class="next".*$/, '');
+    const small = page === 'remote' ? `<div class="room side grow">${pad()}${has('text') ? at('tl', b('Type', svg(D.type), go('write'))) + (Voice ? at('tr', b('Speak', svg(D.mic), go('write:ear'))) : '') : ''}${at('ml', pointFlag())}${at('mr', gyroFlag())}${at('bl', b('Back', svg(D.back), k('back')))}${at('br', b('Home', svg(D.home), k('home')))}</div>` : lists().replace(/<button type="button" class="next".*$/, '');
     return w ? cols(allow() + small, top + (page === 'remote' ? hint() : '')) : (now.title && has('now') ? `<div class="art">${pic()}</div>` : '') + top + (page === 'remote' ? allow() : '') + small + (page === 'remote' && holding() ? hint() : '');
   },
 };
@@ -482,7 +515,7 @@ const nap = () => {
   return `<header><h1>Downloads</h1>${dot()}${gear()}</header><div class="list grow nap" data-list><div class="big">${wheel(g.part)}<b class="num">${g.part == null ? '' : Math.floor(g.part * 100) + '%'}</b></div><strong>${esc(g.name)}</strong>${soft('As of ' + asOf() + (STATES[g.state] ? ', ' + STATES[g.state] : '') + '. The Apple TV doesn’t answer, it may be asleep.')}${more.length ? `<div class="group gets">${loadRows(more)}</div>` : ''}</div>`;
 };
 const loads = () => `<header><h1>Downloads</h1><button type="button" class="main" ${go('page:remote')}>Done</button></header><div class="list grow" data-list>${files && !stated ? files.length ? '<div class="group files" data-files></div>' : soft('Nothing has been downloaded yet.') : gets.length ? '<div class="group gets" data-gets></div>' + (asOf() ? soft('As of ' + asOf() + '. The Apple TV doesn’t answer now, it may be asleep.') : '') : soft('Nothing is downloading.')}</div>`;
-const customize = () => `<header><h1>Customize</h1><button type="button" class="main" ${go('page:remote')}>Done</button></header><div class="list grow" data-list style="gap:12px"><h2>Look</h2><div class="looks">${LOOKS.map(([v, n]) => `<button type="button" aria-pressed="${v === look}" ${go('look:' + v)}>${mini(v)}${n}</button>`).join('')}</div><h2>On the remote</h2><div class="group">${PARTS.map(([v, n]) => sw(n, has(v), 'part:' + v, { jump: 'While there is something to skip', get: 'While something is downloading' }[v])).join('')}</div>${has('now') ? `<h2>Tap the title for details</h2>${picks('pills', CARDS, shape, 'shape')}` : ''}<h2>Opening and ending</h2>${picks('pills', LINES, tint, 'tint')}<div class="sample" aria-hidden="true">${rail(tint ? [{ a: 6, z: 14, t: 'OP', c: '#F2C94C' }, { a: 87, z: 95, t: 'ED', c: '#56CCF2' }] : [], 100, 'value="50" max="100" tabindex="-1" style="--p:50%"')}</div>${soft('In the colors of Nuvio, when it knows the times.')}<h2>Phone</h2><div class="group">${sw('Haptic feedback', haptics, 'haptics')}${phone ? sw('Lock rotation', upright, 'upright', 'The remote stays upright when you turn the phone') : ''}${sw('Keep the screen on', awake, 'awake', 'While the Apple TV is connected')}${sw('Dim the screen', dim, 'dim', 'When you don’t touch it, a tap wakes it')}${dim ? `<div class="speed"><span>Dim after</span><button type="button" aria-label="Sooner" ${go('dimmer:-1')} ${dimAt === DIMS[0] ? 'disabled' : ''}>−</button><output>${long(dimAt)}</output><button type="button" aria-label="Later" ${go('dimmer:1')} ${dimAt === DIMS[DIMS.length - 1] ? 'disabled' : ''}>+</button></div>` : ''}${has('gyro') ? `<div class="speed"><span>Gyroscope speed</span><button type="button" aria-label="Slower" ${go('pace:-1')} ${pace <= 1 ? 'disabled' : ''}>−</button><output>${pace}</output><button type="button" aria-label="Faster" ${go('pace:1')} ${pace >= 7 ? 'disabled' : ''}>+</button></div>` : ''}</div>${has('get') ? `<h2>Downloads</h2><button type="button" class="lone" ${go('page:get')}>Show all downloads</button><p class="help">When the Apple TV sleeps, the remote shows how far the downloads were. ${location.protocol === 'https:' ? 'This page came from the internet, so it opens even then.' : 'To open the remote then, it needs the page from the internet: a sleeping Apple TV can’t send its own.'}</p>${location.protocol === 'https:' ? '' : `<button type="button" class="lone" ${go('web:get')}>Use the page from the internet</button>`}` : ''}<h2>Dictation</h2><p class="help">Tap the text field, then the microphone on the phone’s keyboard, and say a command or a title, such as “play The Godfather” or “skip intro”. The phone writes it down, only the text goes to the Apple TV.</p><p class="help">${!to.a ? 'Open this page with the QR code on the Apple TV, it holds the address and the key.' : location.protocol === 'https:' ? 'This page came from the internet, for the gyroscope. Commands go straight to the Apple TV. If the browser asks about the local network, allow it.' : 'This page came from the Apple TV and needs no internet. The Apple TV remembers how you set it up here.'}</p></div>`;
+const customize = () => `<header><h1>Customize</h1><button type="button" class="main" ${go('page:remote')}>Done</button></header><div class="list grow" data-list style="gap:12px"><a class="item link" href="${WEB}setup/" target="_blank" rel="noopener noreferrer"><div><strong>Set up this phone</strong><span class="soft">Home Screen, microphone, gyroscope, and what to do when something doesn’t work</span></div>${svg(D.ri, 20)}</a><h2>Look</h2><div class="looks">${LOOKS.map(([v, n]) => `<button type="button" aria-pressed="${v === look}" ${go('look:' + v)}>${mini(v)}${n}</button>`).join('')}</div><h2>On the remote</h2><div class="group">${PARTS.map(([v, n]) => sw(n, has(v), 'part:' + v, { jump: 'While there is something to skip', get: 'While something is downloading' }[v])).join('')}</div>${has('now') ? `<h2>Tap the title for details</h2>${picks('pills', CARDS, shape, 'shape')}${shape ? `<div class="group">${sw('More like this', alike, 'alike', 'Similar titles under the details, one tap opens them on the TV')}</div>` : ''}` : ''}<h2>Opening and ending</h2>${picks('pills', LINES, tint, 'tint')}<div class="sample" aria-hidden="true">${rail(tint ? [{ a: 6, z: 14, t: 'OP', c: '#F2C94C' }, { a: 87, z: 95, t: 'ED', c: '#56CCF2' }] : [], 100, 'value="50" max="100" tabindex="-1" style="--p:50%"')}</div>${soft('In the colors of Nuvio, when it knows the times.')}<h2>Phone</h2><div class="group">${sw('Haptic feedback', haptics, 'haptics')}${phone ? sw('Lock rotation', upright, 'upright', 'The remote stays upright when you turn the phone') : ''}${sw('Keep the screen on', awake, 'awake', 'While the Apple TV is connected')}${sw('Dim the screen', dim, 'dim', 'When you don’t touch it, a tap wakes it')}${dim ? `<div class="speed"><span>Dim after</span><button type="button" aria-label="Sooner" ${go('dimmer:-1')} ${dimAt === DIMS[0] ? 'disabled' : ''}>−</button><output>${long(dimAt)}</output><button type="button" aria-label="Later" ${go('dimmer:1')} ${dimAt === DIMS[DIMS.length - 1] ? 'disabled' : ''}>+</button></div>` : ''}${has('gyro') ? `<div class="speed"><span>Gyroscope speed</span><button type="button" aria-label="Slower" ${go('pace:-1')} ${pace <= 1 ? 'disabled' : ''}>−</button><output>${pace}</output><button type="button" aria-label="Faster" ${go('pace:1')} ${pace >= 7 ? 'disabled' : ''}>+</button></div>` : ''}</div>${has('get') ? `<h2>Downloads</h2><button type="button" class="lone" ${go('page:get')}>Show all downloads</button><p class="help">When the Apple TV sleeps, the remote shows how far the downloads were. ${location.protocol === 'https:' ? 'This page came from the internet, so it opens even then.' : 'To open the remote then, it needs the page from the internet: a sleeping Apple TV can’t send its own.'}</p>${location.protocol === 'https:' ? '' : `<button type="button" class="lone" ${go('web:get')}>Use the page from the internet</button>`}` : ''}<h2>Dictation</h2><p class="help">Tap the text field, then the microphone on the phone’s keyboard, and say a command or a title, such as “play The Godfather” or “skip intro”. The phone writes it down, only the text goes to the Apple TV.</p><p class="help">${!to.a ? 'Open this page with the QR code on the Apple TV, it holds the address and the key.' : location.protocol === 'https:' ? 'This page came from the internet, for the gyroscope and the microphone. Commands go straight to the Apple TV. If the browser asks about the local network, allow it.' : 'This page came from the Apple TV and needs no internet. The Apple TV remembers how you set it up here.'}</p></div>`;
 
 let dirty = false, drawn = '';
 const typing = () => !!$('#text') && document.activeElement === $('#text'), news = () => { if (typing()) { dirty = true; live(); } else render(); };
@@ -505,13 +538,13 @@ function render(cramped) {
   if (!has('pointer') && !gyro) mode = 'keys'; if (!has('gyro')) gyro = false;
   const w = WIDE.matches && !spun && page !== 'set' && page !== 'get' && !(dozing && page === 'remote'), f = document.activeElement, mark = f && f !== document.body ? (f.id ? '#' + f.id : f.dataset.do ? `[data-do="${f.dataset.do}"]` : f.dataset.k ? `[data-k="${f.dataset.k}"]` : '') : '', words = $('#text') ? $('#text').value : '';
   const scroll = $('[data-list]') && drawn === look + page + season + quality + lang ? $('[data-list]').scrollTop : -1; drawn = look + page + season + quality + lang;
-  if (opened) opened = w || cramped === true ? 'B' : shape;
+  if (opened) opened = w || cramped === true ? 'B' : shape; else chosen = null; const at_ = opened && $('.strip') && [$('.facts') ? $('.facts').scrollTop : 0, $('.strip').scrollLeft];
   app.className = 'look' + look + (w ? ' wide' : '') + (page === 'remote' ? '' : ' away') + (look === 'A' && skips() && has('now') ? ' six' : '') + (opened ? ' open' + opened : '');
-  app.innerHTML = (page === 'set' ? customize() : page === 'get' ? loads() : dozing && page === 'remote' ? nap() : opened === 'B' ? full(w) : VIEW[look](w) + (opened === 'C' ? panel() : '')) + (writing ? `<button type="button" class="veil" aria-label="Close" ${go('write')}></button><div class="sheet">${form()}</div>` : '');
+  app.innerHTML = (page === 'set' ? customize() : page === 'get' ? loads() : dozing && page === 'remote' ? nap() : opened === 'B' ? full(w) : VIEW[look](w) + (opened === 'C' ? panel() : '')) + (writing ? `<button type="button" class="veil" aria-label="Close" ${go('write')}></button><div class="sheet">${form()}</div>` : chosen ? `<button type="button" class="veil" aria-label="Close" ${go('unpick')}></button><div class="sheet" role="dialog" aria-label="${esc(chosen.name)}">${offer(chosen)}</div>` : ''); if (at_) { const f_ = $('.facts'), l_ = $('.strip'); if (f_) f_.scrollTop = at_[0]; if (l_) l_.scrollLeft = at_[1]; }
   if ($('#text')) $('#text').value = words;
   const list = $('[data-list]'); if (list) { if (scroll >= 0) list.scrollTop = scroll; else { const c = $('.cur', list); if (c) list.scrollTop = c.offsetTop - list.offsetTop - 80; } }
   if (mark && $(mark)) $(mark).focus({ preventScroll: true });
-  if (ticks && haptics) for (const x of $$('[data-k],[data-do],.dash,.surface.gyro')) if (!x.closest('[data-list],.chips')) { const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.className = 'tick'; i.tabIndex = -1; i.setAttribute('aria-hidden', 'true'); x.append(i); }
+  if (ticks && haptics) for (const x of $$('[data-k],[data-do],.dash,.surface.gyro')) if (!x.closest('[data-list],.chips,.strip')) { const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.className = 'tick'; i.tabIndex = -1; i.setAttribute('aria-hidden', 'true'); x.append(i); }
   const p = $('[data-pad]'); if (p) hold(p);
   live(); if (opened && opened !== 'B' && !squeeze()) return render(true); seat();
 }
@@ -534,7 +567,7 @@ function fileRows() {
   }
 }
 let dragging = false, goal = 0, scrub = null;
-const wheel = (p, done) => `<svg class="wheel" aria-hidden="true" viewBox="0 0 30 30"><circle cx="15" cy="15" r="13"/><circle class="in" cx="15" cy="15" r="13" pathLength="100" style="--p:${(p || 0) * 100}"/><g transform="translate(3 3)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${done ? '<path d="M8 12.3l2.8 2.8L16 9.500"/>'.replace('00','') : D.get}</g></svg>`;
+const wheel = (p, done) => `<svg class="wheel" aria-hidden="true" viewBox="0 0 30 30"><circle cx="15" cy="15" r="13"/><circle class="in" cx="15" cy="15" r="13" pathLength="100" style="--p:${(p || 0) * 100}"/><g transform="translate(3 3)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${done ? '<path d="M8 12.3l2.8 2.8L16 9.5"/>' : D.get}</g></svg>`;
 function live() {
   document.body.classList.toggle('playing', !!now.plays); document.body.classList.toggle('quiet', !haptics);
   const at = place(), left = now.len ? now.len - at : 0, p = now.len ? at / now.len * 100 + '%' : '0%';
@@ -570,28 +603,30 @@ addEventListener('pointerup', (e) => { if (scrub && e.pointerId === scrub.id) sl
 // ---- what the television tells
 let newest = {}; // what got lost is sent again, and may come after something newer
 function told(m) {
-  if (m.n) { const k = Object.keys(m).find((x) => x !== 'n'); if (m.n < newest[k]) return; newest[k] = m.n; }
+  if (m.n && !m.poster) { const k = Object.keys(m).find((x) => x !== 'n'); if (m.n < newest[k]) return; newest[k] = m.n; }
   if (m.look) dress(m.look);
   let new_ = false; const id = () => JSON.stringify([now.title, now.line, now.name, now.len > 0, now.eps, now.srcs, now.subs, now.jump, now.next, now.pick]), whose = () => JSON.stringify([now.title, now.line, now.name]);
   if (m.get) { for (const g of m.get) { const was = gets.find((o) => o.name === g.name); if (was && was.state !== g.state && (g.state === 'done' || g.state === 'failed')) note((g.state === 'done' ? 'Downloaded: ' : 'Couldn’t be downloaded: ') + g.name, 6000); } new_ = (page === 'set' || page === 'get') && !m.get.length !== !gets.length; gets = m.get; getsAt = Date.now(); kept('gets', JSON.stringify([getsAt, gets])); }
   if (m.no) note(m.no, 5000);
   if (m.files) { const was = files && files.length; files = m.files; if (page === 'get' && !was !== !files.length) new_ = true; }
   if (m.art !== undefined && m.art !== art) { art = m.art; new_ = true; }
-  if (m.now) { const was = id(), was_ = whose(), ep = now.s + ':' + now.e, here = place(), had = now.pick; now = m.now; if (had !== now.pick) { srcs = null; if (page === 'sources') ask(page); } stand(here); if (was !== id()) new_ = true; if (was_ !== whose()) { info = null; if (opened) ask('info'); } if (ep !== now.s + ':' + now.e) { season = now.s ?? null; stand(0); if (['episodes', 'sources', 'subs'].includes(page)) { subs = null; ask(page); } } }
+  if (m.now) { const was = id(), was_ = whose(), ep = now.s + ':' + now.e, here = place(), had = now.pick; now = m.now; if (had !== now.pick) { srcs = null; if (page === 'sources') ask(page); } stand(here); if (was !== id()) new_ = true; if (was_ !== whose()) { info = null; chosen = null; if (opened) ask('info'); } if (ep !== now.s + ':' + now.e) { season = now.s ?? null; stand(0); if (['episodes', 'sources', 'subs'].includes(page)) { subs = null; ask(page); } } }
   if (m.at !== undefined) stand(m.at);
-  if (m.info) { info = m.info; if (opened) new_ = true; }
+  if (m.info) { info = m.info; if (opened) new_ = true; const need = (alike && info.like || []).map((x) => x.id).filter((x) => !posters[x] && !wanted.has(x)); if (need.length) { need.forEach((x) => wanted.add(x)); say({ k: 'posters', v: need }); } }
+  if (m.poster && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(m.poster.src)) { posters[m.poster.id] = m.poster.src; for (const x of $$('[data-poster]')) if (x.dataset.poster === m.poster.id) x.innerHTML = poster(m.poster); }
   if (m.marks) { marks = m.marks.filter((x) => x.z > x.a && /^#[0-9a-f]{6}$/i.test(x.c)); new_ = true; }
   if (m.eps) { eps = m.eps; if (eps.list.length) season = eps.s; else season = null; new_ = true; } if (m.srcs) { srcs = m.srcs; new_ = true; } if (m.subs) { subs = m.subs; new_ = true; }
   if (new_) news(); else live();
 }
 setInterval(() => { if (now.plays && !document.hidden) live(); }, 1000);
 // The lists are long, so they come only when they are open.
-const ask = (v, s) => { if (v === 'episodes') say({ k: 'list', v, s: s ?? undefined }); else if (v === 'sources' || v === 'subs' || v === 'get' || v === 'info') say({ k: 'list', v }); };
+const ask = (v, s) => { if (v === 'episodes') say({ k: 'list', v, s: s ?? undefined }); else if (v === 'sources' || v === 'subs' || v === 'get' || v === 'info') say({ k: 'list', v, like: alike }); };
 
 // ---- how this phone wants its remote: the Apple TV keeps it, the browser too, so that it is right at once
-const outfit = () => ({ look, off: [...off], card: shape, line: tint, haptics, awake, upright, dim, dimAt, pace });
+const outfit = () => ({ look, off: [...off], card: shape, like: alike, line: tint, haptics, awake, upright, dim, dimAt, pace });
 function wear(o) {
   if (LOOKS.some((l) => l[0] === o.look)) look = o.look;
+  if (typeof o.like === 'boolean') alike = o.like;
   if (Array.isArray(o.off)) off = new Set(o.off.filter((v) => PARTS.some((p) => p[0] === v)));
   if (typeof o.haptics === 'boolean') haptics = o.haptics; if (typeof o.awake === 'boolean') awake = o.awake; if (typeof o.upright === 'boolean') upright = o.upright; if (typeof o.dim === 'boolean') dim = o.dim; if (DIMS.includes(o.dimAt)) dimAt = o.dimAt;
   if (CARDS.some((c) => c[0] === o.card)) shape = o.card; if (LINES.some((l) => l[0] === o.line)) tint = o.line;
@@ -641,17 +676,18 @@ const DO = {
   sub(id) { let name = ''; for (const s of subs.list) { s.on = s.id === id; if (s.on) name = s.name; } say({ k: 'sub', v: id }); note(id ? 'Subtitles: ' + name : 'Subtitles off'); render(); },
   lang(i) { lang = [...new Set(subs.list.map((s) => s.lang))][i]; render(); },
   season(v) { season = +v; ask('episodes', season); render(); }, quality(v) { quality = v; render(); },
-  write(how) { writing = !writing; if (!writing && ear) stopEar(); render(); if (writing) { if (how === 'ear' && Ear) DO.ear(); else $('#text').focus(); } },
-  ear() { if (ear) stopEar(); else listen(); }, haptics() { haptics = !haptics; share(); render(); }, awake() { awake = !awake; share(); render(); stay(); }, upright() { upright = !upright; share(); render(); stand_(); }, shape(v) { shape = v; opened = false; share(); render(); }, tint(v) { tint = v; share(); render(); },
+  write(how) { tip = ''; sent_ = false; if (how === 'ear' && !Ear && look === 'D') return DO.ear(); writing = !writing; if (!writing && ear) stopEar(); render(); if (writing) { if (how === 'ear' && Ear) DO.ear(); else $('#text').focus(); } },
+  ear() { if (!Ear) return web('ear'); if (ear) stopEar(); else listen(); }, haptics() { haptics = !haptics; share(); render(); }, awake() { awake = !awake; share(); render(); stay(); }, upright() { upright = !upright; share(); render(); stand_(); }, alike() { alike = !alike; info = null; share(); render(); }, shape(v) { shape = v; opened = false; share(); render(); }, tint(v) { tint = v; share(); render(); },
+  pick(v) { chosen = (info && info.like || []).find((x) => x.id === v) || null; render(); }, unpick() { chosen = null; render(); }, show(v) { const x = chosen; say({ k: 'open', v }); chosen = null; opened = false; render(); if (x) note('Opening ' + x.name + '…'); },
   fold() { opened = false; render(); }, more() { more = !more; render(); }, dim() { dim = !dim; share(); render(); }, dimmer(v) { dimAt = DIMS[Math.min(DIMS.length - 1, Math.max(0, DIMS.indexOf(dimAt) + +v))]; share(); render(); }, pace(v) { pace = Math.min(7, Math.max(1, pace + +v)); share(); render(); },
   async allow() { try { answer = await DeviceOrientationEvent.requestPermission() === 'granted' ? 'Allowed, waiting for the first motion.' : 'Motion is denied. Close the page, open it again and allow it.'; } catch (e) { answer = 'The gyroscope couldn’t be turned on: ' + e.message; } render(); },
 };
 app.addEventListener('click', (e) => { const x = e.target.closest('[data-do]'); if (!x || x.disabled) return; const [n, ...a] = x.dataset.do.split(':'); buzz(30, x); DO[n](...a); });
 app.addEventListener('click', (e) => { const x = e.target.closest('[data-k]'); if (x && !swiped) key(x.dataset.k); });
-app.addEventListener('submit', (e) => { e.preventDefault(); const v = $('#text').value.trim(); if (!v) return; if (!ready()) return note('The Apple TV has to connect first.'); $('#text').value = ''; $('#text').blur(); send(v); });
+app.addEventListener('submit', (e) => { e.preventDefault(); if (ear) return ear.finish(); if (sent_) return; const v = $('#text').value.trim(); if (!v) return; if (!ready()) return note('The Apple TV has to connect first.'); $('#text').value = ''; $('#text').blur(); send(v); });
 app.addEventListener('change', (e) => { if (e.target.matches('[data-seek]')) { say({ k: 'seek', v: +e.target.value }); stand(+e.target.value); live(); } }); // from the keyboard or a screen reader
-const czech = (navigator.languages || []).some((l) => /^cs/i.test(l)); // Czech commands are on trial, whatever language the page is in
-const send = (v) => { say({ k: 'text', v, lang: czech || /[ěščřžůťďň]/i.test(v) ? 'cs' : (navigator.language || 'en').slice(0, 2) }); note('Sent: “' + v + '”'); writing = false; page = 'remote'; render(); };
+const czech = (navigator.languages || []).some((l) => /^cs/i.test(l)); // some commands are known in Czech too, whatever language the page is in
+const send = (v) => { say({ k: 'text', v, lang: czech || /[ěščřžůťďň]/i.test(v) ? 'cs' : (navigator.language || 'en').slice(0, 2) }); page = 'remote'; if (writing) sent_ = true; tip = 'Sent: “' + v + '”'; render(); field(tip, writing ? 1100 : 3500); };
 
 // ---- the browser's own recognizer, one tap and what was said goes out by itself. Only over https, and the browser
 // may send the sound to Apple or Google, so it says that before the first time.
@@ -673,7 +709,7 @@ function listen() {
   if (!warned && !kept('ear')) { warned = true; return note('The browser writes your words down and may send the sound to Apple, Google or Microsoft. Only the text goes to the Apple TV. If that is fine, tap the microphone again.', 0); }
   kept('ear', 1); const worked = !!tab('worked'), me = ear = { finish() { clearTimeout(me.quiet); if (me.r) me.r.stop(); setTimeout(() => { if (ear === me) end(''); }, me.r ? 2000 : 0); } };
   const anew = ['1', '2'].includes(tab('again')); let words = '', step = anew ? 3 : worked ? Math.max(best, asks ? 1 : 0) : 0; tab('again', '0');
-  me.quiet = setTimeout(me.finish, asks && worked && kept('way') !== WAYS[step] ? 20000 : 12000); render(); note('Listening. Say a command or a title.', 0); attempt();
+  me.quiet = setTimeout(me.finish, asks && worked && kept('way') !== WAYS[step] ? 20000 : 12000); tip = ''; sent_ = false; clearTimeout(tipping); note(''); if (look !== 'A') writing = true; render(); if (!$('#said')) note('Listening. Say a command or a title.', 0); attempt();
   async function attempt() {
     shut(); if (me.r) { me.r.onend = me.r.onerror = me.r.onresult = null; me.r.abort(); me.r = null; }
     if (WAYS[step] === 'page' && worked && !anew) { tab('again', '1'); return setTimeout(() => location.reload(), 200); }
@@ -689,7 +725,7 @@ function listen() {
     r.onsoundstart = r.onspeechstart = () => clearTimeout(still);
     r.onresult = (e) => {
       if (!words) { report(worked ? WAYS[step] + ' heard' : 'first heard'); if (worked) { best = step; kept('way', WAYS[step]); } tab('worked', 1); }
-      clearTimeout(still); words = [...e.results].map((x) => x[0].transcript).join(' ').replace(/\s+/g, ' ').trim(); if (words) note('“' + words + '”', 0); clearTimeout(me.quiet); me.quiet = setTimeout(me.finish, 1500); // not every browser notices the end by itself
+      clearTimeout(still); words = [...e.results].map((x) => x[0].transcript).join(' ').replace(/\s+/g, ' ').trim(); if (words) field(words); clearTimeout(me.quiet); me.quiet = setTimeout(me.finish, 1500); // not every browser notices the end by itself
     };
     r.onerror = (e) => { wrong = e.error; };
     r.onend = () => { clearTimeout(still); if (ear !== me || me.r !== r) return; if (!direct && frame && !words && /not-allowed/.test(wrong)) { direct = true; return attempt(); } end(wrong); };
@@ -702,16 +738,16 @@ function listen() {
   function end(wrong) {
     clearTimeout(me.quiet); if (ear !== me) return; ear = null; if (me.r) me.r.onend = null; shut(); misses = words ? 0 : misses + 1; if (misses > 1) kept('way', ''); /* twice nothing: the other ways are tried again */ if (words && ready()) { buzz(); return send(words); } render();
     if (anew && /not-allowed/.test(wrong)) { tab('again', '2'); return note('Tap the microphone and speak.', 0); }
-    note({ 'not-allowed': 'The browser isn’t allowed to use the microphone or speech recognition. Allow them for the browser in the phone’s settings.', 'service-not-allowed': 'This browser doesn’t allow speech recognition. Use the microphone on the keyboard.', 'language-not-supported': 'This browser doesn’t know your language. Use the microphone on the keyboard.', network: 'Speech recognition couldn’t reach the internet.', 'audio-capture': 'No microphone is available.' }[wrong] || (words ? 'The Apple TV disconnected, nothing was sent.' : 'Nothing was heard, try again.'), 9000);
+    note({ 'not-allowed': 'The browser isn’t allowed to use the microphone or speech recognition. Allow them for the browser in the phone’s settings.', 'service-not-allowed': 'This browser doesn’t allow speech recognition. Use the microphone on the keyboard.', 'language-not-supported': 'This browser doesn’t know your language. Use the microphone on the keyboard.', network: 'Speech recognition couldn’t reach the internet.', 'audio-capture': 'No microphone is available.' }[wrong] || (words ? 'The Apple TV disconnected, nothing was sent.' : ''), 9000); if (!wrong && !words || wrong === 'no-speech' || wrong === 'aborted') field('Nothing was heard', 9000);
   }
 }
 
 // ---- the gyroscope needs the internet once: the same page again, over https. Everything else comes from the Apple TV.
 let why = 'gyro';
 function web(v = 'gyro') {
-  why = v; const sleep = v === 'get';
-  $('#nx').textContent = ''; $('#nr').textContent = sleep ? 'While the Apple TV sleeps it can’t send this page to the phone. The same page from the internet opens anyway and shows how far the downloads were.' : 'This is a limit of the phone’s browser, not of Nuvio or the Apple TV: only a page loaded over https may use the gyroscope.'; $('#nt').textContent = sleep ? 'Use the page from the internet?' : 'Turn on the gyroscope?';
-  $('#nl').textContent = 'Motion and commands still go straight to the Apple TV over your home network. They are never sent to GitHub.'; $('#notice').showModal();
+  why = v; const sleep = v === 'get', talk_ = v === 'ear';
+  $('#nx').textContent = ''; $('#nr').textContent = sleep ? 'While the Apple TV sleeps it can’t send this page to the phone. The same page from the internet opens anyway and shows how far the downloads were.' : 'This is a limit of the phone’s browser, not of Nuvio or the Apple TV: only a page loaded over https may use the ' + (talk_ ? 'microphone. Without it, tap the text field and use the microphone on the phone’s keyboard.' : 'gyroscope.'); $('#nt').textContent = sleep ? 'Use the page from the internet?' : talk_ ? 'Turn on the microphone?' : 'Turn on the gyroscope?';
+  $('#nl').textContent = talk_ ? 'The browser writes down what you say, only the text goes straight to the Apple TV over your home network. None of it is sent to GitHub.' : 'Motion and commands still go straight to the Apple TV over your home network. They are never sent to GitHub.'; $('#notice').showModal();
 }
 $('#no').onclick = () => $('#notice').close();
 $('#yes').onclick = async () => {
@@ -801,7 +837,7 @@ addEventListener('pointerup', () => { touched = Date.now(); stay(); }, true); //
 $('#dark').addEventListener('click', () => { touched = Date.now(); document.body.classList.remove('dark'); });
 setInterval(() => { if (from || ear) touched = Date.now(); document.body.classList.toggle('dark', dim && ready() && Date.now() - touched > dimAt * 1000); stay(); }, 1000);
 
-WIDE.addEventListener('change', render); for (const x of ['resize', 'orientationchange']) addEventListener(x, stand_);
+WIDE.addEventListener('change', render); for (const x of ['resize', 'orientationchange', 'pageshow', 'scroll']) addEventListener(x, soon); if (self.visualViewport) for (const x of ['resize', 'scroll']) visualViewport.addEventListener(x, soon); addEventListener('focusout', () => { if (typing()) typed = Date.now(); setTimeout(settle, 750); }); setInterval(() => { if (!document.hidden) settle(); }, 1000);
 stated = state(); render(); stand_(); connect();
 </script>
 </body>

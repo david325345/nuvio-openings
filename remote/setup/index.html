@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0d0d0d">
+<meta name="description" content="Save the Nuvio remote on the Home Screen, allow the microphone and the gyroscope, and what to do when something doesn’t work.">
+<link rel="icon" type="image/png" href="../icon.png">
+<title>Set up your phone · Nuvio Remote</title>
+<style>
+:root{color-scheme:dark;--soft:rgba(255,255,255,.68);--edge:1px solid rgba(255,255,255,.13);--card:#1a1a1c;--ok:#5bd6a5}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px;-webkit-text-size-adjust:100%}
+body{margin:0;background:#0d0d0d;color:#fff;font:400 17px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text",Roboto,"Segoe UI",sans-serif;overflow-wrap:break-word}
+main,.top>div{max-width:760px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left))}
+main{padding-bottom:max(64px,env(safe-area-inset-bottom))}
+h1{font-size:clamp(30px,7vw,42px);line-height:1.12;letter-spacing:-.02em;margin:36px 0 12px;text-wrap:balance}
+h2{font-size:25px;line-height:1.25;letter-spacing:-.01em;margin:56px 0 10px;text-wrap:balance}
+h3{font-size:18px;line-height:1.35;margin:28px 0 6px}
+p{margin:0 0 14px}
+ol,ul{margin:0 0 16px;padding-left:24px}li{margin:0 0 9px}li::marker{color:var(--soft)}
+a{color:#9ccbff;text-underline-offset:3px}
+b{font-weight:650}
+.soft{color:var(--soft)}
+.top{position:sticky;top:0;z-index:2;background:rgba(13,13,13,.94);border-bottom:var(--edge);padding-top:env(safe-area-inset-top)}
+.top>div{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px}
+.top strong{font-size:16px}
+.pick{display:flex;gap:3px;padding:3px;border-radius:24px;background:#222225}
+.pick button{min-height:44px;padding:0 17px;border:0;border-radius:22px;background:none;color:#fff;font:inherit;font-size:15px;font-weight:600;line-height:1;cursor:pointer}
+.pick button[aria-pressed=true]{background:#fff;color:#000}
+:focus-visible{outline:3px solid #9ccbff;outline-offset:2px}
+[data-on=ios] [data-os=android],[data-on=android] [data-os=ios]{display:none}
+.note{padding:14px 18px;border:var(--edge);border-radius:16px;background:var(--card);margin:0 0 18px}.note>:last-child{margin-bottom:0}
+nav ol{columns:2 250px;column-gap:32px}nav li{break-inside:avoid;margin-bottom:6px}
+.scroll{overflow-x:auto;margin:0 0 18px;border:var(--edge);border-radius:16px}
+table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.4}td,thead th{width:21%}
+th,td{padding:11px clamp(9px,2.6vw,16px);text-align:left;vertical-align:top;border-top:var(--edge)}thead th{border-top:0;background:var(--card);font-weight:650}tbody th{font-weight:400}
+.y{color:var(--ok);font-weight:650}
+figure{margin:22px 0}figure img{display:block;width:100%;height:auto;border-radius:18px;border:var(--edge)}figcaption{margin-top:9px;color:var(--soft);font-size:15px;line-height:1.45}
+details{border-top:var(--edge)}details:last-of-type{border-bottom:var(--edge)}
+summary{padding:15px 4px;font-weight:600;cursor:pointer;min-height:48px}details>div{padding:0 4px 6px}
+@media (max-width:420px){.top strong{display:none}.top>div{justify-content:center}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body data-on="ios">
+<div class="top"><div><strong>Nuvio Remote</strong><div class="pick" role="group" aria-label="Your phone"><button type="button" data-to="ios" aria-pressed="true">iPhone, iPad</button><button type="button" data-to="android" aria-pressed="false">Android</button></div></div></div>
+<main>
+<h1>Set up your phone as the remote</h1>
+<p>The Nuvio remote is a web page, so there is nothing to install. Scan a code on the TV and it works. The steps here save it on your Home Screen like an app and turn on the microphone and the gyroscope.</p>
+<div class="note"><p><b>In short:</b> scan the code on the TV, tap the microphone or <b>Gyroscope</b> in the remote, choose <b>Continue over the internet</b>, and only then save the page on your Home Screen.</p></div>
+<nav aria-label="On this page"><ol>
+<li><a href="#tv">On the Apple TV</a></li>
+<li><a href="#connect">Connect the phone</a></li>
+<li><a href="#internet">Microphone and gyroscope</a></li>
+<li><a href="#icon">Save it on the Home Screen</a></li>
+<li><a href="#allow">What to allow</a></li>
+<li><a href="#speak">Speak to Nuvio</a></li>
+<li><a href="#yours">Make it yours</a></li>
+<li><a href="#help">When something doesn’t work</a></li>
+<li><a href="#privacy">What goes where</a></li>
+</ol></nav>
+
+<h2 id="tv">1. On the Apple TV</h2>
+<ol>
+<li>In Nuvio open <b>Settings › Layout &amp; Discovery › Phone Remote</b>.</li>
+<li>Turn on <b>Phone Remote</b>. It is off until you do.</li>
+<li>Select <b>Open on Phone</b>. A QR code appears.</li>
+</ol>
+<p>The remote controls Nuvio, not the whole Apple TV. Nuvio has to be open on the TV.</p>
+
+<h2 id="connect">2. Connect the phone</h2>
+<ol>
+<li>Connect the phone to the same home network as the Apple TV. Mobile data or a guest network won’t do.</li>
+<li>Point the phone’s camera at the code and tap the link.</li>
+<li>The remote opens in your browser, and the TV says <b>Phone connected</b>. A green dot on the phone means the same.</li>
+</ol>
+<p>The code holds the key to your Apple TV. Show it only to people who may control it, and don’t post a photo of it.</p>
+
+<h2 id="internet">3. Microphone and gyroscope</h2>
+<p>The page you have just opened came straight from the Apple TV. Browsers let only pages loaded over <b>https</b> use the microphone button and the gyroscope, and an Apple TV can’t offer that. So for those two the same page is on GitHub.</p>
+<ol>
+<li>In the remote tap the <b>microphone</b> or <b>Gyroscope</b>.</li>
+<li>Read the question and tap <b>Continue over the internet</b>.</li>
+<li>The remote looks the same, but its address now starts with <b>david325345.github.io</b>. Your look and settings stay: the Apple TV remembers them for each phone.</li>
+</ol>
+<p>If you don’t want either of them, skip this step. Everything else works without the internet. The page from the TV and the page from the web compared:</p>
+<div class="scroll"><table>
+<thead><tr><th scope="col" style="width:auto">What works</th><th scope="col">From the TV</th><th scope="col">From the web</th></tr></thead>
+<tbody>
+<tr><th scope="row">Arrows, pointer, playback, episodes, sources, subtitles, downloads</th><td class="y">Yes</td><td class="y">Yes</td></tr>
+<tr><th scope="row">Typing, and the microphone on the phone’s keyboard</th><td class="y">Yes</td><td class="y">Yes</td></tr>
+<tr><th scope="row">Microphone button in the remote</th><td>No</td><td class="y">Yes</td></tr>
+<tr><th scope="row">Gyroscope</th><td>No</td><td class="y">Yes</td></tr>
+<tr><th scope="row">Opens without the internet</th><td class="y">Yes</td><td>No</td></tr>
+<tr><th scope="row">Opens while the Apple TV sleeps, to see how far the downloads were</th><td>No</td><td class="y">Yes</td></tr>
+</tbody></table></div>
+
+<h2 id="icon">4. Save it on the Home Screen</h2>
+<p>An icon opens the remote without the browser’s address bar, so more of it fits on the display. The icon opens <b>the page you saved</b>: do step 3 first if you want the microphone or the gyroscope.</p>
+<div data-os="ios">
+<h3>Safari</h3>
+<ol>
+<li>With the remote open, tap the <b>Page Menu</b> button in the address bar and then <b>Share</b>. If your tabs are set to Bottom or Top, tap the <b>Share</b> button right away.</li>
+<li>Scroll down and tap <b>Add to Home Screen</b>. If it isn’t there, tap <b>Edit Actions</b> at the end and add it.</li>
+<li>Leave <b>Open as Web App</b> on and tap <b>Add</b>.</li>
+</ol>
+<h3>Edge, Chrome and others</h3>
+<p>Open the browser’s share menu and choose <b>Add to Home Screen</b>. If the browser doesn’t offer it, open the remote in Safari: scan the code again and pick Safari, or copy the whole address.</p>
+</div>
+<div data-os="android">
+<h3>Chrome</h3>
+<ol>
+<li>With the remote open, tap <b>More</b> (the three dots).</li>
+<li>Tap <b>Install and create shortcut</b> and follow what Chrome offers. In some versions the item is called <b>Add to Home screen</b>.</li>
+</ol>
+<p class="soft">Other browsers have a similar item in their menu. The remote was tried mostly on an iPhone; on Android some names may differ.</p>
+</div>
+<p>Copying the address by hand? Take all of it, with everything after the <b>#</b>. That part tells the page where your Apple TV is.</p>
+
+<h2 id="allow">5. What to allow</h2>
+<p>The phone asks only when you first use something. If you refused, this is where to change it.</p>
+<div data-os="ios">
+<h3>Microphone</h3>
+<p>Tap <b>Allow</b> when the phone asks about the microphone and about speech recognition. <b>The icon on the Home Screen asks again each time you open it.</b> That is how iPhone treats every saved web page and the remote can’t change it. Once you allow it, you can give one command after another.</p>
+<p>In Safari itself the answer can be kept: with the remote open, tap the <b>Page Menu</b> button, then <b>Website Settings › Microphone › Allow</b>.</p>
+<h3>Dictation</h3>
+<p>Speech is written down by the iPhone, so Dictation or Siri has to be on: <b>Settings › General › Keyboard › Enable Dictation</b>.</p>
+<h3>Gyroscope</h3>
+<p>Tap <b>Allow</b> when the phone asks about motion and orientation. If you refused, close the page or the saved icon completely, open it again and tap <b>Gyroscope</b> once more.</p>
+<h3>Local network</h3>
+<p>If the phone asks whether the browser may find devices on your local network, allow it. Without it the remote can’t reach the TV. To change it later: <b>Settings › Privacy &amp; Security › Local Network</b>, and turn on your browser if it is in the list.</p>
+<h3>Vibration</h3>
+<p>The phone vibrates under your finger only with <b>Settings › Sounds &amp; Haptics › System Haptics</b> on.</p>
+</div>
+<div data-os="android">
+<h3>Microphone and motion sensors</h3>
+<p>Tap <b>Allow</b> when Chrome asks. To change it later: with the remote open tap <b>More</b>, then <b>Site controls › Permissions</b>, and the permission. <b>Reset permissions</b> makes Chrome ask again.</p>
+<h3>Local network</h3>
+<p>If Chrome asks whether the page may connect to devices on your local network, allow it. To change it for all sites: Chrome’s <b>Settings › Site settings › Local network access</b>.</p>
+</div>
+
+<h2 id="speak">6. Speak to Nuvio</h2>
+<p>Tap the microphone, wait for <b>Listening</b>, and say a command or a title: “play The Godfather”, “skip intro”, “pause”, “what’s on tomorrow”. When you stop, it is sent by itself.</p>
+<ul>
+<li>The words show on the phone first, so you see what was understood.</li>
+<li>Commands are understood in <b>English</b>, and the most common ones in <b>Czech</b>. A title you can say in any language your phone writes down.</li>
+<li>No microphone button, or you don’t want the page from the internet? Tap the text field and use the <b>microphone on the phone’s keyboard</b>, then <b>Send</b>.</li>
+</ul>
+
+<h2 id="yours">7. Make it yours</h2>
+<figure><img src="looks.jpg" width="1600" height="850" alt="The remote in its four looks: Classic, Buttons, Touch and Player" loading="lazy"><figcaption>Classic, Buttons, Touch and Player. The button with sliders at the top opens Customize.</figcaption></figure>
+<p>Tap the <b>sliders</b> at the top of the remote to open <b>Customize</b>:</p>
+<ul>
+<li><b>Look</b>: Classic, Buttons, Touch or Player.</li>
+<li><b>On the remote</b>: switch off what you don’t use, for example Sources, Pointer or Skip 10 seconds.</li>
+<li><b>Tap the title for details</b>: the description, quality, sound and subtitles of what is playing, in place, full screen, in a panel, or not at all. <b>More like this</b> adds similar titles; tap one and it asks before it opens on the TV.</li>
+<li><b>Opening and ending</b>: how they are marked on the line you seek on.</li>
+<li><b>Phone</b>: haptic feedback, <b>Lock rotation</b>, keeping the screen on, dimming it after a while, and the speed of the gyroscope.</li>
+</ul>
+<p>Each phone in the family has its own look.</p>
+
+<h2 id="help">8. When something doesn’t work</h2>
+<details><summary>It says Connecting and nothing happens</summary><div><ul>
+<li>Is Nuvio open on the TV, and is <b>Phone Remote</b> on in its settings?</li>
+<li>Is the phone on the same Wi-Fi as the Apple TV? A guest network keeps devices apart, and so do two routers one behind the other.</li>
+<li>Turn off a VPN on the phone for a moment.</li>
+<li>Check <a href="#allow">Local network</a>.</li>
+<li>It worked before and stopped? The Apple TV may have got another address from the router, or somebody selected <b>Forget All Phones</b>. Open the QR code on the TV and scan it again; an icon on the Home Screen has to be saved again too. If it happens often, give the Apple TV a fixed address in the router.</li>
+</ul></div></details>
+<details><summary>The microphone or the gyroscope asks about the internet</summary><div><p>You have the page from the Apple TV. Tap <b>Continue over the internet</b>, see <a href="#internet">step 3</a>. If the icon on your Home Screen asks every time, it was saved too early: delete it, do step 3 and save it again.</p></div></details>
+<details data-os="ios"><summary>The iPhone asks about the microphone every time</summary><div><p>From the icon on the Home Screen it always will, once for each opening. Leave the remote open in the background and it doesn’t ask again until the phone closes it. Or use the remote in Safari, where the answer <a href="#allow">can be kept</a>.</p></div></details>
+<details><summary>It says Nothing was heard</summary><div><p>Wait for <b>Listening</b> before you speak. If it happens again, close the remote and open it, and check that Dictation is on. The microphone on the phone’s keyboard works whatever the browser does.</p></div></details>
+<details><summary>This browser doesn’t allow speech recognition</summary><div><p>Not every browser can do it. Use the microphone on the phone’s keyboard, or open the remote in <span data-os="ios">Safari</span><span data-os="android">Chrome</span>.</p></div></details>
+<details><summary>The gyroscope’s arrow doesn’t move</summary><div><p>Allow motion, see <a href="#allow">What to allow</a>. Then hold a finger on the circle and turn the phone; the arrow moves only while you hold it. Too slow or too fast? <b>Customize › Gyroscope speed</b>.</p></div></details>
+<details><summary>The top or the bottom of the remote is cut off</summary><div><p>Turn the phone and back, or close the remote and open it again. Saved on the Home Screen it has the whole display for itself. Turning by accident? <b>Customize › Lock rotation</b>.</p></div></details>
+<details><summary>The screen goes dark</summary><div><p>That is <b>Customize › Dim the screen</b>. One tap wakes it, and that tap doesn’t press anything. You can set the time or turn it off.</p></div></details>
+<details><summary>No Skip Intro, no marks, no similar titles</summary><div><p>The remote shows what Nuvio knows. Skip Intro and the marks need known times of the opening. <b>More like this</b> needs a source of recommendations in Nuvio’s settings, the same one the title’s page on the TV uses, for example TMDB.</p></div></details>
+<details><summary>I don’t want the phone to control the TV any more</summary><div><p>Select <b>Forget All Phones</b> below <b>Open on Phone</b> on the Apple TV. The QR code changes, and only phones that scan the new one can connect. To keep every phone out, turn off <b>Phone Remote</b>.</p></div></details>
+
+<h2 id="privacy">9. What goes where</h2>
+<ul>
+<li><b>Your presses</b> go from the phone straight to the Apple TV over your home network, encrypted. No server in between.</li>
+<li><b>The page from the internet</b> is loaded from GitHub, which sees your IP address as any website does. The key and the address of your Apple TV are after the <b>#</b>, a part browsers never send.</li>
+<li><b>What you say</b> is written down by your phone or browser, which may use Apple, Google or Microsoft for it. Only the text goes to the Apple TV.</li>
+<li><b>Pictures and titles</b> come from the Apple TV. Addresses of your streams and add-ons never go to the phone.</li>
+</ul>
+<p class="soft">The steps for iPhone follow Apple’s guides to <a href="https://support.apple.com/en-us/guide/iphone/iphea86e5236/ios">web apps</a> and the <a href="https://support.apple.com/102229">local network</a>, those for Android Google’s help on <a href="https://support.google.com/chrome/answer/114662?hl=en&amp;co=GENIE.Platform%3DAndroid">site permissions</a> and <a href="https://support.google.com/chrome/answer/9658361?hl=en&amp;co=GENIE.Platform%3DAndroid">web apps</a>.</p>
+</main>
+<script>
+const pick = (v) => { document.body.dataset.on = v; for (const b of document.querySelectorAll('.pick button')) b.setAttribute('aria-pressed', b.dataset.to === v); };
+for (const b of document.querySelectorAll('.pick button')) b.onclick = () => pick(b.dataset.to);
+if (/Android/i.test(navigator.userAgent)) pick('android');
+</script>
+</body>
+</html>
