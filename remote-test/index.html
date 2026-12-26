@@ -157,6 +157,7 @@ input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:3px;ba
 input[type=range]::-moz-range-track{height:5px;border-radius:3px;background:linear-gradient(to right,#fff var(--p,0%),rgba(255,255,255,.22) var(--p,0%))}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;margin-top:-6px;border-radius:50%;background:#fff}
 input[type=range]::-moz-range-thumb{width:17px;height:17px;border:0;border-radius:50%;background:#fff}
+[data-seek]{pointer-events:none}.time,.now,.who,.slides,.slides body{touch-action:none}.time,.now,.who{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.slide{position:relative;height:20px;margin:-4px 0 -6px}.slide::before{content:'';position:absolute;inset:-6px 0}.slide input{display:block;height:20px}@media (max-width:700px){.wide .foot button{font-size:13px;gap:5px;padding:0 2px}}.slides [data-seek]::-webkit-slider-thumb{box-shadow:0 0 0 6px rgba(255,255,255,.2)}
 .deck{display:flex;align-items:center;justify-content:space-evenly}
 .deck .pp{width:calc(var(--c)*1.25);height:calc(var(--c)*1.25);background:#fff;color:#000;border-color:#fff}
 
@@ -208,7 +209,7 @@ dialog .main,dialog .lone{height:50px;font-size:16px}
 .veil{position:fixed;inset:0;background:rgba(0,0,0,.55);border-radius:0}
 .sheet{grid-template-columns:minmax(0,1fr);position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:620px;padding:8px 16px max(16px,var(--sb));border-top:var(--edge);border-radius:26px 26px 0 0;background:#1c1c1e;display:grid;gap:12px}
 #toast{position:fixed;left:50%;bottom:calc(var(--b) + 34px);transform:translateX(-50%);width:max-content;max-width:min(88vw,440px);padding:9px 18px;border-radius:21px;background:#f2f2f4;color:#000;font-size:14px;line-height:20px;font-weight:600;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.5);pointer-events:none}
-#toast:empty{display:none}
+#toast.over{bottom:auto;transform:translateY(-50%);max-width:none;box-sizing:border-box;padding:4px 10px;border-radius:12px;font-size:13px;line-height:17px;max-height:42px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;text-align:left;box-shadow:none}#toast:empty{display:none!important}
 .tick{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;z-index:1}
 .dash .tick{inset:-20%;width:140%;height:140%;pointer-events:auto}
 .pad:not(.gyro) .dash .tick,.quiet .tick{display:none}
@@ -392,7 +393,7 @@ const VIEW = {
     return w ? cols(room.replace('room', 'room grow') + hint(), tabHead() + (allow() ? '' : card()) + modes + allow() + keys() + write) : tabHead() + card() + modes + allow() + (must() ? hint() : '') + `<div class="mid grow">${room}${must() ? '' : hint()}${keys()}</div>` + write;
   },
   B(w) {
-    const head = slim(has('text') ? b(Ear ? 'Speak or type' : 'Type', svg(Ear ? D.mic : D.type, 21), go('write:ear'), 'round small') : '') + getting(), t = names().slice(1);
+    const head = slim(has('text') ? b(Ear ? 'Speak or type' : 'Type', svg(Ear ? D.mic : D.type, 21), go('write:ear'), 'round small') : '') + (has('now') ? slide() : '') + getting(), t = names().slice(1);
     if (page !== 'remote') return sheetPage(w);
     const n = nextBtn(27, 'block'), s = skips(), play = (c) => playBtn(29, 'block' + c);
     const three = b('Back', svg(D.back, 28), k('back'), 'block') + b('Home', svg(D.home, 28), k('home'), 'block');
@@ -420,7 +421,8 @@ const VIEW = {
     return w ? cols(allow() + small, top + (page === 'remote' ? hint() : '')) : (now.title && has('now') ? `<div class="art">${pic()}</div>` : '') + top + (page === 'remote' ? allow() : '') + small + (page === 'remote' && holding() ? hint() : '');
   },
 };
-const card = () => has('now') ? `<section class="now" aria-label="Now playing"><div>${now.title ? `<div class="pic">${pic()}</div>` : ''}${who()}${look === 'A' && skips() ? playBtn(20) : ''}${jump() || nextBtn(20)}</div>${getting()}${now.len ? '<div class="bar"><i></i></div>' : ''}</section>` : jump() + getting();
+const slide = () => now.len ? '<div class="slide"><input type="range" min="0" step="1" aria-label="Position" data-seek></div>' : '';
+const card = () => has('now') ? `<section class="now" aria-label="Now playing"><div>${now.title ? `<div class="pic">${pic()}</div>` : ''}${who()}${look === 'A' && skips() ? playBtn(20) : ''}${jump() || nextBtn(20)}</div>${getting()}${slide()}</section>` : jump() + getting();
 const keys = () => `<div class="keys">${b('Back', svg(D.back, 25), k('back'), '')}${skip(0, 27, 'extra')}${playBtn(24, '')}${skip(1, 27, 'extra')}${b('Home', svg(D.home, 25), k('home'), '')}</div>`;
 const sheetPage = (w) => { const head = `<header>${picks('tabs', names().slice(1), page, 'page')}${b('Close', svg(D.close), go('page:remote'), 'bare')}</header>`; return w ? cols(lists().replace(/<button type="button" class="next".*$/, ''), head + (now.title || now.pick ? `<div class="who"><b>${esc(now.title || now.pick)}</b><span data-line></span></div>` : '') + keys()) : head + lists(); };
 const mini = (n) => { const c = '#8d8d92', r = (x, y, w, h, q) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${q}" fill="${c}"/>`, o = (x, y, q, f = c) => `<circle cx="${x}" cy="${y}" r="${q}" fill="${f}"/>`; return `<svg aria-hidden="true" width="60" height="102" viewBox="0 0 60 102">${{ A: r(8, 8, 44, 10, 3) + r(8, 22, 44, 6, 3) + o(30, 51, 18) + o(30, 51, 6, '#fff') + r(8, 75, 12.5, 7, 3.5) + r(23.7, 75, 12.5, 7, 3.5) + r(39.5, 75, 12.5, 7, 3.5) + r(8, 86, 44, 6, 3), B: r(8, 8, 28, 4, 2) + o(30, 34, 17) + o(30, 34, 9, '#fff') + o(20, 62, 6) + o(40, 62, 6) + o(20, 77, 6) + r(34, 70, 12, 22, 6) + r(22, 96, 16, 2, 1), C: r(8, 8, 28, 4, 2) + r(8, 17, 44, 62, 8) + o(36, 44, 7, '#fff') + r(8, 84, 44, 10, 5), D: r(8, 8, 44, 24, 4) + r(8, 36, 44, 2, 1) + o(14, 46, 4) + o(30, 46, 5.5, '#fff') + o(46, 46, 4) + r(8, 55, 44, 6, 3) + o(30, 79, 14) + o(30, 79, 5, '#fff') }[n]}</svg>`; };
@@ -436,7 +438,7 @@ let dirty = false, drawn = '';
 const typing = () => !!$('#text') && document.activeElement === $('#text'), news = () => { if (typing()) { dirty = true; live(); } else render(); };
 app.addEventListener('focusout', () => setTimeout(() => { if (dirty && !from && !typing()) render(); }, 350));
 function render() {
-  if (from) { dirty = true; return; } dirty = false; dozing = asleep(); // never under a finger
+  if (from || dragging) { dirty = true; return; } dirty = false; dozing = asleep(); // never under a finger
   if (page === 'episodes' && !canEps() || page === 'sources' && !canSrc() || page === 'subs' && !canSub()) page = 'remote';
   if (!has('pointer') && !gyro) mode = 'keys'; if (!has('gyro')) gyro = false;
   const w = WIDE.matches && page !== 'set' && page !== 'get' && !(dozing && page === 'remote'), f = document.activeElement, mark = f && f !== document.body ? (f.id ? '#' + f.id : f.dataset.do ? `[data-do="${f.dataset.do}"]` : f.dataset.k ? `[data-k="${f.dataset.k}"]` : '') : '', words = $('#text') ? $('#text').value : '';
@@ -448,7 +450,7 @@ function render() {
   if (mark && $(mark)) $(mark).focus({ preventScroll: true });
   if (ticks && haptics) for (const x of $$('[data-k],[data-do],.dash,.surface.gyro')) if (!x.closest('[data-list],.chips')) { const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.className = 'tick'; i.tabIndex = -1; i.setAttribute('aria-hidden', 'true'); x.append(i); }
   const p = $('[data-pad]'); if (p) hold(p);
-  live();
+  live(); seat();
 }
 const clock = (s) => { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
 // The Apple TV says every two seconds where the video is, in between the page counts by itself.
@@ -468,21 +470,38 @@ function fileRows() {
     files.forEach((g, i) => { const o = x.children[i], n = $('.num', o), p = $('.bar', o); if (n) n.textContent = told_(g); if (p) p.style.setProperty('--p', (g.part || 0) * 100 + '%'); });
   }
 }
-let dragging = false;
+let dragging = false, goal = 0, scrub = null;
 const wheel = (p, done) => `<svg class="wheel" aria-hidden="true" viewBox="0 0 30 30"><circle cx="15" cy="15" r="13"/><circle class="in" cx="15" cy="15" r="13" pathLength="100" style="--p:${(p || 0) * 100}"/><g transform="translate(3 3)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${done ? '<path d="M8 12.3l2.8 2.8L16 9.500"/>'.replace('00','') : D.get}</g></svg>`;
 function live() {
   document.body.classList.toggle('playing', !!now.plays); document.body.classList.toggle('quiet', !haptics);
   const at = place(), left = now.len ? now.len - at : 0, p = now.len ? at / now.len * 100 + '%' : '0%';
-  for (const x of $$('.now .bar i,.item .bar i')) x.style.setProperty('--p', p);
-  for (const x of $$('[data-line]')) x.textContent = !now.title ? now.pick ? 'Choose a source' : 'Nothing playing' : [now.line, !now.plays ? 'Paused' : now.len ? Math.ceil(left / 60) + ' min left' : 'Playing'].filter(Boolean).join(' · ');
+  for (const x of $$('.item .bar i')) x.style.setProperty('--p', p);
+  for (const x of $$('[data-line]')) x.textContent = !now.title ? now.pick ? 'Choose a source' : 'Nothing playing' : dragging ? [clock(goal) + ' of ' + clock(now.len)] : [now.line, !now.plays ? 'Paused' : now.len ? Math.ceil(left / 60) + ' min left' : 'Playing'].filter(Boolean).join(' · ');
   for (const x of $$('[data-keep]')) x.textContent = now.pick ? 'The list on your TV. Tap a source to play it.' : `The new source continues where you are, at ${clock(at)}.`;
   const run = gets.filter((o) => !['done', 'failed'].includes(o.state)), g = run[0] || gets[0], more = (run[0] ? run : gets).length - 1;
   for (const x of $$('[data-get]')) { x.parentElement.hidden = !g; if (g) x.innerHTML = `${wheel(g.state === 'done' ? 1 : g.part, g.state === 'done')}<b>${esc(g.name)}${more > 0 ? ' and ' + more + ' more' : ''}</b><span class="num">${esc(how(g) + (asOf() ? ' at ' + asOf() : ''))}</span>`; }
   for (const x of $$('[data-gets]')) x.innerHTML = loadRows(gets);
   if (files) fileRows();
-  if (dragging || !now.len) return; const r = $('[data-seek]'); if (r) { r.max = now.len; r.value = at; times(at); }
+  if (dragging || !now.len) return; for (const r of $$('[data-seek]')) { r.max = now.len; r.value = at; } times(at);
 }
-function times(v) { const r = $('[data-seek]'); r.style.setProperty('--p', v / now.len * 100 + '%'); r.setAttribute('aria-valuetext', clock(v)); $('[data-at]').textContent = clock(v); $('[data-rest]').textContent = '−' + clock(now.len - v); }
+function times(v) {
+  for (const r of $$('[data-seek]')) { r.style.setProperty('--p', v / now.len * 100 + '%'); r.setAttribute('aria-valuetext', clock(v)); }
+  for (const x of $$('[data-at]')) x.textContent = clock(v); for (const x of $$('[data-rest]')) x.textContent = '−' + clock(now.len - v);
+}
+// The finger moves the place by as much as it moves itself, from anywhere on the title or the progress: nothing jumps by a mere tap.
+const slideTo = (v) => { goal = Math.max(0, Math.min(now.len, v)); for (const r of $$('[data-seek]')) r.value = goal; times(goal); live(); };
+const slid = (go_) => { const was = dragging; dragging = false; scrub = null; document.body.classList.remove('slides'); if (was && go_) { say({ k: 'seek', v: Math.round(goal) }); stand(goal); } live(); if (dirty) news(); };
+app.addEventListener('pointerdown', (e) => {
+  if (scrub || !now.len || from || e.button || !e.target.closest('.now,.time,.who,.slide') || e.target.closest('button')) return;
+  const bar = e.target.closest('.time,.slide') && $('[data-seek]').getBoundingClientRect(); scrub = { id: e.pointerId, x: e.clientX, y: e.clientY, at: place(), wide: ($('[data-seek]') || app).getBoundingClientRect().width };
+  if (bar && e.pointerType === 'mouse') { dragging = true; scrub.at = (e.clientX - bar.x) / bar.width * now.len; document.body.classList.add('slides'); slideTo(scrub.at); }
+});
+addEventListener('pointermove', (e) => {
+  if (!scrub || e.pointerId !== scrub.id) return; const x = e.clientX - scrub.x, y = e.clientY - scrub.y;
+  if (!dragging) { if (Math.abs(x) < 7 || Math.abs(x) < Math.abs(y)) return; dragging = true; scrub.x = e.clientX; scrub.at = place(); document.body.classList.add('slides'); return slideTo(scrub.at); }
+  slideTo(scrub.at + x / scrub.wide * now.len);
+});
+addEventListener('pointerup', (e) => { if (scrub && e.pointerId === scrub.id) slid(true); }); addEventListener('pointercancel', (e) => { if (scrub && e.pointerId === scrub.id) slid(false); });
 
 // ---- what the television tells
 let newest = {}; // what got lost is sent again, and may come after something newer
@@ -516,7 +535,26 @@ const asOf = () => stated && getsAt ? new Date(getsAt).toLocaleTimeString([], { 
 const plain = JSON.stringify(outfit()); try { wear(JSON.parse(kept('outfit') || '{}')); } catch {}
 function dress(o) { const was = JSON.stringify(outfit()); if (!o.look) { if (was !== plain) share(); return; } wear(o); const is = JSON.stringify(outfit()); kept('outfit', is); if (is !== was) news(); }
 const share = () => { const v = outfit(); kept('outfit', JSON.stringify(v)); say({ k: 'look', me, v }); };
-let clean = 0; const note = (t, ms = 3500) => { clearTimeout(clean); $('#toast').textContent = t; if (ms) clean = setTimeout(() => { $('#toast').textContent = ''; }, ms); };
+let clean = 0, brief = false;
+// A notice takes the title's place. What is too long for it goes where it covers the fewest buttons, the lower the better.
+function seat() {
+  const n = $('#toast'), w = $('#app .who'), q = w && w.getBoundingClientRect(), art = w && w.previousElementSibling; n.className = ''; n.style.cssText = ''; if (!n.textContent) return;
+  if (q && q.width < 130 && art && art.matches('.pic')) { const more = q.x - art.getBoundingClientRect().x; q.x -= more; q.width += more; } // a small phone: the picture's place too
+  const over = () => { n.className = 'over'; n.style.left = q.x + 'px'; n.style.width = q.width + 'px'; n.style.top = q.y + q.height / 2 + 'px'; };
+  if (q && q.width > 70) { over(); if (n.scrollHeight <= n.clientHeight + 1) return; n.className = ''; n.style.cssText = ''; }
+  const { width, height } = n.getBoundingClientRect(), pad = getComputedStyle(app), left = (innerWidth - width) / 2, top = parseFloat(pad.paddingTop) || 8;
+  const taken = $$('button,input:not(.tick)', app).filter((x) => !x.matches('.veil')).map((x) => [x.getBoundingClientRect(), x.closest('[data-list]') ? .2 : x.dataset.do === 'ear' ? 9 : 1]);
+  let best = Infinity, at = top;
+  for (let y = top; y + height < innerHeight - 8; y += 4) {
+    const c = taken.reduce((a, [o, much]) => a + Math.max(0, Math.min(o.right, left + width) - Math.max(o.left, left)) * Math.max(0, Math.min(o.bottom + 4, y + height) - Math.max(o.top - 4, y)) * much, 0);
+    if (c <= best) { best = c; at = y; }
+  }
+  if (best && (brief || ear) && q && q.width > 70) return over();
+  n.style.top = at + 'px'; n.style.bottom = 'auto';
+}
+addEventListener('resize', seat);
+app.addEventListener('pointerdown', () => { if (!brief && !ear) note(''); }); // a long one stays until the next touch
+ const note = (t, ms = 3500) => { clearTimeout(clean); $('#toast').textContent = t; brief = ms > 0; seat(); if (ms) clean = setTimeout(() => { $('#toast').textContent = ''; }, ms); };
 
 // ---- buttons
 const ticks = !navigator.vibrate && 'switch' in HTMLInputElement.prototype, flip = document.createElement('label'); flip.style.cssText = 'position:fixed;left:-99px;opacity:0'; flip.setAttribute('aria-hidden', 'true'); flip.innerHTML = '<input type="checkbox" switch tabindex="-1">'; document.body.append(flip);
@@ -537,14 +575,13 @@ const DO = {
   lang(i) { lang = [...new Set(subs.list.map((s) => s.lang))][i]; render(); },
   season(v) { season = +v; ask('episodes', season); render(); }, quality(v) { quality = v; render(); },
   write(how) { writing = !writing; if (!writing && ear) stopEar(); render(); if (writing) { if (how === 'ear' && Ear) DO.ear(); else $('#text').focus(); } },
-  ear() { if (ear) stopEar(); else if (deaf) { $('#text').focus(); note(KEYS); } else listen(); }, haptics() { haptics = !haptics; share(); render(); }, awake() { awake = !awake; share(); render(); stay(); }, dim() { dim = !dim; share(); render(); }, dimmer(v) { dimAt = DIMS[Math.min(DIMS.length - 1, Math.max(0, DIMS.indexOf(dimAt) + +v))]; share(); render(); }, pace(v) { pace = Math.min(7, Math.max(1, pace + +v)); share(); render(); },
+  ear() { if (ear) stopEar(); else listen(); }, haptics() { haptics = !haptics; share(); render(); }, awake() { awake = !awake; share(); render(); stay(); }, dim() { dim = !dim; share(); render(); }, dimmer(v) { dimAt = DIMS[Math.min(DIMS.length - 1, Math.max(0, DIMS.indexOf(dimAt) + +v))]; share(); render(); }, pace(v) { pace = Math.min(7, Math.max(1, pace + +v)); share(); render(); },
   async allow() { try { answer = await DeviceOrientationEvent.requestPermission() === 'granted' ? 'Allowed, waiting for the first motion.' : 'Motion is denied. Close the page, open it again and allow it.'; } catch (e) { answer = 'The gyroscope couldn’t be turned on: ' + e.message; } render(); },
 };
 app.addEventListener('click', (e) => { const x = e.target.closest('[data-do]'); if (!x || x.disabled) return; const [n, ...a] = x.dataset.do.split(':'); buzz(30, x); DO[n](...a); });
 app.addEventListener('click', (e) => { const x = e.target.closest('[data-k]'); if (x && !swiped) key(x.dataset.k); });
 app.addEventListener('submit', (e) => { e.preventDefault(); const v = $('#text').value.trim(); if (!v) return; if (!ready()) return note('The Apple TV has to connect first.'); $('#text').value = ''; $('#text').blur(); send(v); });
-app.addEventListener('input', (e) => { if (e.target.matches('[data-seek]')) { dragging = true; times(+e.target.value); } });
-app.addEventListener('change', (e) => { if (e.target.matches('[data-seek]')) { dragging = false; say({ k: 'seek', v: +e.target.value }); stand(+e.target.value); } });
+app.addEventListener('change', (e) => { if (e.target.matches('[data-seek]')) { say({ k: 'seek', v: +e.target.value }); stand(+e.target.value); live(); } }); // from the keyboard or a screen reader
 const czech = (navigator.languages || []).some((l) => /^cs/i.test(l)); // Czech commands are on trial, whatever language the page is in
 const send = (v) => { say({ k: 'text', v, lang: czech || /[ěščřžůťďň]/i.test(v) ? 'cs' : (navigator.language || 'en').slice(0, 2) }); note('Sent: “' + v + '”'); writing = false; page = 'remote'; render(); };
 
@@ -553,11 +590,10 @@ const send = (v) => { say({ k: 'text', v, lang: czech || /[ěščřžůťďň]/i
 // In iOS 27 only the first try hears anything, the next ones get silence (bugs.webkit.org 326069): the browser thinks its
 // microphone still runs. So every try has a frame of its own, and when one stays silent the next way is tried at once:
 // the microphone opened with another setting, which makes the browser start it again, then the whole page anew. What
-// helped is used first the next time. Should nothing help, the phone's keyboard has a microphone that works.
-const WAYS = ['frame', 'mic', 'both', 'page'], KEYS = 'Use the microphone on the keyboard.', tab = (k, v) => { try { if (v === undefined) return sessionStorage[k]; sessionStorage[k] = v; } catch {} };
-let ear = null, warned = false, deaf = false, frame = null, mic = null, direct = false, best = Math.max(0, WAYS.indexOf(kept('way')));
+// helped is used first the next time, and then a silence means that nobody spoke.
+const WAYS = ['frame', 'mic', 'both', 'page'], tab = (k, v) => { try { if (v === undefined) return sessionStorage[k]; sessionStorage[k] = v; } catch {} };
+let ear = null, warned = false, misses = 0, frame = null, mic = null, direct = false, best = Math.max(0, WAYS.indexOf(kept('way')));
 const stopEar = () => { if (ear) ear.finish(); }, shut = () => { if (frame) frame.remove(); if (mic) for (const t of mic.getTracks()) t.stop(); frame = mic = null; };
-document.addEventListener('visibilitychange', () => { if (!document.hidden) deaf = false; });
 function recognizer(inside) {
   if (direct || !inside) return new Ear();
   frame = document.createElement('iframe'); frame.allow = 'microphone'; frame.title = 'Speech'; frame.tabIndex = -1; frame.setAttribute('aria-hidden', 'true'); frame.style.cssText = 'position:fixed;left:-9px;width:1px;height:1px;border:0;opacity:0'; document.body.append(frame);
@@ -569,7 +605,7 @@ function listen() {
   if (!warned && !kept('ear')) { warned = true; return note('The browser writes your words down and may send the sound to Apple, Google or Microsoft. Only the text goes to the Apple TV. If that is fine, tap the microphone again.', 0); }
   kept('ear', 1); const worked = !!tab('worked'), me = ear = { finish() { clearTimeout(me.quiet); if (me.r) me.r.stop(); setTimeout(() => { if (ear === me) end(''); }, me.r ? 2000 : 0); } };
   const anew = ['1', '2'].includes(tab('again')); let words = '', step = anew ? 3 : worked ? Math.max(best, asks ? 1 : 0) : 0; tab('again', '0');
-  me.quiet = setTimeout(me.finish, asks && worked ? 20000 : 12000); render(); note('Listening. Say a command or a title.', 0); attempt();
+  me.quiet = setTimeout(me.finish, asks && worked && kept('way') !== WAYS[step] ? 20000 : 12000); render(); note('Listening. Say a command or a title.', 0); attempt();
   async function attempt() {
     shut(); if (me.r) { me.r.onend = me.r.onerror = me.r.onresult = null; me.r.abort(); me.r = null; }
     if (WAYS[step] === 'page' && worked && !anew) { tab('again', '1'); return setTimeout(() => location.reload(), 200); }
@@ -581,7 +617,7 @@ function listen() {
     }
     let wrong = '', still = 0; const r = me.r = recognizer(!asks || WAYS[step] === 'both'); r.lang = czech ? 'cs-CZ' : navigator.language || 'en-US'; r.interimResults = true; r.maxAlternatives = 1;
     // Only where it is known to go silent. Somebody who thinks for a while just goes on being listened to.
-    r.onaudiostart = () => { if (asks && worked) still = setTimeout(() => { if (ear === me && me.r === r) silent(); }, 4500); };
+    r.onaudiostart = () => { if (asks && worked && kept('way') !== WAYS[step]) still = setTimeout(() => { if (ear === me && me.r === r) silent(); }, 4500); };
     r.onsoundstart = r.onspeechstart = () => clearTimeout(still);
     r.onresult = (e) => {
       if (!words) { report(worked ? WAYS[step] + ' heard' : 'first heard'); if (worked) { best = step; kept('way', WAYS[step]); } tab('worked', 1); }
@@ -593,11 +629,10 @@ function listen() {
   }
   function silent() {
     report(WAYS[step] + ' silent'); if (++step < WAYS.length) return attempt();
-    clearTimeout(me.quiet); ear = null; deaf = true; if (me.r) me.r.abort(); shut(); if (look !== 'A') writing = true; render();
-    note('The browser stopped hearing you. This is a fault in iOS 27, not in Nuvio. Tap the field and use the microphone on the keyboard.', 0);
+    end('');
   }
   function end(wrong) {
-    clearTimeout(me.quiet); if (ear !== me) return; ear = null; if (me.r) me.r.onend = null; shut(); if (words && ready()) { buzz(); return send(words); } render();
+    clearTimeout(me.quiet); if (ear !== me) return; ear = null; if (me.r) me.r.onend = null; shut(); misses = words ? 0 : misses + 1; if (misses > 1) kept('way', ''); /* twice nothing: the other ways are tried again */ if (words && ready()) { buzz(); return send(words); } render();
     if (anew && /not-allowed/.test(wrong)) { tab('again', '2'); return note('Tap the microphone and speak.', 0); }
     note({ 'not-allowed': 'The browser isn’t allowed to use the microphone or speech recognition. Allow them for the browser in the phone’s settings.', 'service-not-allowed': 'This browser doesn’t allow speech recognition. Use the microphone on the keyboard.', 'language-not-supported': 'This browser doesn’t know your language. Use the microphone on the keyboard.', network: 'Speech recognition couldn’t reach the internet.', 'audio-capture': 'No microphone is available.' }[wrong] || (words ? 'The Apple TV disconnected, nothing was sent.' : 'Nothing was heard, try again.'), 9000);
   }
