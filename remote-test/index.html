@@ -256,6 +256,20 @@ dialog .main,dialog .lone{height:50px;font-size:16px}
 <script>
 'use strict';
 const $ = (s, o = document) => o.querySelector(s), $$ = (s, o = document) => [...o.querySelectorAll(s)], app = $('#app');
+// No page may lock the rotation in iOS. With it off here, the page lies across the turned display just as it stood before:
+// the style is read with width and height changed over, and places on the display are counted from the page's own corner.
+let upright = false, spun = 0;
+const box = (x) => { const r = x.getBoundingClientRect(); if (!spun) return r; const left = spun === 90 ? innerHeight - r.bottom : r.top, top = spun === 90 ? r.left : innerWidth - r.right; return { x: left, y: top, left, top, width: r.height, height: r.width, right: left + r.height, bottom: top + r.width }; };
+const spot = (e) => spun === 90 ? [innerHeight - e.clientY, e.clientX] : spun ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY], wide_ = () => spun ? innerHeight : innerWidth, high_ = () => spun ? innerWidth : innerHeight;
+const phone = Math.min(screen.width, screen.height) < 600, style = $('style'), straight = style.textContent, small = CSS.supports('height', '1svh') ? 'svh' : 'vh';
+const across = straight.replace(/(\d)(svh|vh|vw)\b/g, (a, d, u) => d + (u === 'vw' ? small : 'vw')).replace(/@media[^{]+/g, (q) => q.replace(/(min|max)-(width|height)/g, (a, b, c) => b + (c === 'width' ? '-height' : '-width')).replace(/min-aspect-ratio:(\d+)\/(\d+)/g, 'max-aspect-ratio:$2/$1'))
+  + ':root{--st:max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));--sb:0px;--sl:env(safe-area-inset-bottom,0px);--sr:env(safe-area-inset-bottom,0px)}body{position:fixed;left:0;top:0;transform-origin:0 0}dialog{rotate:var(--turn)}';
+function stand_() {
+  const a = angle(), to_ = upright && phone && (a === 90 || a === 270) ? a : 0, b_ = document.body.style;
+  if (to_ !== spun) { spun = to_; style.textContent = spun ? across : straight; render(); }
+  document.documentElement.style.setProperty('--turn', spun === 90 ? '-90deg' : '90deg');
+  b_.width = spun ? innerHeight + 'px' : ''; b_.height = spun ? innerWidth + 'px' : ''; b_.transform = !spun ? '' : spun === 90 ? `translateY(${innerHeight}px) rotate(-90deg)` : `translateX(${innerWidth}px) rotate(90deg)`; if (spun) seat();
+}
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 // Everything the page needs to find the Apple TV is after the # in its address, and so is this phone's own mark: a page
 // saved on the Home Screen doesn't see what the same page kept in Safari, but its address it has.
@@ -432,7 +446,7 @@ const nap = () => {
   return `<header><h1>Downloads</h1>${dot()}${gear()}</header><div class="list grow nap" data-list><div class="big">${wheel(g.part)}<b class="num">${g.part == null ? '' : Math.floor(g.part * 100) + '%'}</b></div><strong>${esc(g.name)}</strong>${soft('As of ' + asOf() + (STATES[g.state] ? ', ' + STATES[g.state] : '') + '. The Apple TV doesn’t answer, it may be asleep.')}${more.length ? `<div class="group gets">${loadRows(more)}</div>` : ''}</div>`;
 };
 const loads = () => `<header><h1>Downloads</h1><button type="button" class="main" ${go('page:remote')}>Done</button></header><div class="list grow" data-list>${files && !stated ? files.length ? '<div class="group files" data-files></div>' : soft('Nothing has been downloaded yet.') : gets.length ? '<div class="group gets" data-gets></div>' + (asOf() ? soft('As of ' + asOf() + '. The Apple TV doesn’t answer now, it may be asleep.') : '') : soft('Nothing is downloading.')}</div>`;
-const customize = () => `<header><h1>Customize</h1><button type="button" class="main" ${go('page:remote')}>Done</button></header><div class="list grow" data-list style="gap:12px"><h2>Look</h2><div class="looks">${LOOKS.map(([v, n]) => `<button type="button" aria-pressed="${v === look}" ${go('look:' + v)}>${mini(v)}${n}</button>`).join('')}</div><h2>On the remote</h2><div class="group">${PARTS.map(([v, n]) => sw(n, has(v), 'part:' + v, { jump: 'While there is something to skip', get: 'While something is downloading' }[v])).join('')}</div><h2>Phone</h2><div class="group">${sw('Haptic feedback', haptics, 'haptics')}${sw('Keep the screen on', awake, 'awake', 'While the Apple TV is connected')}${sw('Dim the screen', dim, 'dim', 'When you don’t touch it, a tap wakes it')}${dim ? `<div class="speed"><span>Dim after</span><button type="button" aria-label="Sooner" ${go('dimmer:-1')} ${dimAt === DIMS[0] ? 'disabled' : ''}>−</button><output>${long(dimAt)}</output><button type="button" aria-label="Later" ${go('dimmer:1')} ${dimAt === DIMS[DIMS.length - 1] ? 'disabled' : ''}>+</button></div>` : ''}${has('gyro') ? `<div class="speed"><span>Gyroscope speed</span><button type="button" aria-label="Slower" ${go('pace:-1')} ${pace <= 1 ? 'disabled' : ''}>−</button><output>${pace}</output><button type="button" aria-label="Faster" ${go('pace:1')} ${pace >= 7 ? 'disabled' : ''}>+</button></div>` : ''}</div>${has('get') ? `<h2>Downloads</h2><button type="button" class="lone" ${go('page:get')}>Show all downloads</button><p class="help">When the Apple TV sleeps, the remote shows how far the downloads were. ${location.protocol === 'https:' ? 'This page came from the internet, so it opens even then.' : 'To open the remote then, it needs the page from the internet: a sleeping Apple TV can’t send its own.'}</p>${location.protocol === 'https:' ? '' : `<button type="button" class="lone" ${go('web:get')}>Use the page from the internet</button>`}` : ''}<h2>Dictation</h2><p class="help">Tap the text field, then the microphone on the phone’s keyboard, and say a command or a title, such as “play The Godfather” or “skip intro”. The phone writes it down, only the text goes to the Apple TV.</p><p class="help">${!to.a ? 'Open this page with the QR code on the Apple TV, it holds the address and the key.' : location.protocol === 'https:' ? 'This page came from the internet, for the gyroscope. Commands go straight to the Apple TV. If the browser asks about the local network, allow it.' : 'This page came from the Apple TV and needs no internet. The Apple TV remembers how you set it up here.'}</p></div>`;
+const customize = () => `<header><h1>Customize</h1><button type="button" class="main" ${go('page:remote')}>Done</button></header><div class="list grow" data-list style="gap:12px"><h2>Look</h2><div class="looks">${LOOKS.map(([v, n]) => `<button type="button" aria-pressed="${v === look}" ${go('look:' + v)}>${mini(v)}${n}</button>`).join('')}</div><h2>On the remote</h2><div class="group">${PARTS.map(([v, n]) => sw(n, has(v), 'part:' + v, { jump: 'While there is something to skip', get: 'While something is downloading' }[v])).join('')}</div><h2>Phone</h2><div class="group">${sw('Haptic feedback', haptics, 'haptics')}${phone ? sw('Lock rotation', upright, 'upright', 'The remote stays upright when you turn the phone') : ''}${sw('Keep the screen on', awake, 'awake', 'While the Apple TV is connected')}${sw('Dim the screen', dim, 'dim', 'When you don’t touch it, a tap wakes it')}${dim ? `<div class="speed"><span>Dim after</span><button type="button" aria-label="Sooner" ${go('dimmer:-1')} ${dimAt === DIMS[0] ? 'disabled' : ''}>−</button><output>${long(dimAt)}</output><button type="button" aria-label="Later" ${go('dimmer:1')} ${dimAt === DIMS[DIMS.length - 1] ? 'disabled' : ''}>+</button></div>` : ''}${has('gyro') ? `<div class="speed"><span>Gyroscope speed</span><button type="button" aria-label="Slower" ${go('pace:-1')} ${pace <= 1 ? 'disabled' : ''}>−</button><output>${pace}</output><button type="button" aria-label="Faster" ${go('pace:1')} ${pace >= 7 ? 'disabled' : ''}>+</button></div>` : ''}</div>${has('get') ? `<h2>Downloads</h2><button type="button" class="lone" ${go('page:get')}>Show all downloads</button><p class="help">When the Apple TV sleeps, the remote shows how far the downloads were. ${location.protocol === 'https:' ? 'This page came from the internet, so it opens even then.' : 'To open the remote then, it needs the page from the internet: a sleeping Apple TV can’t send its own.'}</p>${location.protocol === 'https:' ? '' : `<button type="button" class="lone" ${go('web:get')}>Use the page from the internet</button>`}` : ''}<h2>Dictation</h2><p class="help">Tap the text field, then the microphone on the phone’s keyboard, and say a command or a title, such as “play The Godfather” or “skip intro”. The phone writes it down, only the text goes to the Apple TV.</p><p class="help">${!to.a ? 'Open this page with the QR code on the Apple TV, it holds the address and the key.' : location.protocol === 'https:' ? 'This page came from the internet, for the gyroscope. Commands go straight to the Apple TV. If the browser asks about the local network, allow it.' : 'This page came from the Apple TV and needs no internet. The Apple TV remembers how you set it up here.'}</p></div>`;
 
 let dirty = false, drawn = '';
 const typing = () => !!$('#text') && document.activeElement === $('#text'), news = () => { if (typing()) { dirty = true; live(); } else render(); };
@@ -441,7 +455,7 @@ function render() {
   if (from || dragging) { dirty = true; return; } dirty = false; dozing = asleep(); // never under a finger
   if (page === 'episodes' && !canEps() || page === 'sources' && !canSrc() || page === 'subs' && !canSub()) page = 'remote';
   if (!has('pointer') && !gyro) mode = 'keys'; if (!has('gyro')) gyro = false;
-  const w = WIDE.matches && page !== 'set' && page !== 'get' && !(dozing && page === 'remote'), f = document.activeElement, mark = f && f !== document.body ? (f.id ? '#' + f.id : f.dataset.do ? `[data-do="${f.dataset.do}"]` : f.dataset.k ? `[data-k="${f.dataset.k}"]` : '') : '', words = $('#text') ? $('#text').value : '';
+  const w = WIDE.matches && !spun && page !== 'set' && page !== 'get' && !(dozing && page === 'remote'), f = document.activeElement, mark = f && f !== document.body ? (f.id ? '#' + f.id : f.dataset.do ? `[data-do="${f.dataset.do}"]` : f.dataset.k ? `[data-k="${f.dataset.k}"]` : '') : '', words = $('#text') ? $('#text').value : '';
   const scroll = $('[data-list]') && drawn === look + page + season + quality + lang ? $('[data-list]').scrollTop : -1; drawn = look + page + season + quality + lang;
   app.className = 'look' + look + (w ? ' wide' : '') + (page === 'remote' ? '' : ' away') + (look === 'A' && skips() && has('now') ? ' six' : '');
   app.innerHTML = (page === 'set' ? customize() : page === 'get' ? loads() : dozing && page === 'remote' ? nap() : VIEW[look](w)) + (writing ? `<button type="button" class="veil" aria-label="Close" ${go('write')}></button><div class="sheet">${form()}</div>` : '');
@@ -493,11 +507,11 @@ const slideTo = (v) => { goal = Math.max(0, Math.min(now.len, v)); for (const r 
 const slid = (go_) => { const was = dragging; dragging = false; scrub = null; document.body.classList.remove('slides'); if (was && go_) { say({ k: 'seek', v: Math.round(goal) }); stand(goal); } live(); if (dirty) news(); };
 app.addEventListener('pointerdown', (e) => {
   if (scrub || !now.len || from || e.button || !e.target.closest('.now,.time,.who,.slide') || e.target.closest('button')) return;
-  const bar = e.target.closest('.time,.slide') && $('[data-seek]').getBoundingClientRect(); scrub = { id: e.pointerId, x: e.clientX, y: e.clientY, at: place(), wide: ($('[data-seek]') || app).getBoundingClientRect().width - 22 }; document.body.classList.add('slides');
-  if (bar && e.pointerType === 'mouse') { dragging = true; scrub.at = (e.clientX - bar.x - 11) / scrub.wide * now.len; slideTo(scrub.at); }
+  const bar = e.target.closest('.time,.slide') && box($('[data-seek]')); scrub = { id: e.pointerId, x: spot(e)[0], y: spot(e)[1], at: place(), wide: box($('[data-seek]') || app).width - 22 }; document.body.classList.add('slides');
+  if (bar && e.pointerType === 'mouse') { dragging = true; scrub.at = (spot(e)[0] - bar.x - 11) / scrub.wide * now.len; slideTo(scrub.at); }
 });
 addEventListener('pointermove', (e) => {
-  if (!scrub || e.pointerId !== scrub.id) return; const x = e.clientX - scrub.x, y = e.clientY - scrub.y;
+  if (!scrub || e.pointerId !== scrub.id) return; const x = spot(e)[0] - scrub.x, y = spot(e)[1] - scrub.y;
   if (!dragging) { if (Math.abs(x) < 7 || Math.abs(x) < Math.abs(y)) return; dragging = true; }
   slideTo(scrub.at + x / scrub.wide * now.len);
 });
@@ -523,29 +537,29 @@ setInterval(() => { if (now.plays && !document.hidden) live(); }, 1000);
 const ask = (v, s) => { if (v === 'episodes') say({ k: 'list', v, s: s ?? undefined }); else if (v === 'sources' || v === 'subs' || v === 'get') say({ k: 'list', v }); };
 
 // ---- how this phone wants its remote: the Apple TV keeps it, the browser too, so that it is right at once
-const outfit = () => ({ look, off: [...off], haptics, awake, dim, dimAt, pace });
+const outfit = () => ({ look, off: [...off], haptics, awake, upright, dim, dimAt, pace });
 function wear(o) {
   if (LOOKS.some((l) => l[0] === o.look)) look = o.look;
   if (Array.isArray(o.off)) off = new Set(o.off.filter((v) => PARTS.some((p) => p[0] === v)));
-  if (typeof o.haptics === 'boolean') haptics = o.haptics; if (typeof o.awake === 'boolean') awake = o.awake; if (typeof o.dim === 'boolean') dim = o.dim; if (DIMS.includes(o.dimAt)) dimAt = o.dimAt;
+  if (typeof o.haptics === 'boolean') haptics = o.haptics; if (typeof o.awake === 'boolean') awake = o.awake; if (typeof o.upright === 'boolean') upright = o.upright; if (typeof o.dim === 'boolean') dim = o.dim; if (DIMS.includes(o.dimAt)) dimAt = o.dimAt;
   if (o.pace >= 1 && o.pace <= 7) pace = Math.round(o.pace);
 }
 let getsAt = 0; try { const [t, l] = JSON.parse(kept('gets')); if (Date.now() - t < 864e5) [getsAt, gets] = [t, l]; } catch {}
 const asOf = () => stated && getsAt ? new Date(getsAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
 const plain = JSON.stringify(outfit()); try { wear(JSON.parse(kept('outfit') || '{}')); } catch {}
-function dress(o) { const was = JSON.stringify(outfit()); if (!o.look) { if (was !== plain) share(); return; } wear(o); const is = JSON.stringify(outfit()); kept('outfit', is); if (is !== was) news(); }
+function dress(o) { const was = JSON.stringify(outfit()); if (!o.look) { if (was !== plain) share(); return; } wear(o); const is = JSON.stringify(outfit()); kept('outfit', is); if (is !== was) { news(); stand_(); } }
 const share = () => { const v = outfit(); kept('outfit', JSON.stringify(v)); say({ k: 'look', me, v }); };
 let clean = 0, brief = false;
 // A notice takes the title's place. What is too long for it goes where it covers the fewest buttons, the lower the better.
 function seat() {
-  const n = $('#toast'), w = $('#app .who'), q = w && w.getBoundingClientRect(), art = w && w.previousElementSibling; n.className = ''; n.style.cssText = ''; if (!n.textContent) return;
-  if (q && q.width < 130 && art && art.matches('.pic')) { const more = q.x - art.getBoundingClientRect().x; q.x -= more; q.width += more; } // a small phone: the picture's place too
+  const n = $('#toast'), w = $('#app .who'), q = w && box(w), art = w && w.previousElementSibling; n.className = ''; n.style.cssText = ''; if (!n.textContent) return;
+  if (q && q.width < 130 && art && art.matches('.pic')) { const more = q.x - box(art).x; q.x -= more; q.width += more; } // a small phone: the picture's place too
   const over = () => { n.className = 'over'; n.style.left = q.x + 'px'; n.style.width = q.width + 'px'; n.style.top = q.y + q.height / 2 + 'px'; };
   if (q && q.width > 70) { over(); if (n.scrollHeight <= n.clientHeight + 1) return; n.className = ''; n.style.cssText = ''; }
-  const { width, height } = n.getBoundingClientRect(), pad = getComputedStyle(app), left = (innerWidth - width) / 2, top = parseFloat(pad.paddingTop) || 8;
-  const taken = $$('button,input:not(.tick)', app).filter((x) => !x.matches('.veil')).map((x) => [x.getBoundingClientRect(), x.closest('[data-list]') ? .2 : x.dataset.do === 'ear' ? 9 : 1]);
+  const { width, height } = box(n), pad = getComputedStyle(app), left = (wide_() - width) / 2, top = parseFloat(pad.paddingTop) || 8;
+  const taken = $$('button,input:not(.tick)', app).filter((x) => !x.matches('.veil')).map((x) => [box(x), x.closest('[data-list]') ? .2 : x.dataset.do === 'ear' ? 9 : 1]);
   let best = Infinity, at = top;
-  for (let y = top; y + height < innerHeight - 8; y += 4) {
+  for (let y = top; y + height < high_() - 8; y += 4) {
     const c = taken.reduce((a, [o, much]) => a + Math.max(0, Math.min(o.right, left + width) - Math.max(o.left, left)) * Math.max(0, Math.min(o.bottom + 4, y + height) - Math.max(o.top - 4, y)) * much, 0);
     if (c <= best) { best = c; at = y; }
   }
@@ -575,7 +589,7 @@ const DO = {
   lang(i) { lang = [...new Set(subs.list.map((s) => s.lang))][i]; render(); },
   season(v) { season = +v; ask('episodes', season); render(); }, quality(v) { quality = v; render(); },
   write(how) { writing = !writing; if (!writing && ear) stopEar(); render(); if (writing) { if (how === 'ear' && Ear) DO.ear(); else $('#text').focus(); } },
-  ear() { if (ear) stopEar(); else listen(); }, haptics() { haptics = !haptics; share(); render(); }, awake() { awake = !awake; share(); render(); stay(); }, dim() { dim = !dim; share(); render(); }, dimmer(v) { dimAt = DIMS[Math.min(DIMS.length - 1, Math.max(0, DIMS.indexOf(dimAt) + +v))]; share(); render(); }, pace(v) { pace = Math.min(7, Math.max(1, pace + +v)); share(); render(); },
+  ear() { if (ear) stopEar(); else listen(); }, haptics() { haptics = !haptics; share(); render(); }, awake() { awake = !awake; share(); render(); stay(); }, upright() { upright = !upright; share(); render(); stand_(); }, dim() { dim = !dim; share(); render(); }, dimmer(v) { dimAt = DIMS[Math.min(DIMS.length - 1, Math.max(0, DIMS.indexOf(dimAt) + +v))]; share(); render(); }, pace(v) { pace = Math.min(7, Math.max(1, pace + +v)); share(); render(); },
   async allow() { try { answer = await DeviceOrientationEvent.requestPermission() === 'granted' ? 'Allowed, waiting for the first motion.' : 'Motion is denied. Close the page, open it again and allow it.'; } catch (e) { answer = 'The gyroscope couldn’t be turned on: ' + e.message; } render(); },
 };
 app.addEventListener('click', (e) => { const x = e.target.closest('[data-do]'); if (!x || x.disabled) return; const [n, ...a] = x.dataset.do.split(':'); buzz(30, x); DO[n](...a); });
@@ -668,7 +682,7 @@ function lean(x, y, far) {
   if (far >= STEP / FULL) { moved = true; if (t - last > Math.max(170, 620 - 450 * Math.min(1, far))) { last = t; key(way(x, y)); } } else if (far < 0.25) last = 0;
 }
 function glide(x, y) { way2[0] += x; way2[1] += y; if (Date.now() - sent < 30) return; sent = Date.now(); const [r, d] = way2.map(Math.round); if (r || d) say({ k: 'move', x: r, y: d }); way2 = [way2[0] - r, way2[1] - d]; }
-const turned = () => ((typeof window.orientation === 'number' ? window.orientation : screen.orientation ? screen.orientation.angle : 0) + 360) % 360;
+const turned = () => spun ? 0 : angle(), angle = () => ((typeof window.orientation === 'number' ? window.orientation : screen.orientation ? screen.orientation.angle : 0) + 360) % 360;
 function aim(t, flat) {
   if (flat % 180 === 0) return [t.a, flat ? -t.b : t.b];
   const r = Math.PI / 180, [sa, ca, sb, cb, sg, cg] = [t.a, t.b, t.g].flatMap((v) => [Math.sin(v * r), Math.cos(v * r)]), s = flat === 270 ? -1 : 1;
@@ -688,21 +702,21 @@ addEventListener('deviceorientation', (e) => {
 });
 for (const n of ['touchmove', 'gesturestart']) addEventListener(n, (e) => { if (from && gyro && !(e.touches && e.touches.length < 2)) e.preventDefault(); }, { passive: false });
 function hold(p) {
-  const whole = look === 'C', glow = $('.glow', p), shine = (e) => { if (!glow) return; const c = p.getBoundingClientRect(); glow.style.transform = `translate(${e.clientX - c.x}px,${e.clientY - c.y}px)`; };
+  const whole = look === 'C', glow = $('.glow', p), shine = (e) => { if (!glow) return; const c = box(p); glow.style.transform = `translate(${spot(e)[0] - c.x}px,${spot(e)[1] - c.y}px)`; };
   p.addEventListener('pointerdown', (e) => {
-    if (from && gyro && e.pointerId !== finger) return; finger = e.pointerId; document.documentElement.classList.toggle('busy', gyro); from = [e.clientX, e.clientY]; if (!whole && !holding()) { moved = false; return; }
+    if (from && gyro && e.pointerId !== finger) return; finger = e.pointerId; document.documentElement.classList.toggle('busy', gyro); from = spot(e); if (!whole && !holding()) { moved = false; return; }
     swiped = moved = false; last = begun = 0; way2 = [0, 0]; zero = turn; try { p.setPointerCapture(e.pointerId); } catch {} p.classList.add('held'); shine(e); if ($('.ball')) $('.ball').textContent = '';
     if (whole && !holding()) { clearTimeout(held); held = setTimeout(() => { if (from && !moved) { moved = true; key('ok', true); } }, 550); }
   });
   p.addEventListener('pointermove', (e) => {
-    if (!from || e.pointerId !== finger) return; shine(e); const x = e.clientX - from[0], y = e.clientY - from[1], m = Math.hypot(x, y);
-    if (!holding()) { if (m > 14) clearTimeout(held); if (m > 58) { swiped = moved = true; from = [e.clientX, e.clientY]; key(way(x, y)); } return; }
+    if (!from || e.pointerId !== finger) return; shine(e); const x = spot(e)[0] - from[0], y = spot(e)[1] - from[1], m = Math.hypot(x, y);
+    if (!holding()) { if (m > 14) clearTimeout(held); if (m > 58) { swiped = moved = true; from = spot(e); key(way(x, y)); } return; }
     if (gyro && sensor) return; const r = Math.min(p.clientWidth, 340) * 0.3;
-    if (mode === 'point') { from = [e.clientX, e.clientY]; begun += m; if (begun > 8) moved = true; const gain = 2.2 + Math.min(3, m * 0.25); glide(x * gain, y * gain); const c = p.getBoundingClientRect(); ball(Math.max(-1, Math.min(1, (e.clientX - c.x) / c.width * 2 - 1)), Math.max(-1, Math.min(1, (e.clientY - c.y) / c.height * 2 - 1))); }
+    if (mode === 'point') { from = spot(e); begun += m; if (begun > 8) moved = true; const gain = 2.2 + Math.min(3, m * 0.25); glide(x * gain, y * gain); const c = box(p); ball(Math.max(-1, Math.min(1, (spot(e)[0] - c.x) / c.width * 2 - 1)), Math.max(-1, Math.min(1, (spot(e)[1] - c.y) / c.height * 2 - 1))); }
     else lean(x / r, y / r, m / r);
   });
   const up = (e) => {
-    if (e.pointerId !== finger) return; document.documentElement.classList.remove('busy'); if (!from) { finger = null; if (dirty) news(); return; } const x = e.clientX - from[0], y = e.clientY - from[1]; from = null; p.classList.remove('held');
+    if (e.pointerId !== finger) return; document.documentElement.classList.remove('busy'); if (!from) { finger = null; if (dirty) news(); return; } const x = spot(e)[0] - from[0], y = spot(e)[1] - from[1]; from = null; p.classList.remove('held');
     if (!holding()) { if (e.type === 'pointerup') { if (!moved && Math.hypot(x, y) > 30) { swiped = true; key(way(x, y)); setTimeout(() => { swiped = false; }, 60); } else if (whole && !moved) key('ok'); } }
     else { if (mode === 'point' && (way2[0] || way2[1])) { sent = 0; glide(0, 0); } ball(0, 0); if ($('.ball')) $('.ball').textContent = gyro ? 'Hold' : 'Drag'; if (e.type === 'pointerup' && !moved) { key(mode === 'point' ? 'click' : 'ok'); if (ticks && !gyro && haptics) flip.click(); } }
     if (dirty) news();
@@ -733,8 +747,8 @@ addEventListener('pointerup', () => { touched = Date.now(); stay(); }, true); //
 $('#dark').addEventListener('click', () => { touched = Date.now(); document.body.classList.remove('dark'); });
 setInterval(() => { if (from || ear) touched = Date.now(); document.body.classList.toggle('dark', dim && ready() && Date.now() - touched > dimAt * 1000); stay(); }, 1000);
 
-WIDE.addEventListener('change', render);
-stated = state(); render(); connect();
+WIDE.addEventListener('change', render); for (const x of ['resize', 'orientationchange']) addEventListener(x, stand_);
+stated = state(); render(); stand_(); connect();
 </script>
 </body>
 </html>
