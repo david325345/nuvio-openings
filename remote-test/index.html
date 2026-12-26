@@ -203,13 +203,12 @@ dialog .main,dialog .lone{height:50px;font-size:16px}
 #toast{position:fixed;left:50%;bottom:calc(var(--b) + 34px);transform:translateX(-50%);width:max-content;max-width:min(88vw,440px);padding:9px 18px;border-radius:21px;background:#f2f2f4;color:#000;font-size:14px;line-height:20px;font-weight:600;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.5);pointer-events:none}
 #toast:empty{display:none}
 .tick{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;z-index:1}
-.dash .tick{inset:-20%;width:140%;height:140%}
+.dash .tick{inset:-20%;width:140%;height:140%;pointer-events:auto}
 .pad:not(.gyro) .dash .tick,.quiet .tick{display:none}
 /* Held with the gyroscope on: nothing else may be touched by the hand that holds the phone. */
 #app button,#app header,#app form,.now{transition:opacity .2s}
 .busy #app{pointer-events:none}.busy [data-pad]{pointer-events:auto}
 .busy #app button,.busy #app header,.busy #app form,.busy .now,.busy .time,.busy .art{opacity:.3}
-.busy [data-pad] *{opacity:1}
 .busy,.busy body{touch-action:none;overscroll-behavior:none}
 
 @media (min-width:600px) and (min-height:700px){body{font-size:18px}.who b{font-size:19px;line-height:25px}.who span,.soft,.hint,.getting{font-size:15px;line-height:20px}.pills button,.lone{font-size:17px}.now .pic{width:64px;height:64px}}
@@ -419,7 +418,7 @@ function render() {
   if ($('#text')) $('#text').value = words;
   const list = $('[data-list]'); if (list) { if (scroll >= 0) list.scrollTop = scroll; else { const c = $('.cur', list); if (c) list.scrollTop = c.offsetTop - list.offsetTop - 80; } }
   if (mark && $(mark)) $(mark).focus({ preventScroll: true });
-  if (ticks && haptics) for (const x of $$('[data-k],[data-do],.dash')) { const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.className = 'tick'; i.tabIndex = -1; i.setAttribute('aria-hidden', 'true'); x.append(i); }
+  if (ticks && haptics) for (const x of $$('[data-k],[data-do],.dash,.surface.gyro')) { const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.className = 'tick'; i.tabIndex = -1; i.setAttribute('aria-hidden', 'true'); x.append(i); }
   const p = $('[data-pad]'); if (p) hold(p);
   live();
 }
