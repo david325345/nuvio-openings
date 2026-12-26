@@ -155,9 +155,9 @@ form input::placeholder{color:rgba(255,255,255,.62)}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;margin:0;background:none;cursor:pointer;touch-action:none}
 input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:linear-gradient(to right,#fff var(--p,0%),rgba(255,255,255,.22) var(--p,0%))}
 input[type=range]::-moz-range-track{height:5px;border-radius:3px;background:linear-gradient(to right,#fff var(--p,0%),rgba(255,255,255,.22) var(--p,0%))}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;margin-top:-6px;border-radius:50%;background:#fff}
-input[type=range]::-moz-range-thumb{width:17px;height:17px;border:0;border-radius:50%;background:#fff}
-[data-seek]{pointer-events:none}.time,.now,.who,.slides,.slides body{touch-action:none}.time,.now,.who{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.slide{position:relative;height:20px;margin:-4px 0 -6px}.slide::before{content:'';position:absolute;inset:-6px 0}.slide input{display:block;height:20px}@media (max-width:700px){.wide .foot button{font-size:13px;gap:5px;padding:0 2px}}.slides [data-seek]::-webkit-slider-thumb{box-shadow:0 0 0 6px rgba(255,255,255,.2)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8.5px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(0,0,0,.35);transition:transform .15s}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:#fff}
+[data-seek]{pointer-events:none}.time,.now,.who,.slides,.slides body{touch-action:none}.time,.now,.who{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.slide{position:relative;height:24px;margin:-5px 0 -7px}.slide::before{content:'';position:absolute;inset:-6px 0}.slide input{display:block;height:24px}@media (max-width:700px){.wide .foot button{font-size:13px;gap:5px;padding:0 2px}}.slides [data-seek]::-webkit-slider-thumb{transform:scale(1.35);box-shadow:0 0 0 6px rgba(255,255,255,.28)}
 .deck{display:flex;align-items:center;justify-content:space-evenly}
 .deck .pp{width:calc(var(--c)*1.25);height:calc(var(--c)*1.25);background:#fff;color:#000;border-color:#fff}
 
@@ -493,12 +493,12 @@ const slideTo = (v) => { goal = Math.max(0, Math.min(now.len, v)); for (const r 
 const slid = (go_) => { const was = dragging; dragging = false; scrub = null; document.body.classList.remove('slides'); if (was && go_) { say({ k: 'seek', v: Math.round(goal) }); stand(goal); } live(); if (dirty) news(); };
 app.addEventListener('pointerdown', (e) => {
   if (scrub || !now.len || from || e.button || !e.target.closest('.now,.time,.who,.slide') || e.target.closest('button')) return;
-  const bar = e.target.closest('.time,.slide') && $('[data-seek]').getBoundingClientRect(); scrub = { id: e.pointerId, x: e.clientX, y: e.clientY, at: place(), wide: ($('[data-seek]') || app).getBoundingClientRect().width };
-  if (bar && e.pointerType === 'mouse') { dragging = true; scrub.at = (e.clientX - bar.x) / bar.width * now.len; document.body.classList.add('slides'); slideTo(scrub.at); }
+  const bar = e.target.closest('.time,.slide') && $('[data-seek]').getBoundingClientRect(); scrub = { id: e.pointerId, x: e.clientX, y: e.clientY, at: place(), wide: ($('[data-seek]') || app).getBoundingClientRect().width - 22 }; document.body.classList.add('slides');
+  if (bar && e.pointerType === 'mouse') { dragging = true; scrub.at = (e.clientX - bar.x - 11) / scrub.wide * now.len; slideTo(scrub.at); }
 });
 addEventListener('pointermove', (e) => {
   if (!scrub || e.pointerId !== scrub.id) return; const x = e.clientX - scrub.x, y = e.clientY - scrub.y;
-  if (!dragging) { if (Math.abs(x) < 7 || Math.abs(x) < Math.abs(y)) return; dragging = true; scrub.x = e.clientX; scrub.at = place(); document.body.classList.add('slides'); return slideTo(scrub.at); }
+  if (!dragging) { if (Math.abs(x) < 7 || Math.abs(x) < Math.abs(y)) return; dragging = true; }
   slideTo(scrub.at + x / scrub.wide * now.len);
 });
 addEventListener('pointerup', (e) => { if (scrub && e.pointerId === scrub.id) slid(true); }); addEventListener('pointercancel', (e) => { if (scrub && e.pointerId === scrub.id) slid(false); });
