@@ -52,3 +52,14 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 20
     steps: *make
+  numbers:
+    needs: [ask, first, second, third]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - run: python3 tools/find-numbers.py
+      - run: bash tools/save.sh 'Numbers at other sites'

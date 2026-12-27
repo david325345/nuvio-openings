@@ -61,6 +61,14 @@ class Contributions(unittest.TestCase):
         self.take.main(); self.assertEqual(state['taken'], 3, 'only what is saved may be thrown away there')
         self.assertEqual(self.file('data', 'shared', 'mal-52991.json'), before); self.assertEqual(self.times('anonymous'), [(1, 300), (2, 90), (3, 90)])
 
+    def test_numbers_of_the_tables_come_first(self):
+        self.take.write(os.path.join(self.folder.name, 'data', 'numbers.json'), {'52991': {'ids': {'mal': '52991', 'imdb': 'tt22248376', 'tvdb': '424536'}, 'also': {'imdb': ['tt1111111']}}})
+        self.take.write(os.path.join(self.folder.name, 'data', 'imdb.json'), {'tt22248376': [{'mal': 52991, 'season': 1}, {'mal': 59978, 'season': 2}]})
+        self.nobody('aa', finding(ids={'imdb': 'tt9999999', 'kitsu': '46474'})); self.nobody('aa', {**finding(2), 'show': 'tt22248376', 'ids': {}}); self.nobody('aa', {**finding(), 'show': 'tt0944947', 'ids': {'tmdb': '1399'}})
+        self.take.main(); here = self.file('data', 'anonymous', 'mal-52991.json')
+        self.assertEqual(here['ids'], {'mal': '52991', 'imdb': 'tt22248376', 'tvdb': '424536', 'kitsu': '46474'}); self.assertEqual(here['also'], {'imdb': ['tt1111111']})
+        self.assertEqual(self.file('data', 'anonymous', 'tt22248376.json')['ids'], {'mal': '52991', 'imdb': 'tt22248376', 'tvdb': '424536'}); self.assertEqual(self.file('data', 'anonymous', 'tt0944947.json')['ids'], {'imdb': 'tt0944947', 'tmdb': '1399'})
+
     def test_one_without_an_account_cannot_silence_an_account(self):
         self.account(7, finding()); self.take.main()
         self.nobody('aa', finding(opening=None and 0 or (0, 1), wrong=['opening'])); self.nobody('bb', finding(opening=(300, 390))); self.nobody('cc', finding(opening=(300, 390)))

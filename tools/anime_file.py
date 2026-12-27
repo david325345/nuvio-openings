@@ -1,8 +1,10 @@
 """One anime's file data/mal/<MyAnimeList id>.json, its line in data/index.json and its other numbers in data/ids.json."""
-import datetime, json, os, re, urllib.error, urllib.request
+import datetime, functools, json, os, re, urllib.error, urllib.request
 
 ROOT = os.environ.get('OPENINGS_ROOT') or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, 'data'); MAL = os.path.join(DATA, 'mal'); INDEX = os.path.join(DATA, 'index.json'); IDS = os.path.join(DATA, 'ids.json'); NEWS = os.path.join(DATA, 'news.json'); ADDED = os.path.join(DATA, 'added.json')
+NUMBERS = os.path.join(DATA, 'numbers.json'); IMDB = os.path.join(DATA, 'imdb.json')      # find-numbers.py
+SITES = {'ANILIST': 'anilist', 'ANIDB': 'anidb', 'KITSU': 'kitsu', 'ANN': 'ann', 'LIVECHART': 'livechart'}
 CINEMETA = os.environ.get('CINEMETA', 'https://v3-cinemeta.strem.io')
 SITE = os.environ.get('ANIMETHEMES_API', 'https://rs.animethemes.moe/graphql')
 FIELDS = '''
@@ -36,6 +38,26 @@ def audios(anime):
             for video in entry['videos']['nodes']:
                 if video.get('audio'): yield theme, entry, video['audio']
 
+@functools.lru_cache(None)
+def kept(path): return load(path, {})
+
+def animethemes_numbers(anime):
+    ids = {}
+    for r in anime['resourcesV2']:
+        if r['externalId'] and r['site'] in SITES: ids.setdefault(SITES[r['site']], str(r['externalId']))
+    return ids
+
+def show_numbers(show, record):
+    """{"ids", "also"}: what find-numbers.py knows about a show viewers told of. For one by its IMDb number it's
+    what all of its anime have in common that the record's seasons are; nothing when it's no anime."""
+    if show.startswith('mal-'): return kept(NUMBERS).get(show[4:], {})
+    anime, seasons = kept(IMDB).get(show, []), {x['season'] for kind in ('files', 'openings') for x in record.get(kind, [])}
+    of = [kept(NUMBERS).get(str(x['mal']), {}).get('ids', {}) for x in anime if len(anime) == 1 or x.get('season') in seasons]
+    ids = dict(set.intersection(*(set(x.items()) for x in of))) if of else {}
+    return {'ids': {**ids, 'imdb': show}} if ids else {}
+
+def for_page(ids): return {'imdb': ids.get('imdb'), **{k: int(ids[k]) if ids.get(k) else None for k in ('anilist', 'anidb', 'kitsu')}}
+
 def compose(mal, anime, fingerprint):
     """The file and its line for the page. `fingerprint` gives a sound's fingerprint by its number, or None.
     Nothing when none of the sounds has one."""
@@ -56,12 +78,10 @@ def compose(mal, anime, fingerprint):
             songs.append({'slug': theme['slug'], 'version': entry['version'] or 1, 'episodes': entry['episodes'], 'group': (theme['group'] or {}).get('name'), 'seconds': s['seconds'],
                           'song': ((theme['song'] or {}).get('title') or {}).get('romaji'), 'bytes': len(s['signature'])})
     if not sounds: return None
-    ids = {}
-    for r in anime['resourcesV2']:
-        if r['externalId']: ids.setdefault(r['site'], r['externalId'])
+    numbers = kept(NUMBERS).get(str(mal), {}); numbers = {**numbers, 'ids': {**animethemes_numbers(anime), **numbers.get('ids', {}), 'mal': str(mal)}}
     t = anime['title']
-    return {'format': 2, 'source': 'AnimeThemes.moe', 'anime': anime, 'sounds': sounds}, {
-        'mal': mal, 'anilist': ids.get('ANILIST'), 'anidb': ids.get('ANIDB'), 'kitsu': ids.get('KITSU'), 'title': t['romaji'] or '?', 'english': t['english'], 'native': t['native'],
+    return {'format': 2, 'source': 'AnimeThemes.moe', 'anime': anime, 'sounds': sounds, **numbers}, {
+        'mal': mal, **for_page(numbers['ids']), 'title': t['romaji'] or '?', 'english': t['english'], 'native': t['native'],
         'synonyms': [s['text'] for s in anime['synonyms']], 'year': anime['year'], 'season': anime['season'], 'songs': songs}
 
 def first_day(of):

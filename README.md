@@ -10,10 +10,13 @@ The openings, endings and everything said about them come from [AnimeThemes.moe]
 
 ## What's here
 
-- `data/mal/<MyAnimeList id>.json`: one anime. `anime` is what AnimeThemes says about it: titles, year, season, studio, its numbers at MyAnimeList, AniList and AniDB, its openings and endings with their songs, episodes, versions and videos. `sounds` has the fingerprint of each sound under AnimeThemes' number of the sound.
+- `data/mal/<MyAnimeList id>.json`: one anime. `anime` is what AnimeThemes says about it: titles, year, season, studio, its numbers at MyAnimeList, AniList and AniDB, its openings and endings with their songs, episodes, versions and videos. `sounds` has the fingerprint of each sound under AnimeThemes' number of the sound. `ids` are its numbers at IMDb, TMDB, TheTVDB, MyAnimeList, AniList, AniDB, Kitsu and a few more sites, and `also` other numbers it has at IMDb: a season there often has an entry of its own next to the whole show's.
+- `data/numbers.json`: the `ids` and `also` of all of them in one file, by the MyAnimeList number.
+- `data/imdb.json`: which anime an IMDb number is. Most shows are several, so each has its `season` and, when it starts in the middle of one, the `offset` of its episodes, both by TheTVDB.
+- `data/by-hand.json`: numbers somebody looked up. They win over the tables.
 - `data/index.json`: all of them in one list, without the fingerprints. `index.html` shows it as a page to search in; the posters come straight from [AniList](https://anilist.co), or from [Kitsu](https://kitsu.app) when AniList doesn't answer, and none are kept here.
 - `data/ids.json`: the MyAnimeList number for an AniList, Kitsu or AniDB one, as AnimeThemes has them. A number that belongs to more of them (two parts of a season in one entry) isn't there.
-- `data/shared/<show>.json`: what viewers found out, by `mal-<number>` for an anime and by the IMDb id for any other show: where the opening and the ending are in a file of a certain size and length, and openings learned from episodes. `ids` are the show's numbers at IMDb, TMDB, TheTVDB, MyAnimeList, AniList, AniDB and Kitsu; for anime Nuvio takes them from [Fribb/anime-lists](https://github.com/Fribb/anime-lists) (ODbL) and [AniBridge](https://github.com/anibridge/anibridge-mappings).
+- `data/shared/<show>.json`: what viewers found out, by `mal-<number>` for an anime and by the IMDb id for any other show: where the opening and the ending are in a file of a certain size and length, and openings learned from episodes. `ids` are the show's numbers at IMDb, TMDB, TheTVDB, MyAnimeList, AniList, AniDB and Kitsu; for anime they are the same as in `data/numbers.json`.
 - `data/anonymous/<show>.json`: the same from those who shared without an account. It's kept apart, so that it can be cleaned on its own; Nuvio believes `shared` first.
 - `data/viewers.json`: how many episodes of each show viewers sent the times of, for the page.
 - `data/titles.json`: the name, year and kind of the shows and films that aren't in `data/index.json`, so that the page can show them too, with the number of episodes whose opening or ending viewers sent and of openings learned from them. The names come from [Cinemeta](https://v3-cinemeta.strem.io), and so do their posters, straight to the page.
@@ -23,6 +26,10 @@ The openings, endings and everything said about them come from [AnimeThemes.moe]
 - `votes`: which account said what, and in `votes/anonymous` which voice.
 - `cloudflare`: the inbox for those without an account, and how to set it up.
 - `tools`: how it's all made. Fingerprints need a Mac (`make-fingerprints.swift`), the rest runs anywhere.
+
+## Where the numbers come from
+
+`tools/find-numbers.py` renews the numbers every week. They come from [Fribb/anime-lists](https://github.com/Fribb/anime-lists), [AniBridge](https://github.com/anibridge/anibridge-mappings) (MIT) and [Wikidata](https://www.wikidata.org) (CC0), and what none of them has is looked up in Cinemeta by the name and the year. Fribb/anime-lists is under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/), so `data/numbers.json`, `data/imdb.json`, `data/ids.json` and the `ids` and `also` of the other files are under it too.
 
 ## What's new at AnimeThemes
 

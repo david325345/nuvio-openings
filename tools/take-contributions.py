@@ -17,7 +17,7 @@ Those without an account send to an inbox at Cloudflare (cloudflare/worker.js), 
 apart, so that all of it can go without touching the rest: votes/anonymous and data/anonymous. A voice there
 is a number that only the inbox can tell the sender of; when it blocks one, their voices go from here as well."""
 import base64, collections, datetime, glob, json, os, re, sys, urllib.error, urllib.request
-from anime_file import ADDED, add_news, cinemeta, DATA, INDEX, MAL, ROOT, ask, audios, compose, load, save_index, write
+from anime_file import ADDED, add_news, cinemeta, DATA, INDEX, MAL, ROOT, ask, audios, compose, load, save_index, show_numbers, write
 
 VOTES = os.path.join(ROOT, 'votes'); LAST = os.path.join(VOTES, 'last.json'); TITLES = os.path.join(DATA, 'titles.json')
 TITLE = re.compile(r'Opening: (?:mal-|tt)\d+ S\d+E\d+'); BLOCK = re.compile(r'^```json\s*\n(.*)\n```\s*$', re.S | re.M)
@@ -174,7 +174,9 @@ def take(contributions, anonymous=False, removed=()):
             of = [o for o in heard if (o['season'], o.get('language')) == (one['season'], one.get('language'))]
             if len(of) < MOST_SOUNDS and one['sound']['episode'] not in [o['sound']['episode'] for o in of]: heard.append(one)
         new = {'format': 1, 'files': [], 'openings': [{k: v for k, v in o.items() if k != 'by'} for o in heard]}
-        if numbers := known(files) or (not anonymous and old.get('ids')): new['ids'] = numbers
+        # The tables' numbers come first, viewers' where those have none.
+        ours = show_numbers(show, {'files': files, 'openings': new['openings']}); new.update(ours)
+        if numbers := {**(known(files) or (not anonymous and old.get('ids')) or {}), **ours.get('ids', {})}: new['ids'] = numbers
         for f in sorted(files, key=lambda f: (f['season'], f['episode'], f.get('size') or 0, f['duration'])):
             best = {kind: b for kind in LONGEST if (b := agreed(list(f[kind].values())))}
             names = sorted(f.get('names', {}), key=lambda n: (-len(f['names'][n]), n))[:MOST_NAMES]

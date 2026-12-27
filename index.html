@@ -218,7 +218,7 @@ function find(text) {
 const named = (n, one) => `${one}${n.length === 1 ? '' : 's'} ${n.length > 3 ? `${n.slice(0, 2).join(', ')} and ${n.length - 2} more` : n.join(', ')}`;
 const newsWhat = e => e.songs ? e.songs.slice(0, 3).join(', ') + (e.songs.length > 3 ? ` and ${e.songs.length - 3} more` : '') : e.a.kind === 'film' ? 'Film' : (e.a.kind && e.season ? `Season ${e.season}, ` : '') + named(e.episodes, e.a.kind ? 'episode' : 'Episode');
 const recent = (kind, n = 12) => (db.news[kind] || []).map(e => ({ ...e, a: db.all.find(a => a.show === e.show) })).filter(e => e.a).slice(0, n);
-const links = a => [['AniList', a.anilist && `https://anilist.co/anime/${Number(a.anilist)}`], ['MyAnimeList', a.mal && `https://myanimelist.net/anime/${Number(a.mal)}`], ['IMDb', a.kind && a.imdb && `https://www.imdb.com/title/${a.imdb}/`], ['Fingerprint file', !a.kind && `data/mal/${Number(a.mal)}.json`]].filter(l => l[1]).map(([t, u]) => { const l = make('a', '', t); l.href = u; l.target = '_blank'; return l; });
+const links = a => [['AniList', a.anilist && `https://anilist.co/anime/${Number(a.anilist)}`], ['MyAnimeList', a.mal && `https://myanimelist.net/anime/${Number(a.mal)}`], ['IMDb', a.imdb && `https://www.imdb.com/title/${a.imdb}/`], ['Fingerprint file', !a.kind && `data/mal/${Number(a.mal)}.json`]].filter(l => l[1]).map(([t, u]) => { const l = make('a', '', t); l.href = u; l.target = '_blank'; return l; });
 const goTo = a => { location.hash = a ? a.key : ''; };
 
 const ready = Promise.all([get('data/index.json'), get('data/viewers.json', {}), get('data/news.json', {}), get('data/titles.json', {}), get('data/released.json', {}), get('data/added.json', {})]).then(([index, viewers, news, titles, days, added]) => {
