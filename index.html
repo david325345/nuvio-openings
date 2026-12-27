@@ -223,7 +223,9 @@ const SITES = { imdb: ['IMDb', n => `www.imdb.com/title/${n}/`], anilist: ['AniL
 // Their icons lie side by side in one picture, in the same order.
 const logo = k => { const i = make('i', k ? '' : 'own'); if (k) i.style.setProperty('--n', Object.keys(SITES).indexOf(k)); return i; };
 const link = (url, ...of) => { const l = make('a', '', of); l.href = url; l.target = '_blank'; l.rel = 'noopener'; return l; };
-const links = (a, { ids = a, also = {} } = {}) => [...Object.entries(SITES).flatMap(([k, [name, at]]) => [ids[k], ...(also[k] || [])].filter(n => /^[\w-]+$/.test(n || '')).map((n, i) => link('https://' + at(n, a, ids), logo(k), i ? `${name} ${i + 1}` : name))), !a.kind && link(`data/mal/${Number(a.mal)}.json`, logo(), 'Fingerprint file')];
+// Saved at once, under the title's name.
+const file = a => { const l = link(`data/mal/${Number(a.mal)}.json`, logo(), 'Fingerprint file'); l.removeAttribute('target'); l.download = `${title(a).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim()} (${Number(a.mal)}).json`; return l; };
+const links = (a, { ids = a, also = {} } = {}) => [...Object.entries(SITES).flatMap(([k, [name, at]]) => [ids[k], ...(also[k] || [])].filter(n => /^[\w-]+$/.test(n || '')).map((n, i) => link('https://' + at(n, a, ids), logo(k), i ? `${name} ${i + 1}` : name))), !a.kind && file(a)];
 let numbers; const elsewhere = async a => a.mal ? (await (numbers ||= get('data/numbers.json', {})))[a.mal] : (await details(a)).known;
 const goTo = a => { location.hash = a ? a.key : ''; };
 
