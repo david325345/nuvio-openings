@@ -112,6 +112,10 @@ class Contributions(unittest.TestCase):
         state['down'] = False; self.take.main(); self.assertEqual(self.times('anonymous'), [(2, 90)])
         del os.environ['OPENINGS_INBOX']; self.take.main(); self.assertEqual(self.file('votes', 'last.json')['anonymous'], 1)
 
+    def test_a_sound_that_starts_a_moment_before_the_picture_is_kept(self):
+        one = learned(1); one['pieces'] = [{**one['pieces'][0], 'start': -0.007, 'duration': 200}]
+        self.nobody('aa', finding(learned=one)); self.take.main()
+        self.assertEqual(self.file('data', 'anonymous', 'mal-52991.json')['openings'][0]['sound']['pieces'][0]['start'], 0)
     def test_nonsense_is_left_out(self):
         for x in (None, 5, [], {}, {'format': 1, 'show': '../../x'}, finding(1, (900, 100)), finding(1, (0, 1000)), {**finding(), 'duration': 'long'}): self.nobody('aa', x)
         self.nobody('bb', finding(4)); self.take.main(); self.assertEqual(self.times('anonymous'), [(4, 90)]); self.assertEqual(self.file('votes', 'last.json')['anonymous'], 9)

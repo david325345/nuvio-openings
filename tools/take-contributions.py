@@ -63,8 +63,8 @@ def learned(x, duration):
     if not opening or not whole(x.get('episode'), 1, 5000): return None
     pieces = []
     for p in x['pieces']:
-        if not isinstance(p, dict) or not number(p.get('start'), 0, duration) or not number(p.get('duration'), 1, 600) or not signature(p.get('signature')): return None
-        pieces.append({'start': p['start'], 'duration': p['duration'], 'signature': p['signature']})
+        if not isinstance(p, dict) or not number(p.get('start'), -1, duration) or not number(p.get('duration'), 1, 600) or not signature(p.get('signature')): return None
+        pieces.append({'start': max(0, p['start']), 'duration': p['duration'], 'signature': p['signature']})
     # A part of it would take the place of a whole one.
     heard = sum(max(0, min(p['start'] + p['duration'], opening['end']) - max(p['start'], opening['start'])) for p in pieces)
     return {'episode': x['episode'], 'pieces': pieces, 'opening': opening} if heard >= .9 * (opening['end'] - opening['start']) else None
