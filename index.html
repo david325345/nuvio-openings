@@ -82,7 +82,7 @@ h2{font-size:19px;letter-spacing:-.01em}.over{display:flex;flex-wrap:wrap;align-
 .more b{font-weight:700}.t{font-variant-numeric:tabular-nums;font-size:15px}.t i{font-style:normal;font-weight:600}.t .o{color:var(--op)}.t .e{color:var(--ed)}
 .n{padding:3px 10px;border-radius:12px;background:var(--well);font-size:14px;font-weight:600;white-space:nowrap}.n.many{background:var(--good);color:var(--goodink)}
 details ul{background:var(--well);border-radius:0 0 10px 10px}details li{display:grid;grid-template-columns:76px minmax(0,1fr);gap:0 12px;padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}details li>b{padding-left:10px;font-size:14px}details p,.song p{color:var(--soft);font-size:14px}
-.links{margin-top:2px;font-size:15px}.links a{color:var(--op);font-weight:600}
+.links{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;font-size:13.5px;line-height:18px}.links a{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 9px;border-radius:8px;background:var(--well);color:var(--ink);font-weight:600;text-decoration:none}.links a:hover{text-decoration:underline}.links span{color:var(--soft);font-weight:500}
 .pager{margin-top:26px}.pager button{border-radius:12px;background:var(--card);color:var(--ink)}
 .none{padding:18px 0;color:var(--dim)}
 .about{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:30px clamp(28px,5vw,72px);margin-top:64px;padding-top:34px;border-top:1px solid var(--rule);scroll-margin-top:110px}.about h2{margin-bottom:10px}.about p,.about ol{max-width:64ch;color:var(--dim)}.about ol{padding-left:20px}.about li+li,.about p+p{margin-top:8px}.about a{color:var(--on);text-underline-offset:3px}
@@ -192,14 +192,14 @@ const common = list => list.map(t => [t, list.filter(o => near(t, o)).length]).s
 const told = new Map();
 function details(a) {
   if (!told.has(a.key)) told.set(a.key, (async () => {
-    if (!(a.key in db.sent)) return { groups: [], learned: [] };
+    if (!(a.key in db.sent)) return { groups: [], learned: [], known: null };
     const both = await Promise.all(['shared', 'anonymous'].map(kind => get(`data/${kind}/${a.show}.json`, {}))), [files, others] = both.map(x => (x.files || []).map(f => ({ ...f })));
     for (const o of others) { const f = files.find(f => f.season === o.season && f.episode === o.episode && f.size === o.size && Math.abs(f.duration - o.duration) < 1); if (f) { f.opening ??= o.opening; f.ending ??= o.ending; } else files.push(o); }
     files.sort((f, g) => f.season - g.season || f.episode - g.episode);
     const by = new Map();
     for (const f of files) { const k = `${f.season} ${f.episode}`; if (!by.has(k)) by.set(k, { season: f.season, episode: f.episode, files: [] }); by.get(k).files.push(f); }
     const groups = [...by.values()].map(g => { const of = k => g.files.map(f => f[k]).filter(Boolean), opening = common(of('opening')), ending = common(of('ending')); return { ...g, opening, ending, duration: Math.max(...g.files.map(f => f.duration)), differs: of('opening').some(t => !near(t, opening)) || of('ending').some(t => !near(t, ending)) }; });
-    return { groups, learned: both.flatMap(x => x.openings || []).sort((o, p) => o.season - p.season || o.sound.episode - p.sound.episode) };
+    const ids = Object.assign({}, ...both.map(x => x.ids)); return { groups, known: ids.imdb ? { ids } : null, learned: both.flatMap(x => x.openings || []).sort((o, p) => o.season - p.season || o.sound.episode - p.sound.episode) };
   })());
   return told.get(a.key);
 }
@@ -218,7 +218,11 @@ function find(text) {
 const named = (n, one) => `${one}${n.length === 1 ? '' : 's'} ${n.length > 3 ? `${n.slice(0, 2).join(', ')} and ${n.length - 2} more` : n.join(', ')}`;
 const newsWhat = e => e.songs ? e.songs.slice(0, 3).join(', ') + (e.songs.length > 3 ? ` and ${e.songs.length - 3} more` : '') : e.a.kind === 'film' ? 'Film' : (e.a.kind && e.season ? `Season ${e.season}, ` : '') + named(e.episodes, e.a.kind ? 'episode' : 'Episode');
 const recent = (kind, n = 12) => (db.news[kind] || []).map(e => ({ ...e, a: db.all.find(a => a.show === e.show) })).filter(e => e.a).slice(0, n);
-const links = a => [['AniList', a.anilist && `https://anilist.co/anime/${Number(a.anilist)}`], ['MyAnimeList', a.mal && `https://myanimelist.net/anime/${Number(a.mal)}`], ['IMDb', a.imdb && `https://www.imdb.com/title/${a.imdb}/`], ['Fingerprint file', !a.kind && `data/mal/${Number(a.mal)}.json`]].filter(l => l[1]).map(([t, u]) => { const l = make('a', '', t); l.href = u; l.target = '_blank'; return l; });
+// What it is elsewhere. The list of titles knows the first five, the rest comes with the detail.
+const SITES = { imdb: ['IMDb', n => `www.imdb.com/title/${n}/`], anilist: ['AniList', n => `anilist.co/anime/${n}`], mal: ['MyAnimeList', n => `myanimelist.net/anime/${n}`], anidb: ['AniDB', n => `anidb.net/anime/${n}`], kitsu: ['Kitsu', n => `kitsu.app/anime/${n}`], tmdb: ['TMDB', (n, a, ids) => `www.themoviedb.org/${(ids.tmdbKind || (a.kind === 'film' ? 'movie' : 'tv')) === 'movie' ? 'movie' : 'tv'}/${n}`], tvdb: ['TheTVDB', n => `www.thetvdb.com/dereferrer/series/${n}`], simkl: ['Simkl', n => `simkl.com/anime/${n}`], anisearch: ['aniSearch', n => `www.anisearch.com/anime/${n}`], livechart: ['LiveChart', n => `www.livechart.me/anime/${n}`], ann: ['ANN', n => `www.animenewsnetwork.com/encyclopedia/anime.php?id=${n}`], animeplanet: ['Anime-Planet', n => `www.anime-planet.com/anime/${n}`] };
+const link = (url, ...of) => { const l = make('a', '', of); l.href = url; l.target = '_blank'; l.rel = 'noopener'; return l; };
+const links = (a, { ids = a, also = {} } = {}) => [...Object.entries(SITES).flatMap(([k, [name, at]]) => [ids[k], ...(also[k] || [])].filter(n => /^[\w-]+$/.test(n || '')).map(n => link('https://' + at(n, a, ids), make('span', '', name), ' ', String(n)))), !a.kind && link(`data/mal/${Number(a.mal)}.json`, 'Fingerprint file')];
+let numbers; const elsewhere = async a => a.mal ? (await (numbers ||= get('data/numbers.json', {})))[a.mal] : (await details(a)).known;
 const goTo = a => { location.hash = a ? a.key : ''; };
 
 const ready = Promise.all([get('data/index.json'), get('data/viewers.json', {}), get('data/news.json', {}), get('data/titles.json', {}), get('data/released.json', {}), get('data/added.json', {})]).then(([index, viewers, news, titles, days, added]) => {
@@ -328,7 +332,8 @@ function card(a) {
   return c;
 }
 function panel(a) {
-  const more = make('div', 'more'), x = sign('M6 6l12 12M18 6L6 18', 'Close', () => goTo()), p = make('section', 'panel', make('div', 'top', make('div', '', make('strong', '', title(a)), make('span', 'sub', [a.title !== title(a) && a.title, a.native !== title(a) && a.native, kindOf(a), a.season ? seasonOf(a) : a.year].filter(Boolean).join(' · ')), make('p', 'links', links(a))), x), more); x.className = 'close'; p.a = a; p.setAttribute('aria-label', title(a));
+  const more = make('div', 'more'), at = make('p', 'links', links(a)), x = sign('M6 6l12 12M18 6L6 18', 'Close', () => goTo()), p = make('section', 'panel', make('div', 'top', make('div', '', make('strong', '', title(a)), make('span', 'sub', [a.title !== title(a) && a.title, a.native !== title(a) && a.native, kindOf(a), a.season ? seasonOf(a) : a.year].filter(Boolean).join(' · ')), at), x), more); x.className = 'close'; p.a = a; p.setAttribute('aria-label', title(a));
+  elsewhere(a).then(all => { if (all) at.replaceChildren(...links(a, all).filter(Boolean)); });
   details(a).then(({ groups, learned }) => {
     const ep = make('section', '', make('h3', '', a.kind === 'film' ? 'Versions checked by viewers' : 'Episodes checked by viewers'), groups.length ? groups.map(g => make('details', '', make('summary', '', make('b', '', a.kind ? code(a, g) : `Ep ${g.episode}`), t(g), make('span', g.files.length > 1 ? 'n many' : 'n', some(g.files.length, 'version'))), make('ul', '', g.files.map(f => make('li', '', make('b', '', size(f)), make('div', '', t(f), heard(f).map(x => make('p', '', x)))))))) : make('p', '', 'None yet. Nuvio still recognizes the songs in any release.'));
     const known = make('section', '', ...(a.kind ? [make('h3', '', 'Openings learned by ear'), learned.length ? learned.map(o => make('div', 'song', make('b', '', `S${o.season}`), `From episode ${o.sound.episode}`, make('span', 't', time(o.sound.opening.end - o.sound.opening.start)))) : make('p', '', 'None yet. Nuvio needs to hear the same opening in two episodes.')] : [['OP', 'Openings'], ['ED', 'Endings']].flatMap(([k, n], i) => { const g = songGroups(a, k), h = make('h3', '', n); if (i) h.style.marginTop = '22px'; return [h, g.length ? g.map(s => make('div', 'song', make('b', '', s.slug), make('div', '', s.first.song || 'Unknown song', make('p', '', s.when)), make('span', 't', time(s.first.seconds)))) : make('p', '', 'None here yet.')]; })));
