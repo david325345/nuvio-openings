@@ -49,6 +49,20 @@ class Contributions(unittest.TestCase):
             with open(path) as f: return json.load(f)
     def times(self, kind): return [(f['episode'], f.get('opening', {}).get('start')) for f in (self.file('data', kind, 'mal-52991.json') or {'files': []})['files']]
 
+    def test_the_size_of_a_whole_pack_is_nobodys(self):
+        tracks = {'audio': ['jpn'], 'subtitles': ['eng']}
+        self.nobody('aa', finding(1, size=91_109_908_552, tracks=tracks)); self.nobody('bb', finding(1, size=91_109_908_552, tracks=tracks))
+        self.nobody('cc', finding(2, size=5_602_412_857)); self.nobody('dd', finding(3, size=5_602_412_857, duration=1452)); self.nobody('ee', finding(4))
+        self.take.main(); self.take.main(); self.take.main()
+        files = self.file('data', 'anonymous', 'mal-52991.json')['files']
+        self.assertEqual([(f['episode'], f.get('size')) for f in files], [(1, None), (2, None), (3, None), (4, 500_000_000)])
+        self.assertEqual(len(self.file('votes', 'anonymous', 'mal-52991.json')['files'][0]['opening']), 2)
+
+    def test_two_episodes_in_one_file_keep_its_size(self):
+        self.nobody('aa', finding(1, size=1_406_601_789)); self.nobody('bb', finding(2, size=1_406_601_789))
+        self.take.main()
+        self.assertEqual([f.get('size') for f in self.file('data', 'anonymous', 'mal-52991.json')['files']], [1_406_601_789] * 2)
+
     def test_both_ways_are_kept_apart(self):
         self.account(7, finding()); self.nobody('aa', finding(opening=(300, 390))); self.nobody('bb', finding(2)); self.nobody('cc', finding(3))
         self.take.main()

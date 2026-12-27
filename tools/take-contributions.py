@@ -24,6 +24,7 @@ TITLE = re.compile(r'Opening: (?:mal-|tt)\d+ S\d+E\d+'); BLOCK = re.compile(r'^`
 SHOW = re.compile(r'mal-[1-9]\d{0,6}|tt\d{5,10}')
 LINK = re.compile(r'https://a\.animethemes\.moe/[\w.-]+\.ogg')
 MOST_SOUNDS, MOST_FILES, MOST_NAMES, MOST_ISSUES = 4, 5000, 5, 1000      # learned openings of a season in one language, files of a show, names of a file, issues at a time
+FASTEST = 150_000_000      # bits a second: more than any disc plays, so it isn't one episode's size
 LONGEST = {'opening': 180, 'ending': 240}
 # From this length on it is a film, which ends with a whole song.
 FILM, LONGEST_OF_FILM = 40 * 60, {**LONGEST, 'ending': 480}
@@ -85,6 +86,16 @@ def same(file, x, size, own):
     if size or file.get('size'): return file.get('size') == size and abs(file['duration'] - x['duration']) < 1
     return bool(own) and file.get('tracks') == own and abs(file['duration'] - x['duration']) < 0.05
 
+def drop_pack_sizes(files):
+    """Some add-ons tell how big the whole pack is for each of its episodes. Then files of different length have the same size."""
+    of = collections.defaultdict(list)
+    for f in files:
+        if f.get('size'): of[f['size']].append(f)
+    for size, them in of.items():
+        lengths = [f['duration'] for f in them]
+        if size * 8 / max(lengths) > FASTEST or len({(f['season'], f['episode']) for f in them}) > 1 and max(lengths) - min(lengths) >= 1:
+            for f in them: del f['size']
+
 def called(file, x, name, own):
     """The same name, length and sounds: some add-ons only say about how big a file is."""
     sounds = [t['audio'] for t in (file.get('tracks'), own) if t]
@@ -137,7 +148,7 @@ def take(contributions, anonymous=False, removed=()):
     if removed: silence(set(removed), votes, said_in)
     for user, x in contributions:
         show, duration = x['show'], x['duration']
-        size, own = x['size'] if whole(x.get('size'), 1_000_000, 200 * 10**9) else None, tracks(x.get('tracks'))
+        size, own = x['size'] if whole(x.get('size'), 1_000_000, int(FASTEST / 8 * duration)) else None, tracks(x.get('tracks'))
         name = x['nameHash'] if isinstance(x.get('nameHash'), str) and re.fullmatch(r'[0-9a-f]{64}', x['nameHash']) else None
         if show not in votes: votes[show] = votes_of(os.path.join(said_in, show + '.json'))
         files = votes[show]['files']
@@ -168,7 +179,7 @@ def take(contributions, anonymous=False, removed=()):
                     themes[int(show[4:])].setdefault(t['link'], {'signature': t['signature'], 'seconds': t['seconds'], 'soundFrom': 'viewer'})
     news = []
     for show, voices in votes.items():
-        files = voices['files']; place = os.path.join(DATA, told_in, show + '.json'); old = load(place, {'format': 1, 'files': [], 'openings': []})
+        files = voices['files']; drop_pack_sizes(files); place = os.path.join(DATA, told_in, show + '.json'); old = load(place, {'format': 1, 'files': [], 'openings': []})
         heard = voices['openings'] if anonymous else list(old['openings'])
         for one in openings.get(show, []):
             of = [o for o in heard if (o['season'], o.get('language')) == (one['season'], one.get('language'))]
