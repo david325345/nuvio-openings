@@ -2,9 +2,8 @@ name: What is new
 # Once a week: asks AnimeThemes what is new and makes fingerprints of up to 30 new openings and endings.
 # Only Apple's system can make them, and GitHub doesn't always have a Mac free: a job gives up after
 # 15 minutes of waiting, so there are three of them. What none of them makes is there next week.
+# take.yml starts it once the last run is a week old: GitHub left out the scheduled one.
 on:
-  schedule:
-    - cron: '23 4 * * 1'
   workflow_dispatch:
     inputs:
       most:
@@ -37,7 +36,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: main
-      - run: python3 tools/update.py make --most ${{ github.event_name == 'workflow_dispatch' && inputs.most || 30 }}
+      - run: python3 tools/update.py make --most ${{ inputs.most }}
       - run: python3 tools/release-days.py
       - run: bash tools/save.sh 'New openings and endings'
   second:

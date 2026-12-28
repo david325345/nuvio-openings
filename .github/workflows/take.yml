@@ -9,6 +9,10 @@ on:
   schedule:
     - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
+    inputs:
+      days:
+        description: Start the weekly update when the last one is older than this many days
+        default: '7'
 permissions:
   contents: write
   issues: read
@@ -27,3 +31,21 @@ jobs:
           OPENINGS_INBOX: ${{ vars.OPENINGS_INBOX }}
           OPENINGS_READ_KEY: ${{ secrets.OPENINGS_READ_KEY }}
       - run: bash tools/save.sh 'What viewers found out'
+  # GitHub leaves out most scheduled runs, so a weekly one might not come for months. These come many times
+  # a day, and the first one after a week starts it. Its own job: the one that reads issues can't start anything.
+  week:
+    if: github.event_name != 'issues' || startsWith(github.event.issue.title, 'Opening:')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - run: |
+          last=$(gh run list -w weekly.yml --limit 1 --json createdAt --jq '.[0].createdAt // "2000-01-01T00:00:00Z"')
+          age=$(( ($(date -u +%s) - $(date -u -d "$last" +%s)) / 3600 ))
+          echo "The last weekly update started $last, $age hours ago."
+          if [ "$age" -ge $((DAYS * 24)) ]; then gh workflow run weekly.yml --ref main; fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DAYS: ${{ inputs.days || 7 }}
