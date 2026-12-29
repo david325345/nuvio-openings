@@ -12,8 +12,12 @@ data/mal/<id>.json    gets fingerprints of AnimeThemes' sounds that were missing
 data/added.json       when viewers last added an episode to each show.
 credits               a film's closing credits, seen in its picture: every part of them, or none at all, and the
                       number of the rule that found them. The newest rule counts. A time that doesn't fit stays
-                      in the file as `wrongCredits`, so that no Nuvio finds it again by the same rule. As long
-                      as CREDITS_FROM_ALL is off, only from the account the repository belongs to.
+                      in the file as `wrongCredits`, so that no Nuvio finds it again by the same rule. With
+                      CREDITS_FROM_ALL off they are taken only from the account the repository belongs to.
+votes/refused.json    times viewers said don't fit, as they were, with who told them: to look into what went wrong.
+                      They decide nothing. Of those without an account in votes/refused-anonymous.json.
+votes/looks/<show>-<size>.txt   with a film's refused credits, what the rule saw in the pictures: JSON, raw deflate, Base64.
+data/refused.json     the same for the page, without who said it: how many did, and whether another time is there now.
 data/titles.json      what the page calls shows that aren't in data/index.json: series and films outside anime.
 votes/last.json       the last issue taken, and the last number from the inbox.
 
@@ -27,6 +31,7 @@ VOTES = os.path.join(ROOT, 'votes'); LAST = os.path.join(VOTES, 'last.json'); TI
 TITLE = re.compile(r'Opening: (?:mal-|tt)\d+ S\d+E\d+'); BLOCK = re.compile(r'^```json\s*\n(.*)\n```\s*$', re.S | re.M)
 SHOW = re.compile(r'mal-[1-9]\d{0,6}|tt\d{5,10}')
 LINK = re.compile(r'https://a\.animethemes\.moe/[\w.-]+\.ogg')
+REFUSED = os.path.join(DATA, 'refused.json'); MOST_REFUSED, MOST_LOOKS = 2000, 300      # the newest ones are kept
 MOST_SOUNDS, MOST_FILES, MOST_NAMES, MOST_ISSUES = 4, 5000, 5, 1000      # learned openings of a season in one language, files of a show, names of a file, issues at a time
 FASTEST = 150_000_000      # bits a second: more than any disc plays, so it isn't one episode's size
 LONGEST = {'opening': 180, 'ending': 240}
@@ -34,6 +39,8 @@ LONGEST = {'opening': 180, 'ending': 240}
 FILM, LONGEST_OF_FILM = 40 * 60, {**LONGEST, 'ending': 480}
 # Whose credits are taken: False only the account's the repository belongs to, True everybody's.
 CREDITS_FROM_ALL = False
+# The rule of the newest Nuvio (FilmCredits.rule). What claims a higher one counts as this one, so that nobody's made-up number beats everybody else's.
+NEWEST_RULE = 7
 MOST_PARTS, SHORTEST_PART, LONGEST_CREDITS = 12, 1, 45 * 60      # of a film's credits
 SAME_CREDITS = 5             # seconds: they are found on single pictures, not on every one
 IDS = {'imdb': re.compile(r'tt\d{5,10}'), **{k: re.compile(r'[1-9]\d{0,9}') for k in ('mal', 'anilist', 'anidb', 'kitsu', 'tmdb', 'tvdb')}}
@@ -51,7 +58,65 @@ def closing(x, duration):
     if not isinstance(x, dict) or not whole(x.get('rule'), 1, 10_000) or not isinstance(x.get('parts'), list) or len(x['parts']) > MOST_PARTS or duration < FILM: return None
     parts = [times(p, duration, LONGEST_CREDITS, SHORTEST_PART) for p in x['parts']]
     if None in parts or any(a['end'] > b['start'] for a, b in zip(parts, parts[1:])) or parts and parts[0]['start'] < duration / 2: return None
-    return {'rule': x['rule'], 'parts': parts}
+    return {'rule': min(x['rule'], NEWEST_RULE), 'parts': parts}
+
+def refusals(x, duration):
+    """What a viewer said doesn't fit: the wrong times, who told them, where in the video the viewer was."""
+    good = []
+    for r in (x if isinstance(x, list) else [])[:10]:
+        if not isinstance(r, dict) or r.get('kind') not in ('opening', 'ending', 'recap', 'preview', 'credits'): continue
+        t = times(r, duration, LONGEST_CREDITS, 0)
+        if not t or not isinstance(r.get('source'), str) or not re.fullmatch(r'[a-z-]{2,20}', r['source']): continue
+        good.append({'kind': r['kind'], **t, 'source': r['source'], **({'at': round(r['at'], 2)} if number(r.get('at'), 0, duration + 60) else {}),
+                     **({'basis': r['basis']} if isinstance(r.get('basis'), str) and re.fullmatch(r'[a-z-]{2,30}', r['basis']) else {}),
+                     **({'engine': r['engine']} if isinstance(r.get('engine'), str) and re.fullmatch(r'[A-Za-z0-9-]{2,20}', r['engine']) else {})})
+    return good
+
+def looks_of(r): return os.path.join(VOTES, 'looks', f"{r['show']}-{r.get('size') or round(r['duration'])}.txt")
+
+def keep_refused(contributions, anonymous, removed):
+    """Who said it again says it once; who found or sent the same time later takes it back."""
+    place = os.path.join(VOTES, 'refused-anonymous.json' if anonymous else 'refused.json'); old = load(place, [])
+    all = [r for r in old if r['by'] not in removed]; now = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')
+    for user, x in contributions:
+        size = x['size'] if whole(x.get('size'), 1_000_000, int(FASTEST / 8 * x['duration'])) else None
+        about = {'show': x['show'], 'season': x['season'], 'episode': x['episode'], 'duration': x['duration'], **({'size': size} if size else {})}
+        new = refusals(x.get('refused'), x['duration'])
+        credits = closing(x.get('credits'), x['duration']); told = {'credits': credits['parts'] if credits else [], **{k: [t] for k in LONGEST if (t := times(x.get(k), x['duration'], LONGEST_CREDITS))}}
+        def gone(r):
+            if r['by'] != str(user) or any(r.get(k) != about.get(k) for k in ('show', 'season', 'episode', 'size')) or abs(r['duration'] - x['duration']) >= 1: return False
+            return any(alike(r, t, SAME_CREDITS) for t in told.get(r['kind'], [])) or any(r['kind'] == n['kind'] and alike(r, n, SAME_CREDITS) for n in new)
+        app = x['app'] if isinstance(x.get('app'), str) and re.fullmatch(r'[0-9.]{1,12}', x['app']) else None
+        rule = refused['rule'] if (refused := closing(x.get('refusedCredits'), x['duration'])) else None
+        looks = x['looks'] if new and rule and isinstance(x.get('looks'), str) and re.fullmatch(r'[A-Za-z0-9+/]{20,60000}={0,2}', x['looks']) else None
+        if looks:
+            kept = looks_of({**about, 'size': size}); os.makedirs(os.path.dirname(kept), exist_ok=True)
+            with open(kept, 'w') as f: f.write(looks + '\n')
+        all = [r for r in all if not gone(r)] + [{'by': str(user), 'when': now, **about, **n, **({'app': app} if app else {}), **({'rule': rule} if rule and n['source'] == 'picture' else {})} for n in new]
+    all = all[-MOST_REFUSED:]
+    if all != old: write(place, all)
+
+def list_refused():
+    """data/refused.json: for the page and for whoever looks into it. A voice is nobody's name, but it doesn't belong there either."""
+    groups = []
+    for r in load(os.path.join(VOTES, 'refused.json'), []) + load(os.path.join(VOTES, 'refused-anonymous.json'), []):
+        r = {k: v for k, v in r.items() if k != 'by'}
+        same_one = lambda g: all(g.get(k) == r.get(k) for k in ('show', 'season', 'episode', 'size', 'kind')) and abs(g['duration'] - r['duration']) < 1 and alike(g, r, SAME_CREDITS)
+        if g := next((g for g in groups if same_one(g)), None): g['times'] += 1; g['when'] = max(g['when'], r['when'])
+        else: groups.append({**r, 'times': 1})
+    for g in groups:
+        # Something else is there by now: put right.
+        for kind in ('shared', 'anonymous'):
+            for f in load(os.path.join(DATA, kind, g['show'] + '.json'), {'files': []})['files']:
+                if (f['season'], f['episode'], f.get('size')) != (g['season'], g['episode'], g.get('size')) or abs(f['duration'] - g['duration']) >= 1: continue
+                there = f.get('credits', {}).get('parts', []) if g['kind'] == 'credits' else [f[g['kind']]] if f.get(g['kind']) else []
+                if there and not any(alike(g, t, SAME_CREDITS) for t in there): g['now'] = {k: there[0][k] for k in ('start', 'end')}
+    groups.sort(key=lambda g: (g['when'], g['show']), reverse=True)
+    # What the rule saw is of use while the credits don't fit, and only so many of them are kept.
+    of_use = [looks_of(g) for g in groups if 'rule' in g][:MOST_LOOKS]
+    for path in glob.glob(os.path.join(VOTES, 'looks', '*.txt')):
+        if path not in of_use: os.remove(path)
+    if groups != load(REFUSED, []): write(REFUSED, groups)
 
 def tracks(x):
     """Languages of the file's own sounds and subtitles, one for each track."""
@@ -262,7 +327,7 @@ def list_shared():
 
 def list_titles():
     """data/titles.json: the names of what only viewers told, so that the page can show and find it, and how much of it there is."""
-    files = {}
+    files = {r['show']: [] for r in load(REFUSED, [])}
     for path in sorted(glob.glob(os.path.join(DATA, 'shared', '*.json')) + glob.glob(os.path.join(DATA, 'anonymous', '*.json'))):
         files.setdefault(os.path.basename(path)[:-5], []).append(path)
     known_here = {f"mal-{a['mal']}" for a in load(INDEX, [])}; old = load(TITLES, {}); now = {}
@@ -325,15 +390,15 @@ def main():
         if not TITLE.fullmatch(title or ''): continue      # somebody wrote to us
         try: good.append((user, read(body)))
         except ValueError as e: print('refused', n, e if type(e) is ValueError else 'not JSON')
-    added = take(good)
+    added = take(good); keep_refused(good, False, ())
     if last is not None:
         now = {**last, 'issue': new[-1][0]} if new else dict(last)
         # Without Cloudflare everything else goes on; it keeps what waits there.
         try: sent, removed, now['anonymous'] = inbox(last.get('anonymous', 0))
         except (OSError, ValueError, KeyError, TypeError) as e: print('the inbox does not answer:', type(e).__name__, e)
-        else: take(sent, True, removed); print(f'{len(sent)} taken from the inbox')
+        else: take(sent, True, removed); keep_refused(sent, True, removed); print(f'{len(sent)} taken from the inbox')
         if now != last and (new or now.get('anonymous')): write(LAST, now)
-    list_shared(); list_titles()
+    list_shared(); list_refused(); list_titles()
     print(f'{len(new)} new issues, {len(good)} taken, {added} new fingerprints of themes')
 
 if __name__ == '__main__': main()

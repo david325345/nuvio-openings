@@ -49,11 +49,12 @@ Each finding has only what the database lacks:
 - where the opening and the ending are, and what told it,
 - where a film's closing credits are, or that it has none,
 - the fingerprint of an opening nobody had yet.
+- a time you said doesn't fit: the wrong start and end, what told it, where in the video you were and the player's engine. With a film's credits also the text Nuvio read in the pictures of its end, so that the mistake can be looked into without the film.
 
 Never links, readable file names, add-ons or anything else about you.
 
 For those without an account the inbox keeps a hash of a random number their Nuvio made, and a hash of their network address for about 90 days, so that everything one sender made up can be taken back. Neither is published. Here is only a voice, another one for each episode, so nobody can tell that two of them came from the same Nuvio.
 
-Every account has one voice for each file, and so has every Nuvio without one. The two kinds never change each other's times. When two disagree about the times, nobody's count until a third one decides. Saying that a time doesn't fit is a voice too. A dub with a song of its own has its openings next to the original's.
+Every account has one voice for each file, and so has every Nuvio without one. The two kinds never change each other's times. When two disagree about the times, nobody's count until a third one decides. Saying that a time doesn't fit is a voice too. What was wrong is listed on [the website](https://david325345.github.io/nuvio-openings) under *Doesn't fit*, without who said it. A dub with a song of its own has its openings next to the original's.
 
 Films' credits are new and are being tried out: for now they are taken only from this repository's owner.

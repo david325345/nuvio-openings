@@ -163,8 +163,8 @@ class Contributions(unittest.TestCase):
                             **({} if more.get('refusedCredits') else {'credits': {'rule': rule, 'parts': [{'start': a, 'end': b} for a, b in parts]}}), **more})
     def film_files(self): return (self.file('data', 'shared', 'tt0371746.json') or {'files': []})['files']
 
-    def test_a_films_credits_come_only_from_the_owner(self):
-        os.environ['GITHUB_REPOSITORY_OWNER_ID'] = '7'; state['names']['/meta/movie/tt0371746.json'] = {'name': 'Iron Man', 'year': '2008', 'type': 'movie'}
+    def test_a_films_credits_come_only_from_the_owner_while_that_is_on(self):
+        self.take.CREDITS_FROM_ALL = False; os.environ['GITHUB_REPOSITORY_OWNER_ID'] = '7'; state['names']['/meta/movie/tt0371746.json'] = {'name': 'Iron Man', 'year': '2008', 'type': 'movie'}
         self.film(8, (7042, 7513)); self.take.main(); self.assertEqual(self.film_files(), [])
         self.nobody('aa', {**json.loads(state['issues'][0]['body'][8:-4])}); self.take.main(); self.assertIsNone(self.file('data', 'anonymous', 'tt0371746.json'))
         self.film(7, (7042, 7513), (7550, 7561.2)); self.take.main()
@@ -182,6 +182,11 @@ class Contributions(unittest.TestCase):
         self.film(9, wrong=['credits'], refusedCredits=told); self.take.main(); self.assertEqual(self.film_files(), [])
         self.film(10, (7043, 7512)); self.take.main(); self.assertEqual(self.film_files()[0]['credits'], told)
 
+    def test_a_made_up_rule_does_not_beat_the_others(self):
+        self.take.CREDITS_FROM_ALL = True
+        self.film(8, (7042, 7513), rule=self.take.NEWEST_RULE); self.film(9, (7043, 7512), rule=self.take.NEWEST_RULE); self.film(10, (6000, 6500), rule=9999); self.take.main()
+        self.assertEqual(self.film_files()[0]['credits'], {'rule': self.take.NEWEST_RULE, 'parts': [{'start': 7042, 'end': 7513}]})
+
     def test_credits_that_do_not_fit(self):
         os.environ['GITHUB_REPOSITORY_OWNER_ID'] = '7'; self.film(7, (7000, 7513)); self.take.main()
         wrong = {'rule': 6, 'parts': [{'start': 7000, 'end': 7513}]}
@@ -195,5 +200,30 @@ class Contributions(unittest.TestCase):
         self.film(7, (100, 7513)); self.film(7, (7042, 7513), (7500, 7561)); self.film(7, (7513, 7042)); self.film(7, (7042, 9000)); self.film(7, (7042, 7513), rule='6'); self.film(7, *[(7000 + i * 3, 7001.5 + i * 3) for i in range(13)])
         self.film(7, wrong=['credits'], refusedCredits={'rule': 6}); self.take.main()
         self.assertEqual(self.film_files(), [])
+
+    def refusal(self, **more): return {'kind': 'opening', 'start': 0, 'end': 90, 'source': 'introdb', 'at': 41.5, 'basis': 'paired', 'engine': 'aether', **more}
+
+    def test_what_does_not_fit_is_kept_as_it_was(self):
+        one = finding(opening=(300, 390), app='3.7.1'); one['refused'] = [self.refusal(), self.refusal(kind='<b>'), self.refusal(source='https://x'), self.refusal(end='x'), 7]
+        self.account(7, one); self.nobody('aa', {**finding(opening=(0, 1)), 'refused': [self.refusal(at=50)]}); self.take.main()
+        [kept] = self.file('votes', 'refused.json'); self.assertEqual({k: v for k, v in kept.items() if k not in ('when', 'duration', 'size')}, {'by': '7', 'show': 'mal-52991', 'season': 1, 'episode': 1, 'app': '3.7.1', **self.refusal()})
+        self.assertEqual([r['by'] for r in self.file('votes', 'refused-anonymous.json')], ['aa'])
+        [page] = self.file('data', 'refused.json'); self.assertEqual((page['times'], page['now']), (2, {'start': 300, 'end': 390})); self.assertNotIn('by', page)
+        # Said again it is there once, and a blocked sender's goes away.
+        self.account(7, one); state['removed'] = ['aa']; self.take.main()
+        self.assertEqual([len(self.file('votes', f)) for f in ('refused.json', 'refused-anonymous.json')], [1, 0]); self.assertEqual(self.file('data', 'refused.json')[0]['times'], 1)
+
+    def test_only_a_refusal_is_no_voice(self):
+        self.nobody('aa', {**finding(opening=(0, 1)), 'refused': [self.refusal()]}); self.take.main()
+        self.assertEqual(len(self.file('data', 'refused.json')), 1); self.assertIsNone(self.file('data', 'anonymous', 'mal-52991.json'))
+
+    def test_refused_credits_taken_back(self):
+        parts = {'rule': 7, 'parts': [{'start': 7000, 'end': 7513}]}; said = [self.refusal(kind='credits', start=7000, end=7513, source='picture', at=7100)]
+        self.film(8, wrong=['credits'], refusedCredits=parts, refused=said, looks='QUJD' * 20); self.take.main()
+        with open(os.path.join(self.folder.name, 'votes', 'looks', 'tt0371746-9000000000.txt')) as f: self.assertEqual(f.read(), 'QUJD' * 20 + '\n')
+        self.film(9, wrong=['credits'], refusedCredits=parts, refused=said, size=5_000_000_000, looks='../x'); self.take.main(); self.assertEqual(len(os.listdir(os.path.join(self.folder.name, 'votes', 'looks'))), 1); self.film(9, (7000, 7513), rule=7, size=5_000_000_000); self.take.main()
+        self.assertEqual({k: self.file('data', 'refused.json')[0][k] for k in ('kind', 'rule', 'source', 'at')}, {'kind': 'credits', 'rule': 7, 'source': 'picture', 'at': 7100})
+        self.film(8, (7000, 7513), rule=7); self.take.main(); self.assertEqual(self.file('data', 'refused.json'), [])
+        self.assertEqual(os.listdir(os.path.join(self.folder.name, 'votes', 'looks')), [], 'of no use any more')
 
 if __name__ == '__main__': unittest.main()
