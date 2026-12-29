@@ -10,13 +10,13 @@ data/shared/<show>.json, together with openings learned from episodes. When two 
                       until a third one decides. "None" is a voice too: the time doesn't fit.
 data/mal/<id>.json    gets fingerprints of AnimeThemes' sounds that were missing.
 data/added.json       when viewers last added an episode to each show.
-credits               a film's closing credits, seen in its picture: every part of them, or none at all, and the
+credits               the closing credits of a film or an episode, seen in the picture: every part of them, or none at all, and the
                       number of the rule that found them. The newest rule counts. A time that doesn't fit stays
                       in the file as `wrongCredits`, so that no Nuvio finds it again by the same rule. With
                       CREDITS_FROM_ALL off they are taken only from the account the repository belongs to.
 votes/refused.json    times viewers said don't fit, as they were, with who told them: to look into what went wrong.
                       They decide nothing. Of those without an account in votes/refused-anonymous.json.
-votes/looks/<show>-<size>.txt   with a film's refused credits, what the rule saw in the pictures: JSON, raw deflate, Base64.
+votes/looks/<show>-<size>.txt   with refused credits, what the rule saw in the pictures: JSON, raw deflate, Base64.
 data/refused.json     the same for the page, without who said it: how many did, and whether another time is there now.
 data/titles.json      what the page calls shows that aren't in data/index.json: series and films outside anime.
 votes/last.json       the last issue taken, and the last number from the inbox.
@@ -41,7 +41,8 @@ FILM, LONGEST_OF_FILM = 40 * 60, {**LONGEST, 'ending': 480}
 CREDITS_FROM_ALL = False
 # The rule of the newest Nuvio (FilmCredits.rule). What claims a higher one counts as this one, so that nobody's made-up number beats everybody else's.
 NEWEST_RULE = 7
-MOST_PARTS, SHORTEST_PART, LONGEST_CREDITS = 12, 1, 45 * 60      # of a film's credits
+MOST_PARTS, SHORTEST_PART, LONGEST_CREDITS = 12, 1, 45 * 60      # of credits
+WITH_CREDITS = 10 * 60       # a shorter video has none
 SAME_CREDITS = 5             # seconds: they are found on single pictures, not on every one
 IDS = {'imdb': re.compile(r'tt\d{5,10}'), **{k: re.compile(r'[1-9]\d{0,9}') for k in ('mal', 'anilist', 'anidb', 'kitsu', 'tmdb', 'tvdb')}}
 
@@ -54,8 +55,8 @@ def times(x, duration, longest, shortest=5):
     return {'start': round(x['start'], 2), 'end': round(x['end'], 2)} if shortest <= x['end'] - x['start'] <= longest else None
 
 def closing(x, duration):
-    """A film's closing credits: {'rule': 6, 'parts': [{'start': …, 'end': …}]}, without parts when it has none, or None when that can't be."""
-    if not isinstance(x, dict) or not whole(x.get('rule'), 1, 10_000) or not isinstance(x.get('parts'), list) or len(x['parts']) > MOST_PARTS or duration < FILM: return None
+    """The closing credits of a film or an episode: {'rule': 6, 'parts': [{'start': …, 'end': …}]}, without parts when it has none, or None when that can't be."""
+    if not isinstance(x, dict) or not whole(x.get('rule'), 1, 10_000) or not isinstance(x.get('parts'), list) or len(x['parts']) > MOST_PARTS or duration < WITH_CREDITS: return None
     parts = [times(p, duration, LONGEST_CREDITS, SHORTEST_PART) for p in x['parts']]
     if None in parts or any(a['end'] > b['start'] for a, b in zip(parts, parts[1:])) or parts and parts[0]['start'] < duration / 2: return None
     return {'rule': min(x['rule'], NEWEST_RULE), 'parts': parts}

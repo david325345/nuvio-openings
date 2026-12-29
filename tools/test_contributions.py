@@ -195,6 +195,20 @@ class Contributions(unittest.TestCase):
         self.film(7, (7042, 7513), rule=7); self.take.main()
         self.assertEqual({k: v for k, v in self.film_files()[0].items() if 'redits' in k}, {'credits': {'rule': 7, 'parts': [{'start': 7042, 'end': 7513}]}})
 
+    def test_an_episodes_credits_go_with_its_opening(self):
+        os.environ['GITHUB_REPOSITORY_OWNER_ID'] = '7'; state['names']['/meta/series/tt5290382.json'] = {'name': 'Mindhunter', 'year': '2017', 'type': 'series'}
+        one = {**finding(opening=(66, 157)), 'show': 'tt5290382', 'season': 2, 'episode': 4, 'duration': 1320.0, 'ids': {'imdb': 'tt5290382'}, 'credits': {'rule': 7, 'parts': [{'start': 1280, 'end': 1320}]}}
+        self.account(7, one); self.take.main(); [f] = self.file('data', 'shared', 'tt5290382.json')['files']
+        self.assertEqual((f['opening'], f['credits']), ({'start': 66, 'end': 157}, one['credits']))
+        # Said not to fit, the opening stays.
+        gone = {k: v for k, v in one.items() if k not in ('credits', 'opening')}
+        self.account(7, {**gone, 'wrong': ['credits'], 'refusedCredits': one['credits'], 'refused': [self.refusal(kind='credits', start=1280, end=1320, source='picture', at=1290)]}); self.take.main()
+        [f] = self.file('data', 'shared', 'tt5290382.json')['files']; self.assertEqual((f['opening'], f.get('credits'), f['wrongCredits']), ({'start': 66, 'end': 157}, None, one['credits']))
+        [page] = self.file('data', 'refused.json'); self.assertEqual((page['season'], page['episode'], page['kind'], page['rule']), (2, 4, 'credits', 7))
+        # Too short for any.
+        self.account(7, {**one, 'episode': 5, 'duration': 500.0, 'opening': {'start': 66, 'end': 157}, 'credits': {'rule': 7, 'parts': [{'start': 480, 'end': 500}]}}); self.take.main()
+        self.assertNotIn('credits', self.file('data', 'shared', 'tt5290382.json')['files'][1])
+
     def test_credits_that_can_not_be(self):
         os.environ['GITHUB_REPOSITORY_OWNER_ID'] = '7'
         self.film(7, (100, 7513)); self.film(7, (7042, 7513), (7500, 7561)); self.film(7, (7513, 7042)); self.film(7, (7042, 9000)); self.film(7, (7042, 7513), rule='6'); self.film(7, *[(7000 + i * 3, 7001.5 + i * 3) for i in range(13)])
