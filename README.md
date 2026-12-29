@@ -1,6 +1,6 @@
 # Nuvio openings
 
-Fingerprints of anime openings and endings, and where openings and endings are in episodes. [Nuvio](https://github.com/bobsupra/NuvioTVOS) for Apple TV recognizes them by sound and shows its Skip button at the right place, whatever release you play.
+Fingerprints of anime openings and endings, and where openings and endings are in episodes and the closing credits in films. [Nuvio](https://github.com/bobsupra/NuvioTVOS) for Apple TV recognizes openings and endings by sound, finds a film's credits by the picture, and shows its Skip button at the right place, whatever release you play.
 
 **5,010 anime with 14,608 openings and endings.** You can look through them at [Themeprint](https://david325345.github.io/nuvio-openings/).
 
@@ -16,7 +16,7 @@ The openings, endings and everything said about them come from [AnimeThemes.moe]
 - `data/by-hand.json`: numbers somebody looked up. They win over the tables.
 - `data/index.json`: all of them in one list, without the fingerprints. `index.html` shows it as a page to search in; the posters come straight from [AniList](https://anilist.co), or from [Kitsu](https://kitsu.app) when AniList doesn't answer, and none are kept here.
 - `data/ids.json`: the MyAnimeList number for an AniList, Kitsu or AniDB one, as AnimeThemes has them. A number that belongs to more of them (two parts of a season in one entry) isn't there.
-- `data/shared/<show>.json`: what viewers found out, by `mal-<number>` for an anime and by the IMDb id for any other show: where the opening and the ending are in a file of a certain size and length, and openings learned from episodes. `ids` are the show's numbers at IMDb, TMDB, TheTVDB, MyAnimeList, AniList, AniDB and Kitsu; for anime they are the same as in `data/numbers.json`.
+- `data/shared/<show>.json`: what viewers found out, by `mal-<number>` for an anime and by the IMDb id for any other show: where the opening and the ending are in a file of a certain size and length, and openings learned from episodes. A film is season 1, episode 1; its `credits` are all their `parts`, so that the scenes between them stay, and the number of the `rule` that found them. No parts mean that the film has none, `wrongCredits` that somebody said they don't fit. `ids` are the show's numbers at IMDb, TMDB, TheTVDB, MyAnimeList, AniList, AniDB and Kitsu; for anime they are the same as in `data/numbers.json`.
 - `data/anonymous/<show>.json`: the same from those who shared without an account. It's kept apart, so that it can be cleaned on its own; Nuvio believes `shared` first.
 - `data/viewers.json`: how many episodes of each show viewers sent the times of, for the page.
 - `data/titles.json`: the name, year and kind of the shows and films that aren't in `data/index.json`, so that the page can show them too, with the number of episodes whose opening or ending viewers sent and of openings learned from them. The names come from [Cinemeta](https://v3-cinemeta.strem.io), and so do their posters, straight to the page.
@@ -37,7 +37,7 @@ A workflow (`weekly.yml`) asks AnimeThemes for its list, renews what the files h
 
 ## How viewers help
 
-**Please share what your Nuvio finds.** Every time here helps whoever plays the same file next. Nuvio asks about it before it sends anything, and *Share Found Openings and Endings* in its settings turns it on and off. There are two ways:
+**Please share what your Nuvio finds.** Every time here helps whoever plays the same file next. Nuvio asks about it before it sends anything, and *Share Found Openings, Endings and Credits* in its settings turns it on and off. There are two ways:
 
 - **With a GitHub account, the better one.** Nuvio opens an issue here for an episode it found something out about, and closes it right away. A few minutes later it's in the database. Issues are public, under the name of your GitHub account: everybody can see which episodes you sent.
 - **Without an account.** Nuvio sends it to an inbox at Cloudflare, which a workflow here empties several times a day. Nobody's name is with it.
@@ -47,6 +47,7 @@ Each finding has only what the database lacks:
 - the show's numbers and name, the season and the episode,
 - the file's size and length, the languages of its sound and subtitle tracks, and its name as a hash (SHA-256): the name can't be read from it, but whoever has a file with the same name can tell it's that one,
 - where the opening and the ending are, and what told it,
+- where a film's closing credits are, or that it has none,
 - the fingerprint of an opening nobody had yet.
 
 Never links, readable file names, add-ons or anything else about you.
@@ -54,3 +55,5 @@ Never links, readable file names, add-ons or anything else about you.
 For those without an account the inbox keeps a hash of a random number their Nuvio made, and a hash of their network address for about 90 days, so that everything one sender made up can be taken back. Neither is published. Here is only a voice, another one for each episode, so nobody can tell that two of them came from the same Nuvio.
 
 Every account has one voice for each file, and so has every Nuvio without one. The two kinds never change each other's times. When two disagree about the times, nobody's count until a third one decides. Saying that a time doesn't fit is a voice too. A dub with a song of its own has its openings next to the original's.
+
+Films' credits are new and are being tried out: for now they are taken only from this repository's owner.

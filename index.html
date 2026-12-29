@@ -129,6 +129,9 @@ const press = (name, act, ...inside) => { const b = make('button', name, ...insi
 const $ = id => document.getElementById(id);
 const time = s => `${Math.floor(Math.round(s) / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`;
 const range = t => t ? `${time(t.start)}\u2060–\u2060${time(t.end)}` : '';
+// A film's closing credits are an hour and more into it, in parts when there are scenes between them.
+const clock = s => s >= 3600 ? `${Math.floor(Math.round(s) / 3600)}:${time(Math.round(s) % 3600).padStart(5, '0')}` : time(s);
+const closing = c => c.parts.length ? c.parts.map(t => `${clock(t.start)}\u2060–\u2060${clock(t.end)}`).join(', ') : 'none';
 const some = (n, one, more = one + 's') => `${(n || 0).toLocaleString('en')} ${n === 1 ? one : more}`;
 const title = a => a.english || a.title;
 const songs = (a, kind) => new Set(a.songs.map(o => o.slug).filter(s => s.startsWith(kind))).size;
@@ -194,11 +197,11 @@ function details(a) {
   if (!told.has(a.key)) told.set(a.key, (async () => {
     if (!(a.key in db.sent)) return { groups: [], learned: [], known: null };
     const both = await Promise.all(['shared', 'anonymous'].map(kind => get(`data/${kind}/${a.show}.json`, {}))), [files, others] = both.map(x => (x.files || []).map(f => ({ ...f })));
-    for (const o of others) { const f = files.find(f => f.season === o.season && f.episode === o.episode && f.size === o.size && Math.abs(f.duration - o.duration) < 1); if (f) { f.opening ??= o.opening; f.ending ??= o.ending; } else files.push(o); }
+    for (const o of others) { const f = files.find(f => f.season === o.season && f.episode === o.episode && f.size === o.size && Math.abs(f.duration - o.duration) < 1); if (f) { f.opening ??= o.opening; f.ending ??= o.ending; f.credits ??= o.credits; } else files.push(o); }
     files.sort((f, g) => f.season - g.season || f.episode - g.episode);
     const by = new Map();
     for (const f of files) { const k = `${f.season} ${f.episode}`; if (!by.has(k)) by.set(k, { season: f.season, episode: f.episode, files: [] }); by.get(k).files.push(f); }
-    const groups = [...by.values()].map(g => { const of = k => g.files.map(f => f[k]).filter(Boolean), opening = common(of('opening')), ending = common(of('ending')); return { ...g, opening, ending, duration: Math.max(...g.files.map(f => f.duration)), differs: of('opening').some(t => !near(t, opening)) || of('ending').some(t => !near(t, ending)) }; });
+    const groups = [...by.values()].map(g => { const of = k => g.files.map(f => f[k]).filter(Boolean), opening = common(of('opening')), ending = common(of('ending')); return { ...g, opening, ending, credits: of('credits')[0], duration: Math.max(...g.files.map(f => f.duration)), differs: of('opening').some(t => !near(t, opening)) || of('ending').some(t => !near(t, ending)) }; });
     const ids = Object.assign({}, ...both.map(x => x.ids)); return { groups, known: ids.imdb ? { ids } : null, learned: both.flatMap(x => x.openings || []).sort((o, p) => o.season - p.season || o.sound.episode - p.sound.episode) };
   })());
   return told.get(a.key);
@@ -325,7 +328,7 @@ const mark = () => { for (const b of m.querySelectorAll('.lane button')) b.setAt
 
 /* The cards */
 const has = (n, one, c) => { const s = make('span', n ? '' : 'no', n ? some(n, one) : `No ${one}`); s.style.setProperty('--c', n ? c : 'var(--none)'); return s; };
-const t = f => make('span', 't', f.opening && make('span', '', make('i', 'o', 'Opening '), range(f.opening)), f.opening && f.ending && make('br'), f.ending && make('span', '', make('i', 'e', 'Ending '), range(f.ending)));
+const t = f => make('span', 't', f.opening && make('span', '', make('i', 'o', 'Opening '), range(f.opening)), f.opening && f.ending && make('br'), f.ending && make('span', '', make('i', 'e', 'Ending '), range(f.ending)), f.credits && (f.opening || f.ending) && make('br'), f.credits && make('span', '', make('i', 'e', 'Closing credits '), closing(f.credits)));
 function card(a) {
   const facts = make('span', 'has', a.kind ? '' : [has(songs(a, 'OP'), 'opening', 'var(--op)'), has(songs(a, 'ED'), 'ending', 'var(--ed)')]), eps = make('span', 'eps'), c = make('article', 'card'); c.a = a;
   c.append(press('', () => { fromRow = false; goTo(open === a ? null : a); }, poster(a), make('span', '', make('span', 'name', title(a)), make('span', 'sub', [kindOf(a), lately() && a.added ? `Added ${day(a.added.slice(0, 10))}` : set.sort === 'newest' && !state.q && a.exact ? new Date(a.out + 'T12:00:00').toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' }) : a.year].filter(Boolean).join(' · ')), facts, eps)));
@@ -341,7 +344,7 @@ function panel(a) {
   details(a).then(({ groups, learned }) => {
     const ep = make('section', '', make('h3', '', a.kind === 'film' ? 'Versions checked by viewers' : 'Episodes checked by viewers'), groups.length ? groups.map(g => make('details', '', make('summary', '', make('b', '', a.kind ? code(a, g) : `Ep ${g.episode}`), t(g), make('span', g.files.length > 1 ? 'n many' : 'n', some(g.files.length, 'version'))), make('ul', '', g.files.map(f => make('li', '', make('b', '', size(f)), make('div', '', t(f), heard(f).map(x => make('p', '', x)))))))) : make('p', '', 'None yet. Nuvio still recognizes the songs in any release.'));
     const known = make('section', '', ...(a.kind ? [make('h3', '', 'Openings learned by ear'), learned.length ? learned.map(o => make('div', 'song', make('b', '', `S${o.season}`), `From episode ${o.sound.episode}`, make('span', 't', time(o.sound.opening.end - o.sound.opening.start)))) : make('p', '', 'None yet. Nuvio needs to hear the same opening in two episodes.')] : [['OP', 'Openings'], ['ED', 'Endings']].flatMap(([k, n], i) => { const g = songGroups(a, k), h = make('h3', '', n); if (i) h.style.marginTop = '22px'; return [h, g.length ? g.map(s => make('div', 'song', make('b', '', s.slug), make('div', '', s.first.song || 'Unknown song', make('p', '', s.when)), make('span', 't', time(s.first.seconds)))) : make('p', '', 'None here yet.')]; })));
-    more.append(ep, known);
+    more.append(ep, ...(a.kind === 'film' && !learned.length ? [] : [known]));
   });
   return p;
 }

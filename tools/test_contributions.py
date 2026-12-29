@@ -158,4 +158,42 @@ class Contributions(unittest.TestCase):
         # Asked again are only those without a day and those whose day may still move; without an answer nothing changes.
         state['asked'].clear(); state['down'] = True; days.main(today, 0); self.assertEqual(state['asked'], [[11, 15, 17]]); self.assertEqual(self.file('data', 'released.json'), known)
 
+    def film(self, user, *parts, rule=6, size=9_000_000_000, **more):
+        self.account(user, {'format': 1, 'show': 'tt0371746', 'season': 1, 'episode': 1, 'duration': 7561.2, 'size': size, 'title': 'Iron Man', 'ids': {'imdb': 'tt0371746', 'tmdb': '1726'},
+                            **({} if more.get('refusedCredits') else {'credits': {'rule': rule, 'parts': [{'start': a, 'end': b} for a, b in parts]}}), **more})
+    def film_files(self): return (self.file('data', 'shared', 'tt0371746.json') or {'files': []})['files']
+
+    def test_a_films_credits_come_only_from_the_owner(self):
+        os.environ['GITHUB_REPOSITORY_OWNER_ID'] = '7'; state['names']['/meta/movie/tt0371746.json'] = {'name': 'Iron Man', 'year': '2008', 'type': 'movie'}
+        self.film(8, (7042, 7513)); self.take.main(); self.assertEqual(self.film_files(), [])
+        self.nobody('aa', {**json.loads(state['issues'][0]['body'][8:-4])}); self.take.main(); self.assertIsNone(self.file('data', 'anonymous', 'tt0371746.json'))
+        self.film(7, (7042, 7513), (7550, 7561.2)); self.take.main()
+        self.assertEqual(self.film_files()[0]['credits'], {'rule': 6, 'parts': [{'start': 7042, 'end': 7513}, {'start': 7550, 'end': 7561.2}]})
+        self.assertNotIn('ending', self.film_files()[0]); self.assertEqual(self.file('data', 'viewers.json'), {'tt0371746': 1})
+        # A newer rule takes the place of the older one, another file has its own.
+        self.film(7, (7040, 7513), rule=7); self.film(7, rule=7, size=5_000_000_000); self.take.main()
+        self.assertEqual([f['credits'] for f in self.film_files()], [{'rule': 7, 'parts': []}, {'rule': 7, 'parts': [{'start': 7040, 'end': 7513}]}])
+
+    def test_credits_from_everybody_when_that_is_on(self):
+        self.take.CREDITS_FROM_ALL = True; self.film(8, (7042, 7513)); one = json.loads(state['issues'][0]['body'][8:-4]); self.nobody('aa', one); self.take.main()
+        told = {'rule': 6, 'parts': [{'start': 7042, 'end': 7513}]}
+        self.assertEqual(self.film_files()[0]['credits'], told); self.assertEqual(self.file('data', 'anonymous', 'tt0371746.json')['files'][0]['credits'], told)
+        # Two that don't agree wait for a third.
+        self.film(9, wrong=['credits'], refusedCredits=told); self.take.main(); self.assertEqual(self.film_files(), [])
+        self.film(10, (7043, 7512)); self.take.main(); self.assertEqual(self.film_files()[0]['credits'], told)
+
+    def test_credits_that_do_not_fit(self):
+        os.environ['GITHUB_REPOSITORY_OWNER_ID'] = '7'; self.film(7, (7000, 7513)); self.take.main()
+        wrong = {'rule': 6, 'parts': [{'start': 7000, 'end': 7513}]}
+        self.film(7, wrong=['credits'], refusedCredits=wrong); self.take.main()
+        self.assertEqual({k: v for k, v in self.film_files()[0].items() if 'redits' in k}, {'wrongCredits': wrong})
+        self.film(7, (7042, 7513), rule=7); self.take.main()
+        self.assertEqual({k: v for k, v in self.film_files()[0].items() if 'redits' in k}, {'credits': {'rule': 7, 'parts': [{'start': 7042, 'end': 7513}]}})
+
+    def test_credits_that_can_not_be(self):
+        os.environ['GITHUB_REPOSITORY_OWNER_ID'] = '7'
+        self.film(7, (100, 7513)); self.film(7, (7042, 7513), (7500, 7561)); self.film(7, (7513, 7042)); self.film(7, (7042, 9000)); self.film(7, (7042, 7513), rule='6'); self.film(7, *[(7000 + i * 3, 7001.5 + i * 3) for i in range(13)])
+        self.film(7, wrong=['credits'], refusedCredits={'rule': 6}); self.take.main()
+        self.assertEqual(self.film_files(), [])
+
 if __name__ == '__main__': unittest.main()
