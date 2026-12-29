@@ -38,9 +38,9 @@ A workflow (`weekly.yml`) asks AnimeThemes for its list, renews what the files h
 
 ## How viewers help
 
-**Please share what your Nuvio finds.** Every time here helps whoever plays the same file next. Nuvio asks about it before it sends anything, and *Share Found Openings, Endings and Credits* in its settings turns it on and off. There are two ways:
+**Please share what your Nuvio finds.** Every time here helps whoever plays the same file next. Nuvio shows what sharing means before it sends anything, and *Settings → Playback → Chapters & Skip → Themeprint* turns it on and off. There are two ways:
 
-- **With a GitHub account, the better one.** Nuvio opens an issue here for an episode it found something out about, and closes it right away. A few minutes later it's in the database. Issues are public, under the name of your GitHub account: everybody can see which episodes you sent.
+- **With a GitHub account, the better one.** Nuvio opens an issue here for an episode or a film it found something out about, and closes it right away. A few minutes later it's in the database. Issues are public, under the name of your GitHub account: everybody can see which episodes and films you sent.
 - **Without an account.** Nuvio sends it to an inbox at Cloudflare, which a workflow here empties several times a day. Nobody's name is with it.
 
 Each finding has only what the database lacks:
@@ -59,4 +59,4 @@ For those without an account the inbox keeps a hash of a random number their Nuv
 
 Every account has one voice for each file, and so has every Nuvio without one. The two kinds never change each other's times. When two disagree about the times, nobody's count until a third one decides. Saying that a time doesn't fit is a voice too. What was wrong is listed on [the website](https://david325345.github.io/nuvio-openings) under *Doesn't fit*, without who said it. A time somebody set by hand goes before what Nuvio measured, for they saw what is there; when it doesn't fit, saying so is a voice against it. They are all under *Marked by hand* there. A dub with a song of its own has its openings next to the original's.
 
-Closing credits found by the picture are new and are being tried out: for now they are taken only from this repository's owner.
+Closing credits are found by a rule that gets better with new versions of Nuvio, so those found by the newest one count.
