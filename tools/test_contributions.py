@@ -58,6 +58,48 @@ class Contributions(unittest.TestCase):
         self.assertEqual([(f['episode'], f.get('size')) for f in files], [(1, None), (2, None), (3, None), (4, 500_000_000)])
         self.assertEqual(len(self.file('votes', 'anonymous', 'mal-52991.json')['files'][0]['opening']), 2)
 
+    def recap_sound(self, episode, start=5, end=65, letter=b'r', heard=60): return {'episode': episode, 'opening': {'start': start, 'end': end}, 'pieces': [{'start': start, 'duration': heard, 'signature': base64.b64encode(letter * 200).decode()}]}
+
+    def test_where_a_recap_is_and_how_it_sounds(self):
+        recap = {'start': 5, 'end': 65, 'source': 'chapters'}
+        self.account(7, finding(2, recap=recap, recapSound=self.recap_sound(2), audioLanguage='eng'))
+        self.nobody('aa', finding(2, recap=recap, recapSound=self.recap_sound(2))); self.nobody('bb', finding(3, recap={'start': 900, 'end': 960}, recapSound=self.recap_sound(3, 900, 960)))
+        self.nobody('cc', finding(4, recap={'start': 5, 'end': 400}, recapSound=self.recap_sound(4, heard=8)))
+        self.take.main()
+        for kind, language in (('shared', {'language': 'eng'}), ('anonymous', {})):
+            show = self.file('data', kind, 'mal-52991.json')
+            self.assertEqual([(f['episode'], f['recap']) for f in show['files'] if 'recap' in f], [(2, {'start': 5, 'end': 65})], 'none in the second half, none so long')
+            self.assertEqual(show['recaps'], [{'season': 1, 'episode': 2, **language}]); self.assertEqual(show['openings'], [])
+            self.assertEqual(self.file('data', 'recaps', kind, 'mal-52991-1-2.json'), {'format': 1, 'sounds': [{'sound': self.recap_sound(2), **language}]})
+        self.assertIsNone(self.file('data', 'recaps', 'anonymous', 'mal-52991-1-3.json')); self.assertIsNone(self.file('data', 'recaps', 'anonymous', 'mal-52991-1-4.json'))
+
+    def test_a_recaps_sound_comes_on_its_own(self):
+        """Nuvio sends it apart from the times: together they can be too long."""
+        times, sound = finding(2, recap={'start': 5, 'end': 65}, audioLanguage='eng'), finding(2, recapSound=self.recap_sound(2), audioLanguage='eng'); del sound['opening']
+        for x in (times, sound): self.account(7, x); self.nobody('aa', x)
+        dub = {**sound, 'audioLanguage': 'jpn', 'recapSound': self.recap_sound(2, letter=b's')}; self.account(8, dub); self.take.main(); self.take.main()
+        shared, anonymous = (self.file('data', kind, 'mal-52991.json') for kind in ('shared', 'anonymous'))
+        self.assertEqual([len(x['files']) for x in (shared, anonymous)], [1, 1]); self.assertEqual(anonymous['recaps'], [{'season': 1, 'episode': 2, 'language': 'eng'}])
+        self.assertEqual([r['language'] for r in shared['recaps']], ['eng', 'jpn']); self.assertEqual(len(self.file('data', 'recaps', 'shared', 'mal-52991-1-2.json')['sounds']), 2)
+
+    def test_recaps_stay_and_go_with_their_voice(self):
+        self.account(7, finding(2, recapSound=self.recap_sound(2))); self.nobody('aa', finding(2, recapSound=self.recap_sound(2))); self.nobody('bb', finding(2, recapSound=self.recap_sound(2, letter=b's')))
+        self.take.main(); before = self.file('data', 'recaps', 'shared', 'mal-52991-1-2.json')
+        self.account(8, finding(5)); self.nobody('cc', finding(2, recapSound=self.recap_sound(2, letter=b't'))); self.take.main()
+        self.assertEqual(self.file('data', 'shared', 'mal-52991.json')['recaps'], [{'season': 1, 'episode': 2}]); self.assertEqual(self.file('data', 'recaps', 'shared', 'mal-52991-1-2.json'), before)
+        self.assertEqual(len(self.file('data', 'recaps', 'anonymous', 'mal-52991-1-2.json')['sounds']), 2, 'two in one language are enough')
+        state['removed'] = ['aa']; self.take.main()
+        self.assertEqual([s['sound'] for s in self.file('data', 'recaps', 'anonymous', 'mal-52991-1-2.json')['sounds']], [self.recap_sound(2, letter=b's')])
+        state['removed'] = ['aa', 'bb']; self.take.main()
+        self.assertIsNone(self.file('data', 'recaps', 'anonymous', 'mal-52991-1-2.json')); self.assertNotIn('recaps', self.file('data', 'anonymous', 'mal-52991.json'))
+
+    def test_a_recap_that_does_not_fit(self):
+        self.nobody('aa', finding(2, recap={'start': 5, 'end': 65})); self.take.main()
+        about = finding(2, wrong=['recap'], refused=[{'kind': 'recap', 'start': 5, 'end': 65, 'source': 'shared-anonymous'}]); self.nobody('bb', about); self.take.main()
+        self.assertNotIn('recap', self.file('data', 'anonymous', 'mal-52991.json')['files'][0], 'an even split decides nothing')
+        self.nobody('cc', about); self.take.main(); self.assertNotIn('recap', self.file('data', 'anonymous', 'mal-52991.json')['files'][0])
+        self.assertEqual([r['kind'] for r in self.file('data', 'refused.json')], ['recap'])
+
     def test_two_episodes_in_one_file_keep_its_size(self):
         self.nobody('aa', finding(1, size=1_406_601_789)); self.nobody('bb', finding(2, size=1_406_601_789))
         self.take.main()

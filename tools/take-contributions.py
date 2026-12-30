@@ -20,6 +20,9 @@ byHand                times a viewer set by hand in the player: {"opening": […
                       viewer's own back, and who says that one doesn't fit is a voice against it. In data/ the file has them in
                       the usual places, with how many viewers set each in `byHand`.
 data/marked.json      all of them for the page, the newest first.
+recap                 where an episode's recap is, by the file's own chapters or Plex. Like the opening and the ending, one voice each.
+data/recaps/          how a recap sounds, a file for each episode: in another release of the episode it is found by that.
+                      A show's file says in `recaps` which episodes have one, so that Nuvio asks for nothing in vain.
 votes/refused.json    times viewers said don't fit, as they were, with who told them: to look into what went wrong.
                       They decide nothing. Of those without an account in votes/refused-anonymous.json.
 votes/looks/<show>-<size>.txt   with refused credits, what the rule saw in the pictures: JSON, raw deflate, Base64.
@@ -30,7 +33,7 @@ votes/last.json       the last issue taken, and the last number from the inbox.
 Those without an account send to an inbox at Cloudflare (cloudflare/worker.js), and what they say is kept
 apart, so that all of it can go without touching the rest: votes/anonymous and data/anonymous. A voice there
 is a number that only the inbox can tell the sender of; when it blocks one, their voices go from here as well."""
-import base64, collections, datetime, glob, json, os, re, sys, urllib.error, urllib.request
+import base64, collections, datetime, glob, hashlib, json, os, re, sys, urllib.error, urllib.request
 from anime_file import ADDED, add_news, cinemeta, DATA, INDEX, MAL, ROOT, ask, audios, compose, load, save_index, show_numbers, write
 
 VOTES = os.path.join(ROOT, 'votes'); LAST = os.path.join(VOTES, 'last.json'); TITLES = os.path.join(DATA, 'titles.json')
@@ -41,7 +44,7 @@ REFUSED = os.path.join(DATA, 'refused.json'); MOST_REFUSED, MOST_LOOKS = 2000, 3
 MARKED = os.path.join(DATA, 'marked.json'); MOST_MARKED = 5000
 MOST_SOUNDS, MOST_FILES, MOST_NAMES, MOST_ISSUES = 4, 5000, 5, 1000      # learned openings of a season in one language, files of a show, names of a file, issues at a time
 FASTEST = 150_000_000      # bits a second: more than any disc plays, so it isn't one episode's size
-LONGEST = {'opening': 180, 'ending': 240}
+LONGEST = {'opening': 180, 'ending': 240, 'recap': 300}
 # From this length on it is a film, which ends with a whole song.
 FILM, LONGEST_OF_FILM = 40 * 60, {**LONGEST, 'ending': 480}
 # Whose credits are taken: False only the account's the repository belongs to, True everybody's.
@@ -49,6 +52,7 @@ CREDITS_FROM_ALL = True
 # The rule of the newest Nuvio (FilmCredits.rule). What claims a higher one counts as this one, so that nobody's made-up number beats everybody else's.
 NEWEST_RULE = 8
 MOST_PARTS, SHORTEST_PART, LONGEST_CREDITS = 12, 1, 45 * 60      # of credits
+RECAPS = os.path.join(DATA, 'recaps'); MOST_RECAPS, LEAST_OF_RECAP = 2, 20      # sounds of one episode in one language, seconds of it heard
 WITH_CREDITS = 10 * 60       # a shorter video has none
 SAME_CREDITS = 5             # seconds: they are found on single pictures, not on every one
 MARKS = ('opening', 'ending', 'credits'); LONGEST_MARK, SAME_MARKS = {'opening': 5 * 60}, 3      # by hand: seconds, and two people don't stop at the same one
@@ -196,6 +200,41 @@ def learned(x, duration):
     heard = sum(max(0, min(p['start'] + p['duration'], opening['end']) - max(p['start'], opening['start'])) for p in pieces)
     return {'episode': x['episode'], 'pieces': pieces, 'opening': opening} if heard >= .9 * (opening['end'] - opening['start']) else None
 
+def recap_sound(x, duration):
+    """How an episode's recap sounds. A part of it is enough: the times say how much comes before and after that."""
+    if not isinstance(x, dict) or not isinstance(x.get('pieces'), list) or not 1 <= len(x['pieces']) <= 3 or not whole(x.get('episode'), 1, 5000): return None
+    recap, pieces = in_first_half(times(x.get('opening'), duration, LONGEST['recap'], 10), duration), []
+    for p in x['pieces']:
+        if not isinstance(p, dict) or not number(p.get('start'), -1, duration) or not number(p.get('duration'), 5, 120) or not signature(p.get('signature')): return None
+        pieces.append({'start': max(0, p['start']), 'duration': p['duration'], 'signature': p['signature']})
+    if not recap: return None
+    heard = sum(max(0, min(p['start'] + p['duration'], recap['end']) - max(p['start'], recap['start'])) for p in pieces)
+    return {'episode': x['episode'], 'pieces': pieces, 'opening': recap} if heard >= min(LEAST_OF_RECAP, .5 * (recap['end'] - recap['start'])) else None
+
+def in_first_half(t, duration): return t if t and t['end'] <= duration / 2 else None
+
+def name_of(sound): return hashlib.sha256(''.join(p['signature'] for p in sound['pieces']).encode()).hexdigest()[:12]
+
+def recaps_of(told_in, show, season, episode): return os.path.join(RECAPS, told_in, f'{show}-{season}-{episode}.json')
+
+def keep_recaps(told_in, show, new, voices, removed):
+    """Puts recaps' sounds in their files, and takes out those whose voice is gone. What the show's file says of them: the episodes and languages."""
+    known = voices.setdefault('recaps', []); touched = {(r['season'], r['episode']) for r in known if r.get('by') in removed}
+    gone = {r['name'] for r in known if r.get('by') in removed}; voices['recaps'] = known = [r for r in known if r.get('by') not in removed]
+    for one in new: touched.add((one['season'], one['episode']))
+    for season, episode in sorted(touched):
+        path = recaps_of(told_in, show, season, episode); sounds = [s for s in load(path, {'sounds': []})['sounds'] if name_of(s['sound']) not in gone]
+        for one in new:
+            if (one['season'], one['episode']) != (season, episode): continue
+            same_language = [s for s in sounds if s.get('language') == one.get('language')]
+            if len(same_language) >= MOST_RECAPS or name_of(one['sound']) in [name_of(s['sound']) for s in sounds]: continue
+            sounds.append({k: v for k, v in one.items() if k in ('language', 'sound')})
+            known.append({**{k: v for k, v in one.items() if k != 'sound'}, 'name': name_of(one['sound'])})
+        if sounds: os.makedirs(os.path.dirname(path), exist_ok=True); write(path, {'format': 1, 'sounds': sounds})
+        elif os.path.exists(path): os.remove(path)
+    if not known: voices.pop('recaps', None)
+    return [{'season': s, 'episode': e, **({'language': l} if l else {})} for s, e, l in sorted({(r['season'], r['episode'], r.get('language') or '') for r in known})]
+
 def read(body):
     block = BLOCK.search((body or '').replace('\r\n', '\n'))
     if not block: raise ValueError('no data')
@@ -295,7 +334,7 @@ def votes_of(place):
     x = load(place, [])
     return x if isinstance(x, dict) else {'files': x, 'openings': []}
 
-def has_voices(f): return bool(f['opening'] or f['ending'] or f.get('credits') or f.get('byHand'))
+def has_voices(f): return bool(f['opening'] or f['ending'] or f.get('recap') or f.get('credits') or f.get('byHand'))
 
 def tidy_marks(f):
     if left := {kind: by for kind, by in f.get('byHand', {}).items() if by}: f['byHand'] = left
@@ -306,18 +345,18 @@ def silence(voices, votes, folder):
     for path in glob.glob(os.path.join(folder, '*.json')):
         show, x = os.path.basename(path)[:-5], None
         x = votes.get(show) or votes_of(path)
-        if not any(v in voices for f in x['files'] for of in (f['opening'], f['ending'], f.get('credits', {}), *f.get('byHand', {}).values()) for v in of) and not any(o['by'] in voices for o in x['openings']): continue
+        if not any(v in voices for f in x['files'] for of in (f['opening'], f['ending'], f.get('recap', {}), f.get('credits', {}), *f.get('byHand', {}).values()) for v in of) and not any(o['by'] in voices for o in x['openings'] + x.get('recaps', [])): continue
         for f in x['files']:
-            for of in (f['opening'], f['ending'], f.get('credits', {}), f.get('ids', {}), *f.get('byHand', {}).values()):
+            for of in (f['opening'], f['ending'], f.get('recap', {}), f.get('credits', {}), f.get('ids', {}), *f.get('byHand', {}).values()):
                 for v in voices & of.keys(): del of[v]
             tidy_marks(f)
             f['names'] = {n: left for n, of in f.get('names', {}).items() if (left := [v for v in of if v not in voices])}
-        votes[show] = {'files': [f for f in x['files'] if has_voices(f)], 'openings': [o for o in x['openings'] if o['by'] not in voices]}
+        votes[show] = {'files': [f for f in x['files'] if has_voices(f)], 'openings': [o for o in x['openings'] if o['by'] not in voices], **({'recaps': x['recaps']} if x.get('recaps') else {})}
 
 def take(contributions, anonymous=False, removed=()):
     """(number of the GitHub account or voice, contribution) of each, already checked."""
     said_in, told_in, others_in = (os.path.join(VOTES, 'anonymous'), 'anonymous', 'shared') if anonymous else (VOTES, 'shared', 'anonymous')
-    votes, openings, themes, now = {}, {}, collections.defaultdict(dict), datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')
+    votes, openings, recaps, themes, now = {}, {}, collections.defaultdict(list), collections.defaultdict(dict), datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')
     if removed: silence(set(removed), votes, said_in)
     for user, x in contributions:
         show, duration = x['show'], x['duration']
@@ -328,7 +367,7 @@ def take(contributions, anonymous=False, removed=()):
         # A time set by hand that doesn't fit is a voice against that one, not against what Nuvio measured.
         by_hand, against = marks(x.get('byHand'), duration), {r['kind'] for r in refusals(x.get('refused'), duration) if r['source'] in ('by-hand', 'by-hand-anonymous')}
         wrong = [k for k in x['wrong'] if k not in against] if isinstance(x.get('wrong'), list) else []
-        said = {kind: t for kind, longest in (LONGEST if duration < FILM else LONGEST_OF_FILM).items() if (t := times(x.get(kind), duration, longest)) or kind in wrong}
+        said = {kind: t for kind, longest in (LONGEST if duration < FILM else LONGEST_OF_FILM).items() if (t := (in_first_half if kind == 'recap' else lambda t, _: t)(times(x.get(kind), duration, longest), duration)) or kind in wrong}
         seen = None
         if CREDITS_FROM_ALL or not anonymous and str(user) == os.environ.get('GITHUB_REPOSITORY_OWNER_ID'):
             seen = closing(x.get('credits'), duration)
@@ -339,7 +378,7 @@ def take(contributions, anonymous=False, removed=()):
                 file = {'season': x['season'], 'episode': x['episode'], 'duration': duration, 'opening': {}, 'ending': {}, **({'size': size} if size else {}), **({'tracks': own} if own else {})}
                 files.append(file)
             if file:
-                for kind, t in said.items(): file[kind][str(user)] = t
+                for kind, t in said.items(): file.setdefault(kind, {})[str(user)] = t
                 if seen: file.setdefault('credits', {})[str(user)] = seen
                 for kind in MARKS:
                     of = file.setdefault('byHand', {}).setdefault(kind, {})
@@ -360,6 +399,7 @@ def take(contributions, anonymous=False, removed=()):
         language = x.get('audioLanguage')      # a dub can have a song of its own
         known_as = {'language': language} if isinstance(language, str) and re.fullmatch(r'[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*', language) else {}
         if sound: openings.setdefault(show, []).append({'season': x['season'], 'sound': sound, **known_as, **({'by': str(user)} if anonymous else {})})
+        if sound := recap_sound(x.get('recapSound'), duration): recaps[show].append({'season': x['season'], 'episode': x['episode'], 'sound': sound, **known_as, **({'by': str(user)} if anonymous else {})})
         # AnimeThemes' own sounds are for everybody, so only accounts bring them; the weekly run finds the rest.
         if show.startswith('mal-') and not anonymous:
             for t in (x.get('themes') if isinstance(x.get('themes'), list) else [])[:20]:
@@ -376,14 +416,16 @@ def take(contributions, anonymous=False, removed=()):
         # The tables' numbers come first, viewers' where those have none.
         ours = show_numbers(show, {'files': files, 'openings': new['openings']}); new.update(ours)
         if numbers := {**(known(files) or (not anonymous and old.get('ids')) or {}), **ours.get('ids', {})}: new['ids'] = numbers
+        if not anonymous: voices = {**voices, 'recaps': list(old.get('recaps', []))}
+        if with_recap := keep_recaps(told_in, show, recaps[show], voices, set(removed)): new['recaps'] = with_recap
         for f in sorted(files, key=lambda f: (f['season'], f['episode'], f.get('size') or 0, f['duration'])):
-            best = {**{kind: b for kind in LONGEST if (b := agreed(list(f[kind].values())))}, **agreed_credits(list(f.get('credits', {}).values()))}; best = with_marks(best, f)
+            best = {**{kind: b for kind in LONGEST if (b := agreed(list(f.get(kind, {}).values())))}, **agreed_credits(list(f.get('credits', {}).values()))}; best = with_marks(best, f)
             names = sorted(f.get('names', {}), key=lambda n: (-len(f['names'][n]), n))[:MOST_NAMES]
             if best: new['files'].append({**{k: v for k, v in f.items() if k not in LONGEST and k not in ('ids', 'names', 'credits', 'byHand')}, **({'names': names} if names else {}), **best})
         said = os.path.join(said_in, show + '.json')
-        if files or heard and anonymous: write(said, voices if anonymous else files)
+        if files or anonymous and (heard or voices.get('recaps')): write(said, voices if anonymous else files)
         elif anonymous and os.path.exists(said): os.remove(said)
-        if new['files'] or new['openings'] or not anonymous:
+        if new['files'] or new['openings'] or new.get('recaps') or not anonymous:
             if new != old: write(place, new)
         elif os.path.exists(place): os.remove(place)
         had, has = ({(f['season'], f['episode']) for f in x['files']} for x in (old, new))
@@ -427,6 +469,7 @@ def list_titles():
         # Episodes, however many releases of them there are, and the openings Nuvio knows by their sound.
         much = {kind + 's': len({(f['season'], f['episode']) for f in episodes if f.get(kind)}) for kind in ('opening', 'ending')}
         if credits := sum('credits' in f for f in episodes): much['credits'] = credits
+        if recaps := len({(f['season'], f['episode']) for f in episodes if f.get('recap')}): much['recaps'] = recaps
         much['learned'] = sum(len(t.get('openings', [])) for t in told)
         if show in old: now[show] = {**old[show], **much}; continue
         # What AnimeThemes doesn't have goes by the numbers viewers sent with it.
