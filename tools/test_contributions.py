@@ -93,6 +93,21 @@ class Contributions(unittest.TestCase):
         state['removed'] = ['aa', 'bb']; self.take.main()
         self.assertIsNone(self.file('data', 'recaps', 'anonymous', 'mal-52991-1-2.json')); self.assertNotIn('recaps', self.file('data', 'anonymous', 'mal-52991.json'))
 
+    def test_a_recap_set_by_hand(self):
+        show, sounds = lambda: self.file('data', 'anonymous', 'mal-52991.json'), lambda: self.file('data', 'recaps', 'anonymous', 'mal-52991-1-4.json')
+        self.nobody('aa', finding(4, recap={'start': 5, 'end': 65})); self.nobody('bb', self.marked(4, opening={'recap': [(20, 80)]}))
+        self.nobody('bb', finding(4, recapSound=self.recap_sound(4, 20, 80))); self.take.main(); [f] = show()['files']
+        self.assertEqual((f['recap'], f['byHand']), ({'start': 20, 'end': 80}, {'recap': 1}), 'before what the chapters say'); self.assertEqual(self.file('data', 'marked.json')[0]['kind'], 'recap')
+        self.assertEqual([s['sound']['opening'] for s in sounds()['sounds']], [{'start': 20, 'end': 80}])
+        # Set again, the same sound has other times. Another viewer's stays.
+        self.nobody('bb', self.marked(4, opening={'recap': [(24, 84)]})); self.nobody('bb', finding(4, recapSound=self.recap_sound(4, 24, 84))); self.nobody('cc', finding(4, recapSound=self.recap_sound(4, letter=b's')))
+        self.take.main(); self.assertEqual(show()['files'][0]['recap'], {'start': 24, 'end': 84}); self.assertEqual([s['sound']['opening']['start'] for s in sounds()['sounds']], [24, 5])
+        self.nobody('bb', {**self.marked(4), 'byHand': {'recap': []}}); self.take.main()
+        self.assertEqual((show()['files'][0]['recap'], show()['files'][0].get('byHand')), ({'start': 5, 'end': 65}, None)); self.assertEqual([s['sound']['opening']['start'] for s in sounds()['sounds']], [5])
+        # Taken back before anybody has seen it, and one that can't be a recap.
+        self.nobody('dd', finding(5, recapSound=self.recap_sound(5))); self.nobody('dd', {**self.marked(5), 'byHand': {'recap': []}}); self.nobody('ee', self.marked(6, opening={'recap': [(900, 960)]}))
+        self.take.main(); self.assertEqual([r['episode'] for r in show()['recaps']], [4]); self.assertEqual([m['episode'] for m in self.file('data', 'marked.json')], [])
+
     def test_a_recap_that_does_not_fit(self):
         self.nobody('aa', finding(2, recap={'start': 5, 'end': 65})); self.take.main()
         about = finding(2, wrong=['recap'], refused=[{'kind': 'recap', 'start': 5, 'end': 65, 'source': 'shared-anonymous'}]); self.nobody('bb', about); self.take.main()

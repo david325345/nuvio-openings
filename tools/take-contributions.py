@@ -14,7 +14,7 @@ credits               the closing credits of a film or an episode, seen in the p
                       number of the rule that found them. The newest rule counts. A time that doesn't fit stays
                       in the file as `wrongCredits`, so that no Nuvio finds it again by the same rule. With
                       CREDITS_FROM_ALL off they are taken only from the account the repository belongs to.
-byHand                times a viewer set by hand in the player: {"opening": […], "ending": […]}, or "credits" of a film, each with its
+byHand                times a viewer set by hand in the player: {"opening": […], "ending": […], "recap": […]}, or "credits" of a film, each with its
                       parts, as an ending has more of them around a scene. They are kept apart from what Nuvio measured and
                       go before it: whoever sets one has seen that nothing or something wrong is there. No parts take the
                       viewer's own back, and who says that one doesn't fit is a voice against it. In data/ the file has them in
@@ -22,6 +22,7 @@ byHand                times a viewer set by hand in the player: {"opening": […
 data/marked.json      all of them for the page, the newest first.
 recap                 where an episode's recap is, by the file's own chapters or Plex. Like the opening and the ending, one voice each.
 data/recaps/          how a recap sounds, a file for each episode: in another release of the episode it is found by that.
+                      Who sends another one without an account replaces the own one, and who takes the recap set by hand back takes it along.
                       A show's file says in `recaps` which episodes have one, so that Nuvio asks for nothing in vain.
 votes/refused.json    times viewers said don't fit, as they were, with who told them: to look into what went wrong.
                       They decide nothing. Of those without an account in votes/refused-anonymous.json.
@@ -55,7 +56,7 @@ MOST_PARTS, SHORTEST_PART, LONGEST_CREDITS = 12, 1, 45 * 60      # of credits
 RECAPS = os.path.join(DATA, 'recaps'); MOST_RECAPS, LEAST_OF_RECAP = 2, 20      # sounds of one episode in one language, seconds of it heard
 WITH_CREDITS = 10 * 60       # a shorter video has none
 SAME_CREDITS = 5             # seconds: they are found on single pictures, not on every one
-MARKS = ('opening', 'ending', 'credits'); LONGEST_MARK, SAME_MARKS = {'opening': 5 * 60}, 3      # by hand: seconds, and two people don't stop at the same one
+MARKS, AT_THE_BEGINNING = ('opening', 'ending', 'recap', 'credits'), ('opening', 'recap'); LONGEST_MARK, SAME_MARKS = {'opening': 5 * 60, 'recap': 10 * 60}, 3      # by hand: seconds, and two people don't stop at the same one
 IDS = {'imdb': re.compile(r'tt\d{5,10}'), **{k: re.compile(r'[1-9]\d{0,9}') for k in ('mal', 'anilist', 'anidb', 'kitsu', 'tmdb', 'tvdb')}}
 
 def number(x, low, high): return isinstance(x, (int, float)) and not isinstance(x, bool) and low <= x <= high
@@ -77,11 +78,11 @@ def marks(x, duration):
     """What a viewer set by hand: {'ending': [{'start': …, 'end': …}, …]}, without parts what is taken back."""
     good = {}
     for kind in MARKS:
-        if not isinstance(x, dict) or not isinstance(x.get(kind), list) or len(x[kind]) > (1 if kind == 'opening' else MOST_PARTS): continue
+        if not isinstance(x, dict) or not isinstance(x.get(kind), list) or len(x[kind]) > (1 if kind in AT_THE_BEGINNING else MOST_PARTS): continue
         parts = [times(p, duration, LONGEST_MARK.get(kind, LONGEST_CREDITS), 5 if len(x[kind]) == 1 else SHORTEST_PART) for p in x[kind]]
         if None in parts or any(a['end'] > b['start'] for a, b in zip(parts, parts[1:])): continue
-        # An opening is in the first half, what comes at the end in the second one.
-        if not parts or (parts[0]['start'] < duration / 2) == (kind == 'opening'): good[kind] = parts
+        # An opening and a recap are in the first half, what comes at the end in the second one.
+        if not parts or (parts[0]['start'] < duration / 2) == (kind in AT_THE_BEGINNING): good[kind] = parts
     return good
 
 def like(kind):
@@ -142,7 +143,7 @@ def list_refused():
                 if (f['season'], f['episode'], f.get('size')) != (g['season'], g['episode'], g.get('size')) or abs(f['duration'] - g['duration']) >= 1: continue
                 at = {'credits': f.get('credits', {}).get('parts', []), **{k: [f[k]] for k in LONGEST if f.get(k)}}
                 # Set by hand, an ending with a scene in it is where credits are.
-                there = at.get(g['kind']) or (next((at[k] for k in ('credits', 'ending') if at.get(k)), []) if g['kind'] != 'opening' and f.get('byHand', {}).keys() & like(g['kind']) else [])
+                there = at.get(g['kind']) or (next((at[k] for k in ('credits', 'ending') if at.get(k)), []) if g['kind'] not in AT_THE_BEGINNING and f.get('byHand', {}).keys() & like(g['kind']) else [])
                 if there and not any(alike(g, t, SAME_CREDITS) for t in there): g['now'] = {k: there[0][k] for k in ('start', 'end')}
     groups.sort(key=lambda g: (g['when'], g['show']), reverse=True)
     # What the rule saw is of use while the credits don't fit, and only so many of them are kept.
@@ -221,7 +222,13 @@ def keep_recaps(told_in, show, new, voices, removed):
     """Puts recaps' sounds in their files, and takes out those whose voice is gone. What the show's file says of them: the episodes and languages."""
     known = voices.setdefault('recaps', []); touched = {(r['season'], r['episode']) for r in known if r.get('by') in removed}
     gone = {r['name'] for r in known if r.get('by') in removed}; voices['recaps'] = known = [r for r in known if r.get('by') not in removed]
-    for one in new: touched.add((one['season'], one['episode']))
+    taken, new = new, []
+    for one in taken:
+        at = (one['season'], one['episode']); touched.add(at)
+        if one.get('by'):
+            own = lambda r: r.get('by') == one['by'] and (r['season'], r['episode']) == at and (not one['sound'] or r.get('language') == one.get('language'))
+            gone |= {r['name'] for r in known if own(r)}; voices['recaps'] = known = [r for r in known if not own(r)]; new = [n for n in new if not own(n)]
+        if one['sound']: new.append(one)
     for season, episode in sorted(touched):
         path = recaps_of(told_in, show, season, episode); sounds = [s for s in load(path, {'sounds': []})['sounds'] if name_of(s['sound']) not in gone]
         for one in new:
@@ -312,7 +319,7 @@ def with_marks(best, f):
         parts, n = agreed_marks(list(by.values()))
         if not parts: continue
         count[kind] = n
-        if kind == 'opening': best['opening'] = parts[0]; continue
+        if kind in AT_THE_BEGINNING: best[kind] = parts[0]; continue
         for k in ('ending', 'credits', 'wrongCredits'): best.pop(k, None)
         if kind == 'ending' and len(parts) == 1: best['ending'] = parts[0]
         else: best['credits'] = {'rule': NEWEST_RULE, 'parts': parts}
@@ -400,6 +407,7 @@ def take(contributions, anonymous=False, removed=()):
         known_as = {'language': language} if isinstance(language, str) and re.fullmatch(r'[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*', language) else {}
         if sound: openings.setdefault(show, []).append({'season': x['season'], 'sound': sound, **known_as, **({'by': str(user)} if anonymous else {})})
         if sound := recap_sound(x.get('recapSound'), duration): recaps[show].append({'season': x['season'], 'episode': x['episode'], 'sound': sound, **known_as, **({'by': str(user)} if anonymous else {})})
+        elif anonymous and by_hand.get('recap') == []: recaps[show].append({'season': x['season'], 'episode': x['episode'], 'sound': None, 'by': str(user)})
         # AnimeThemes' own sounds are for everybody, so only accounts bring them; the weekly run finds the rest.
         if show.startswith('mal-') and not anonymous:
             for t in (x.get('themes') if isinstance(x.get('themes'), list) else [])[:20]:
