@@ -240,4 +240,65 @@ class Contributions(unittest.TestCase):
         self.film(8, (7000, 7513), rule=7); self.take.main(); self.assertEqual(self.file('data', 'refused.json'), [])
         self.assertEqual(os.listdir(os.path.join(self.folder.name, 'votes', 'looks')), [], 'of no use any more')
 
+    def marked(self, episode=1, opening=None, **more):
+        """Only what was set by hand: Nuvio itself found nothing."""
+        one = finding(episode, **more); del one['opening']; return {**one, 'byHand': {k: [{'start': a, 'end': b} for a, b in parts] for k, parts in (opening or {}).items()}}
+    def one_file(self, kind='anonymous', show='mal-52991'): return ((self.file('data', kind, show + '.json') or {'files': []})['files'] or [None])[0]
+
+    def test_set_by_hand_goes_before_what_was_measured(self):
+        for voice in ('aa', 'bb', 'cc'): self.nobody(voice, finding(ending={'start': 1290, 'end': 1380}, nameHash='a' * 64))
+        self.nobody('dd', self.marked(opening={'opening': [(100, 190)]})); self.take.main(); f = self.one_file()
+        self.assertEqual((f['opening'], f['ending'], f['byHand']), ({'start': 100, 'end': 190}, {'start': 1290, 'end': 1380}, {'opening': 1}))
+        self.assertNotIn('dd', json.dumps(f)); self.assertEqual(self.file('data', 'viewers.json'), {'mal-52991': 1})
+        [m] = self.file('data', 'marked.json'); self.assertRegex(m.pop('when'), r'^\d{4}-\d\d-\d\dT\d\d:\d\dZ$')
+        self.assertEqual(m, {'show': 'mal-52991', 'season': 1, 'episode': 1, 'duration': 1440, 'size': 500_000_000, 'kind': 'opening', 'parts': [{'start': 100, 'end': 190}], 'times': 1})
+        # Somebody else's a moment beside it is the same; the measured one is back when both are taken back.
+        self.nobody('ee', self.marked(opening={'opening': [(102, 188)]})); self.take.main(); self.assertEqual((self.one_file()['opening']['start'], self.one_file()['byHand'], self.file('data', 'marked.json')[0]['times']), (100, {'opening': 2}, 2))
+        for voice in ('dd', 'ee'): self.nobody(voice, self.marked(opening={'opening': []}))
+        self.take.main(); f = self.one_file(); self.assertEqual((f['opening']['start'], f.get('byHand')), (90, None)); self.assertEqual(self.file('data', 'marked.json'), [])
+
+    def test_only_by_hand_is_enough_for_a_file(self):
+        self.nobody('aa', self.marked(4, {'opening': [(100, 190)], 'ending': [(1290, 1380)]})); self.account(7, self.marked(5, {'ending': [(1300, 1440)]})); self.take.main(); f = self.one_file()
+        self.assertEqual((f['episode'], f['opening'], f['ending'], f['byHand']), (4, {'start': 100, 'end': 190}, {'start': 1290, 'end': 1380}, {'opening': 1, 'ending': 1})); self.assertEqual(self.one_file('shared')['byHand'], {'ending': 1})
+        self.assertEqual([m['episode'] for m in sorted(self.file('data', 'marked.json'), key=lambda m: m['episode'])], [4, 4, 5])
+        self.nobody('aa', self.marked(4, {'opening': [], 'ending': []})); self.take.main(); self.assertIsNone(self.file('data', 'anonymous', 'mal-52991.json')); self.assertIsNone(self.file('votes', 'anonymous', 'mal-52991.json'))
+
+    def test_two_who_set_another_time_wait_for_a_third(self):
+        self.nobody('aa', finding()); self.nobody('bb', self.marked(opening={'opening': [(100, 190)]})); self.nobody('cc', self.marked(opening={'opening': [(130, 220)]})); self.take.main()
+        self.assertEqual((self.one_file()['opening']['start'], self.one_file().get('byHand')), (90, None)); self.assertEqual(len(self.file('data', 'marked.json')), 2, 'the page shows both')
+        self.nobody('dd', self.marked(opening={'opening': [(131, 221)]})); self.take.main(); self.assertEqual((self.one_file()['opening']['start'], self.one_file()['byHand']), (130, {'opening': 2}))
+
+    def test_by_hand_that_does_not_fit(self):
+        self.nobody('aa', finding()); self.nobody('bb', self.marked(opening={'opening': [(300, 390)]})); self.take.main(); self.assertEqual(self.one_file()['opening']['start'], 300)
+        self.nobody('cc', {**self.marked(), 'wrong': ['opening'], 'refused': [self.refusal(start=300, end=390, source='by-hand-anonymous')]}); self.take.main()
+        self.assertEqual((self.one_file()['opening']['start'], self.one_file().get('byHand')), (90, None), 'the measured one is not what they refused')
+        self.assertEqual([r['source'] for r in self.file('data', 'refused.json')], ['by-hand-anonymous'])
+        state['removed'] = ['cc']; self.take.main(); self.assertEqual(self.one_file()['byHand'], {'opening': 1}); state['removed'] = ['bb', 'cc']; self.take.main(); self.assertNotIn('byHand', self.one_file())
+
+    def test_a_scene_in_an_ending_set_by_hand(self):
+        parts = [(1200, 1230), (1260, 1440)]; told = [{'start': a, 'end': b} for a, b in parts]
+        self.nobody('aa', finding(ending={'start': 1200, 'end': 1290})); self.nobody('bb', {**self.marked(opening={'ending': parts}), 'refused': [self.refusal(kind='ending', start=1200, end=1290, source='sound')]}); self.take.main(); f = self.one_file()
+        self.assertEqual((f.get('ending'), f['credits'], f['byHand']), (None, {'rule': self.take.NEWEST_RULE, 'parts': told}, {'ending': 1}))
+        [r] = self.file('data', 'refused.json'); self.assertEqual((r['kind'], r['now']), ('ending', told[0])); self.assertNotIn('marked', r)
+        # Said not to fit under the name it has there; and taken back, with the refusal that came along.
+        self.nobody('cc', {**self.marked(), 'refused': [self.refusal(kind='credits', start=1200, end=1230, source='by-hand-anonymous')]}); self.take.main(); self.assertEqual(self.one_file()['ending']['end'], 1290)
+        self.nobody('bb', self.marked(opening={'ending': []})); self.take.main(); self.assertEqual([r['source'] for r in self.file('data', 'refused.json')], ['by-hand-anonymous'])
+        # The picture's ending is refused as credits, and goes with the mark as well.
+        self.nobody('dd', {**self.marked(2, {'ending': [(1300, 1440)]}), 'refused': [self.refusal(kind='credits', start=1200, end=1440, source='picture')]}); self.take.main(); self.assertEqual([r.get('now') for r in self.file('data', 'refused.json') if r['source'] == 'picture'], [{'start': 1300, 'end': 1440}])
+        self.nobody('dd', self.marked(2, {'ending': []})); self.take.main(); self.assertEqual(len(self.file('data', 'refused.json')), 1)
+
+    def test_a_films_credits_by_hand(self):
+        state['names']['/meta/movie/tt0371746.json'] = {'name': 'Iron Man', 'year': '2008', 'type': 'movie'}; os.environ['GITHUB_REPOSITORY_OWNER_ID'] = '7'
+        self.film(7, (7000, 7513), rule=self.take.NEWEST_RULE); film = json.loads(state['issues'][0]['body'][8:-4]); del film['credits']
+        self.account(9, {**film, 'byHand': {'credits': [{'start': 7042, 'end': 7561.2}]}}); self.take.main(); [f] = self.film_files()
+        self.assertEqual((f['credits']['parts'], f['byHand']), ([{'start': 7042, 'end': 7561.2}], {'credits': 1})); self.assertEqual(self.file('data', 'marked.json')[0]['kind'], 'credits')
+        # A newer rule doesn't take its place.
+        self.take.NEWEST_RULE += 1; self.film(7, (7000, 7513), rule=self.take.NEWEST_RULE); self.take.main(); self.assertEqual(self.film_files()[0]['credits'], {'rule': self.take.NEWEST_RULE, 'parts': [{'start': 7042, 'end': 7561.2}]})
+
+    def test_by_hand_that_can_not_be(self):
+        for hand in (5, {'opening': 5}, {'opening': [(1, 2)]}, {'opening': [{'start': 900, 'end': 990}]}, {'opening': [{'start': 0, 'end': 600}]}, {'opening': [{'start': 0, 'end': 50}, {'start': 60, 'end': 90}]}, {'opening': [{'start': 90, 'end': 92}]},
+                     {'ending': [{'start': 100, 'end': 200}]}, {'ending': [{'start': 1300, 'end': 1400}, {'start': 1350, 'end': 1440}]}, {'ending': [{'start': 1300, 'end': 2000}]}, {'<b>': [{'start': 100, 'end': 190}]}):
+            self.nobody('aa', {**self.marked(), 'byHand': hand})
+        self.take.main(); self.assertIsNone(self.file('data', 'anonymous', 'mal-52991.json')); self.assertIsNone(self.file('data', 'marked.json'))
+
 if __name__ == '__main__': unittest.main()

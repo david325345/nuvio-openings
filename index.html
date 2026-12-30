@@ -70,7 +70,7 @@ h2{font-size:19px;letter-spacing:-.01em}.over{display:flex;flex-wrap:wrap;align-
 .sub{display:block;margin-top:2px;color:var(--soft);font-size:14.500px}
 .has{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:9px;font-size:15px;font-weight:600}.has:empty{display:none}.has span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:7px;border-radius:3px;background:var(--c)}
 .has .no{color:var(--soft);font-weight:400}
-.eps{display:flex;flex-wrap:wrap;gap:4px;margin-top:9px}.eps:empty{display:none}.eps span{display:grid;place-items:center;min-width:27px;height:25px;padding:0 5px;border-radius:6px;background:var(--good);color:var(--goodink);font-size:14px;font-weight:600}.eps .bad{background:var(--bad);color:var(--badink)}.eps .txt{background:none;color:var(--soft);padding:0 3px 0 0}
+.eps{display:flex;flex-wrap:wrap;gap:4px;margin-top:9px}.eps:empty{display:none}.eps span{display:grid;place-items:center;min-width:27px;height:25px;padding:0 5px;border-radius:6px;background:var(--good);color:var(--goodink);font-size:14px;font-weight:600}.eps .bad{background:var(--bad);color:var(--badink)}.eps .hand{padding:0 8px;background:var(--well);color:var(--ink)}.eps .txt{background:none;color:var(--soft);padding:0 3px 0 0}
 .card.on{box-shadow:0 0 0 2px var(--ink)}
 .panel{position:relative;grid-column:1/-1;background:var(--card);color:var(--ink);border-radius:16px;box-shadow:0 0 0 2px var(--ink);scroll-margin-top:130px}
 .panel::before{content:"";position:absolute;left:var(--x,-99px);top:-9px;width:16px;height:16px;margin-left:-8px;transform:rotate(45deg);background:var(--card);border:solid var(--ink);border-width:2px 0 0 2px}
@@ -79,7 +79,7 @@ h2{font-size:19px;letter-spacing:-.01em}.over{display:flex;flex-wrap:wrap;align-
 .more h3{font-size:16px;padding-bottom:6px;border-bottom:2px solid var(--ink)}.more h3+p{padding:10px 0;color:var(--soft)}
 .more summary,.song{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:2px 12px;align-items:center;min-height:50px;padding:7px 0;border-bottom:1px solid var(--line)}
 .more summary:hover{background:var(--well)}
-.more b{font-weight:700}.t{font-variant-numeric:tabular-nums;font-size:15px}.t i{font-style:normal;font-weight:600}.t .o{color:var(--op)}.t .e{color:var(--ed)}
+.more b{font-weight:700}.t{font-variant-numeric:tabular-nums;font-size:15px}.t i{font-style:normal;font-weight:600}.t .o{color:var(--op)}.t .e{color:var(--ed)}.t em{margin-left:7px;padding:1px 7px;border-radius:9px;background:var(--well);font-style:normal;font-size:12.5px;font-weight:600;white-space:nowrap}li .t em{background:var(--card)}
 .n{padding:3px 10px;border-radius:12px;background:var(--well);font-size:14px;font-weight:600;white-space:nowrap}.n.many{background:var(--good);color:var(--goodink)}.n.bad{background:var(--bad);color:var(--badink)}.wrong{grid-column:1/-1}.wrong .song{align-items:start;padding:11px 0}.wrong .song s{text-decoration-thickness:1px}
 details ul{background:var(--well);border-radius:0 0 10px 10px}details li{display:grid;grid-template-columns:76px minmax(0,1fr);gap:0 12px;padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}details li>b{padding-left:10px;font-size:14px}details p,.song p{color:var(--soft);font-size:14px}
 .links{margin-top:2px;font-size:15px}.links a{color:var(--op);font-weight:600}.links a{display:inline-flex;align-items:center;gap:6px}.links i{flex:none;width:16px;height:16px;border-radius:4px;background:url(sites.png) calc(var(--n)*-16px) 0/192px 16px}.links .own{background:url(icon.svg) 0 0/16px 16px}
@@ -149,7 +149,7 @@ const languages = list => {
   return said.length > 6 ? `${said.slice(0, 5).join(', ')} and ${said.length - 5} more` : said.join(', ');
 };
 const heard = f => [f.tracks?.audio?.length && `Sound: ${languages(f.tracks.audio)}`, f.tracks?.subtitles?.length && `Subtitles: ${languages(f.tracks.subtitles)}`].filter(Boolean);
-const db = { all: [], by: new Map(), sent: {}, wrong: {}, news: {} };
+const db = { all: [], by: new Map(), sent: {}, wrong: {}, hand: {}, news: {} };
 
 /* Pictures, from the same places as today's page */
 const posters = new Map(), own = /^https:\/\/(s4\.anilist\.co|media\.kitsu\.app|images\.metahub\.space)\//;
@@ -197,11 +197,11 @@ function details(a) {
   if (!told.has(a.key)) told.set(a.key, (async () => {
     if (!(a.key in db.sent)) return { groups: [], learned: [], known: null };
     const both = await Promise.all(['shared', 'anonymous'].map(kind => get(`data/${kind}/${a.show}.json`, {}))), [files, others] = both.map(x => (x.files || []).map(f => ({ ...f })));
-    for (const o of others) { const f = files.find(f => f.season === o.season && f.episode === o.episode && f.size === o.size && Math.abs(f.duration - o.duration) < 1); if (f) { f.opening ??= o.opening; f.ending ??= o.ending; f.credits ??= o.credits; } else files.push(o); }
+    for (const o of others) { const f = files.find(f => f.season === o.season && f.episode === o.episode && f.size === o.size && Math.abs(f.duration - o.duration) < 1); if (f) { const hand = f.byHand || {}, theirs = o.byHand || {}, atEnd = h => h.ending || h.credits; if (theirs.opening && !hand.opening) f.opening = o.opening; if (atEnd(theirs) && !atEnd(hand)) f.ending = o.ending, f.credits = o.credits; f.opening ??= o.opening; if (!atEnd(hand)) f.ending ??= o.ending, f.credits ??= o.credits; f.byHand = { ...theirs, ...hand }; } else files.push(o); }
     files.sort((f, g) => f.season - g.season || f.episode - g.episode);
     const by = new Map();
     for (const f of files) { const k = `${f.season} ${f.episode}`; if (!by.has(k)) by.set(k, { season: f.season, episode: f.episode, files: [] }); by.get(k).files.push(f); }
-    const groups = [...by.values()].map(g => { const of = k => g.files.map(f => f[k]).filter(Boolean), opening = common(of('opening')), ending = common(of('ending')); return { ...g, opening, ending, credits: of('credits')[0], duration: Math.max(...g.files.map(f => f.duration)), differs: of('opening').some(t => !near(t, opening)) || of('ending').some(t => !near(t, ending)) }; });
+    const groups = [...by.values()].map(g => { const of = k => g.files.map(f => f[k]).filter(Boolean), opening = common(of('opening')), ending = common(of('ending')); return { ...g, opening, ending, credits: of('credits')[0], byHand: g.files.map(f => f.byHand && { ...f.byHand, opening: f.opening && opening && near(f.opening, opening) && f.byHand.opening, ending: f.ending ? near(f.ending, ending) && f.byHand.ending : f.byHand.ending }).find(Boolean), duration: Math.max(...g.files.map(f => f.duration)), differs: of('opening').some(t => !near(t, opening)) || of('ending').some(t => !near(t, ending)) }; });
     const ids = Object.assign({}, ...both.map(x => x.ids)); return { groups, known: ids.imdb ? { ids } : null, learned: both.flatMap(x => x.openings || []).sort((o, p) => o.season - p.season || o.sound.episode - p.sound.episode) };
   })());
   return told.get(a.key);
@@ -232,23 +232,23 @@ const links = (a, { ids = a, also = {} } = {}) => [...Object.entries(SITES).flat
 let numbers; const elsewhere = async a => a.mal ? (await (numbers ||= get('data/numbers.json', {})))[a.mal] : (await details(a)).known;
 const goTo = a => { location.hash = a ? a.key : ''; };
 
-const ready = Promise.all([get('data/index.json'), get('data/viewers.json', {}), get('data/news.json', {}), get('data/titles.json', {}), get('data/released.json', {}), get('data/added.json', {}), get('data/refused.json', [])]).then(([index, viewers, news, titles, days, added, refused]) => {
+const ready = Promise.all([get('data/index.json'), get('data/viewers.json', {}), get('data/news.json', {}), get('data/titles.json', {}), get('data/released.json', {}), get('data/added.json', {}), get('data/refused.json', []), get('data/marked.json', [])]).then(([index, viewers, news, titles, days, added, refused, marked]) => {
   db.news = news;
   for (const [show, n] of Object.entries(viewers)) db.sent[show.replace('mal-', '')] = n;
   for (const a of index) a.key = String(a.mal), a.show = `mal-${a.mal}`;
   // What viewers told and AnimeThemes doesn't have: series and films outside anime.
   const has = new Set(index.map(a => a.show));
-  const unfit = new Set(refused.map(r => r.show));
-  for (const [show, t] of Object.entries(titles)) if (!has.has(show) && /^(mal-|tt)\d+$/.test(show) && (show in viewers || unfit.has(show))) index.push({ bare: !(show in viewers), songs: [], synonyms: [], ...t, imdb: /^tt\d+$/.test(t.imdb) ? t.imdb : '', kind: t.kind === 'film' ? 'film' : 'series', show, key: show.replace('mal-', ''), ...(show.startsWith('mal-') ? { mal: Number(show.slice(4)) } : {}) });
+  const others = new Set([...refused, ...marked].map(r => r.show));
+  for (const [show, t] of Object.entries(titles)) if (!has.has(show) && /^(mal-|tt)\d+$/.test(show) && (show in viewers || others.has(show))) index.push({ bare: !(show in viewers), songs: [], synonyms: [], ...t, imdb: /^tt\d+$/.test(t.imdb) ? t.imdb : '', kind: t.kind === 'film' ? 'film' : 'series', show, key: show.replace('mal-', ''), ...(show.startsWith('mal-') ? { mal: Number(show.slice(4)) } : {}) });
   // What only didn't fit has a place in its own tab, and nowhere else.
-  for (const r of refused) if (/^(mal-|tt)\d+$/.test(r.show)) (db.wrong[r.show.replace('mal-', '')] ||= []).push(r);
+  for (const [list, of] of [[refused, db.wrong], [marked, db.hand]]) for (const r of list) if (/^(mal-|tt)\d+$/.test(r.show)) (of[r.show.replace('mal-', '')] ||= []).push(r);
   const told = new Map((news.viewers || []).map((e, i) => [e.show, i]).reverse());
   for (const a of index) {
     a.names = [a.title, a.english].filter(Boolean).map(plain); a.text = plain([a.title, a.english, a.native, ...a.synonyms, a.mal, a.imdb, a.anilist, a.anidb, a.kitsu, ...a.songs.map(o => o.song)].join(' ')); db.by.set(a.key, a);
     // When it came out: the day where it is known, else the start of its season or year.
     const on = days[a.key] || a.released; a.exact = /^\d{4}-\d\d-\d\d$/.test(on || ''); a.out = a.exact ? on : `${a.year || '0000'}-${{ SPRING: '04', SUMMER: '07', FALL: '10' }[a.season] || '01'}-01`;
     // When viewers added to it last, and its place among those added at once.
-    a.added = /^\d{4}-\d\d-\d\dT/.test(added[a.show] || '') ? added[a.show] : ''; a.turn = told.get(a.show) ?? 1e6; a.unfit = db.wrong[a.key]?.[0].when || ''; a.rank = a.kind ? 98 : 99;
+    a.added = /^\d{4}-\d\d-\d\dT/.test(added[a.show] || '') ? added[a.show] : ''; a.turn = told.get(a.show) ?? 1e6; a.unfit = db.wrong[a.key]?.[0].when || ''; a.marked = db.hand[a.key]?.[0].when || ''; a.rank = a.kind ? 98 : 99;
   }
   db.all = index;
 });
@@ -261,7 +261,7 @@ const popular = Promise.all([aniList('sort:TRENDING_DESC,isAdult:false').catch((
 const route = (home, show) => { const go = () => { const a = db.by.get(location.hash.slice(1)); a ? show(a) : home(); }; addEventListener('hashchange', go); return ready.then(go); };
 
 /* The search and what is chosen */
-const tabs = [['', 'All', a => !a.bare], ['anime', 'Anime', a => a.mal && !a.bare], ['tv', 'TV and films', a => !a.mal && !a.bare], ['seen', 'Checked by viewers', a => a.key in db.sent], ['wrong', 'Doesn’t fit', a => a.key in db.wrong]];
+const tabs = [['', 'All', a => !a.bare], ['anime', 'Anime', a => a.mal && !a.bare], ['tv', 'TV and films', a => !a.mal && !a.bare], ['seen', 'Checked by viewers', a => a.key in db.sent], ['hand', 'Marked by hand', a => a.key in db.hand], ['wrong', 'Doesn’t fit', a => a.key in db.wrong]];
 const state = { q: '', tab: '', year: 0, songs: '', page: 0 };
 const OP = a => songs(a, 'OP'), ED = a => songs(a, 'ED'), kinds = [['', 'Any songs', () => true], ['both', 'Opening and ending', a => OP(a) && ED(a)], ['OP', 'Only an opening', a => OP(a) && !ED(a)], ['ED', 'Only an ending', a => ED(a) && !OP(a)]];
 const chosen = () => { const tab = tabs.find(t => t[0] === state.tab)[2], kind = kinds.find(t => t[0] === state.songs)[2]; return (state.q ? find(state.q) : db.all).filter(a => tab(a) && kind(a) && (!state.year || a.year === state.year)); };
@@ -331,16 +331,20 @@ const mark = () => { for (const b of m.querySelectorAll('.lane button')) b.setAt
 
 /* The cards */
 const has = (n, one, c) => { const s = make('span', n ? '' : 'no', n ? some(n, one) : `No ${one}`); s.style.setProperty('--c', n ? c : 'var(--none)'); return s; };
-const t = f => make('span', 't', f.opening && make('span', '', make('i', 'o', 'Opening '), range(f.opening)), f.opening && f.ending && make('br'), f.ending && make('span', '', make('i', 'e', 'Ending '), range(f.ending)), f.credits && (f.opening || f.ending) && make('br'), f.credits && make('span', '', make('i', 'e', 'Closing credits '), closing(f.credits)));
+const byHand = (f, ...kinds) => kinds.some(k => f.byHand?.[k]) && make('em', '', 'by hand');
+const t = f => make('span', 't', f.opening && make('span', '', make('i', 'o', 'Opening '), range(f.opening), byHand(f, 'opening')), f.opening && f.ending && make('br'), f.ending && make('span', '', make('i', 'e', 'Ending '), range(f.ending), byHand(f, 'ending')), f.credits && (f.opening || f.ending) && make('br'), f.credits && make('span', '', make('i', 'e', f.byHand?.ending ? 'Ending ' : 'Closing credits '), closing(f.credits), byHand(f, 'ending', 'credits')));
 // Who told a time that didn't fit, in words.
-const TOLD = { introdb: 'IntroDB', 'introdb-season': 'IntroDB', animeskip: 'Anime Skip', plex: 'Plex', chapters: 'the file’s chapters', picture: 'Nuvio, by the picture', sound: 'Nuvio, by the sound', 'sound-unsure': 'Nuvio, by the sound', kept: 'Nuvio, from the last time', shared: 'this database', 'shared-anonymous': 'this database', heuristic: 'Nuvio’s guess' };
+const TOLD = { introdb: 'IntroDB', 'introdb-season': 'IntroDB', animeskip: 'Anime Skip', plex: 'Plex', chapters: 'the file’s chapters', picture: 'Nuvio, by the picture', sound: 'Nuvio, by the sound', 'sound-unsure': 'Nuvio, by the sound', kept: 'Nuvio, from the last time', shared: 'this database', 'shared-anonymous': 'this database', heuristic: 'Nuvio’s guess', 'by-hand': 'another viewer, by hand', 'by-hand-anonymous': 'another viewer, by hand', you: 'the same viewer, by hand' };
 const KINDS = { opening: 'Opening', ending: 'Ending', recap: 'Recap', preview: 'Preview', credits: 'Closing credits' };
-const unfit = (a, most) => { const all = [...new Set(db.wrong[a.key].map(r => a.kind === 'film' ? KINDS[r.kind] : `${KINDS[r.kind]}, ${a.kind ? `S${r.season} E${r.episode}` : `ep ${r.episode}`}`))]; return all.length > most ? [...all.slice(0, most - 1), `+${all.length - most + 1}`] : all; };
-const wrongs = a => make('section', 'wrong', make('h3', '', 'What doesn’t fit'), db.wrong[a.key].map(r => { const span = t => `${clock(t.start)}\u2060–\u2060${clock(t.end)}`; return make('div', 'song', make('b', '', a.kind === 'film' ? 'Film' : a.kind ? `S${r.season} E${r.episode}` : `Ep ${r.episode}`), make('div', 't', make('i', r.kind === 'opening' ? 'o' : 'e', (KINDS[r.kind] || r.kind) + ' '), make('s', '', span(r)), r.now && ` → now ${span(r.now)}`, make('p', '', [`From ${TOLD[r.source] || r.source}`, size(r), day(r.when.slice(0, 10))].join(' · '))), make('span', 'n bad', some(r.times, 'viewer'))); }));
+const inShort = (a, list, most) => { const all = [...new Set(list.map(r => a.kind === 'film' ? KINDS[r.kind] : `${KINDS[r.kind]}, ${a.kind ? `S${r.season} E${r.episode}` : `ep ${r.episode}`}`))]; return all.length > most ? [...all.slice(0, most - 1), `+${all.length - most + 1}`] : all; };
+const whose = (a, r) => make('b', '', a.kind === 'film' ? 'Film' : a.kind ? `S${r.season} E${r.episode}` : `Ep ${r.episode}`), kindIn = r => make('i', r.kind === 'opening' ? 'o' : 'e', (KINDS[r.kind] || r.kind) + ' ');
+const hands = a => make('section', 'wrong', make('h3', '', 'Marked by hand'), db.hand[a.key].map(r => make('div', 'song', whose(a, r), make('div', 't', kindIn(r), closing(r), make('p', '', [size(r), day(r.when.slice(0, 10))].join(' · '))), make('span', 'n', some(r.times, 'viewer')))));
+const wrongs = a => make('section', 'wrong', make('h3', '', 'What doesn’t fit'), db.wrong[a.key].map(r => { const span = t => `${clock(t.start)}\u2060–\u2060${clock(t.end)}`; return make('div', 'song', whose(a, r), make('div', 't', kindIn(r), make('s', '', span(r)), r.now && ` → now ${span(r.now)}`, make('p', '', [`From ${TOLD[r.source] || r.source}`, size(r), day(r.when.slice(0, 10))].join(' · '))), make('span', 'n bad', some(r.times, 'viewer'))); }));
 function card(a) {
   const facts = make('span', 'has', a.kind ? '' : [has(songs(a, 'OP'), 'opening', 'var(--op)'), has(songs(a, 'ED'), 'ending', 'var(--ed)')]), eps = make('span', 'eps'), c = make('article', 'card'); c.a = a;
-  c.append(press('', () => { fromRow = false; goTo(open === a ? null : a); }, poster(a), make('span', '', make('span', 'name', title(a)), make('span', 'sub', [kindOf(a), lately() && sentAt(a) ? `${state.tab === 'wrong' ? 'Reported' : 'Added'} ${day(sentAt(a).slice(0, 10))}` : set.sort === 'newest' && !state.q && a.exact ? new Date(a.out + 'T12:00:00').toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' }) : a.year].filter(Boolean).join(' · ')), facts, eps)));
-  if (state.tab === 'wrong') eps.append(...unfit(a, 3).map(t => make('span', 'bad', t)));
+  c.append(press('', () => { fromRow = false; goTo(open === a ? null : a); }, poster(a), make('span', '', make('span', 'name', title(a)), make('span', 'sub', [kindOf(a), lately() && sentAt(a) ? `${{ wrong: 'Reported', hand: 'Marked' }[state.tab] || 'Added'} ${day(sentAt(a).slice(0, 10))}` : set.sort === 'newest' && !state.q && a.exact ? new Date(a.out + 'T12:00:00').toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' }) : a.year].filter(Boolean).join(' · ')), facts, eps)));
+  if (state.tab === 'wrong') eps.append(...inShort(a, db.wrong[a.key], 3).map(t => make('span', 'bad', t)));
+  else if (state.tab === 'hand') eps.append(...inShort(a, db.hand[a.key], 3).map(t => make('span', 'hand', t)));
   else if (a.key in db.sent) details(a).then(({ groups, learned }) => {
     if (a.kind && a.kind !== 'film' && learned.length) { const s = [...new Set(learned.map(o => o.season))], one = has(1, 'opening', 'var(--op)'); one.textContent = `Opening of season ${s.join(', ')}`; facts.replaceChildren(one); }
     const many = new Set(groups.map(g => g.season)).size > 1, shown = groups.slice(0, many ? 5 : 8); eps.replaceChildren(make('span', 'txt', a.kind && a.kind !== 'film' && !many ? `Season ${groups[0].season}` : 'Checked'), ...(a.kind === 'film' ? [] : shown.map(g => make('span', '', many ? `${g.season}×${g.episode}` : g.episode))), groups.length > shown.length ? make('span', 'txt', `+${groups.length - shown.length}`) : '');
@@ -354,7 +358,9 @@ function panel(a) {
     const ep = make('section', '', make('h3', '', a.kind === 'film' ? 'Versions checked by viewers' : 'Episodes checked by viewers'), groups.length ? groups.map(g => make('details', '', make('summary', '', make('b', '', a.kind ? code(a, g) : `Ep ${g.episode}`), t(g), make('span', g.files.length > 1 ? 'n many' : 'n', some(g.files.length, 'version'))), make('ul', '', g.files.map(f => make('li', '', make('b', '', size(f)), make('div', '', t(f), heard(f).map(x => make('p', '', x)))))))) : make('p', '', 'None yet. Nuvio still recognizes the songs in any release.'));
     const known = make('section', '', ...(a.kind ? [make('h3', '', 'Openings learned by ear'), learned.length ? learned.map(o => make('div', 'song', make('b', '', `S${o.season}`), `From episode ${o.sound.episode}`, make('span', 't', time(o.sound.opening.end - o.sound.opening.start)))) : make('p', '', 'None yet. Nuvio needs to hear the same opening in two episodes.')] : [['OP', 'Openings'], ['ED', 'Endings']].flatMap(([k, n], i) => { const g = songGroups(a, k), h = make('h3', '', n); if (i) h.style.marginTop = '22px'; return [h, g.length ? g.map(s => make('div', 'song', make('b', '', s.slug), make('div', '', s.first.song || 'Unknown song', make('p', '', s.when)), make('span', 't', time(s.first.seconds)))) : make('p', '', 'None here yet.')]; })));
     const parts = [...(a.bare ? [] : [ep]), ...(a.kind === 'film' && !learned.length || a.bare ? [] : [known])];
-    if (db.wrong[a.key]) state.tab === 'wrong' ? parts.unshift(wrongs(a)) : parts.push(wrongs(a)); more.append(...parts);
+    // First what the tab is about.
+    for (const [tab, of, show] of [['hand', db.hand, hands], ['wrong', db.wrong, wrongs]]) if (of[a.key]) state.tab === tab ? parts.unshift(show(a)) : parts.push(show(a));
+    more.append(...parts);
   });
   return p;
 }
@@ -374,8 +380,8 @@ addEventListener('resize', () => { const c = shown && m.querySelector('.card.on'
 /* The list: by name, by what people watch now, or the newest first; a search keeps its own order, the best first */
 const today = new Date().toLocaleDateString('sv'), list = make('div'), byName = new Intl.Collator('en', { numeric: true }), bare = new Map(), nameOf = a => { if (!bare.has(a)) bare.set(a, plain(title(a)).replace(/^[^\p{L}\p{N}]+/u, '') || plain(title(a))); return bare.get(a); };
 const first = a => /^[a-z]/.test(nameOf(a)) ? nameOf(a)[0].toUpperCase() : '#', orders = { az: (a, b) => (first(a) === '#') - (first(b) === '#') || byName.compare(nameOf(a), nameOf(b)), newest: (a, b) => (a.out > today) - (b.out > today) || (a.out < b.out) - (a.out > b.out) || a.rank - b.rank, popular: (a, b) => a.rank - b.rank || (a.out < b.out) - (a.out > b.out) }; let letter = '';
-// Among what viewers checked or said doesn't fit, the newest is what they sent last, not what came out last.
-const lately = () => ['seen', 'wrong'].includes(state.tab) && set.sort === 'newest' && !state.q, sentAt = a => state.tab === 'wrong' ? a.unfit : a.added;
+// Among what viewers checked, marked or said doesn't fit, the newest is what they sent last, not what came out last.
+const lately = () => ['seen', 'hand', 'wrong'].includes(state.tab) && set.sort === 'newest' && !state.q, sentAt = a => ({ wrong: a.unfit, hand: a.marked })[state.tab] ?? a.added;
 const choice = (say, options, act) => { const s = make('select', '', options.map(([v, t]) => new Option(t, v))); s.setAttribute('aria-label', say); s.onchange = () => { act(s.value); s.classList.toggle('set', !!s.value); state.page = 0; shut(); draw(); }; return make('label', '', s); };
 let years, kindsOf;
 function draw(top) {
@@ -384,7 +390,7 @@ function draw(top) {
   const now = l.slice(state.page * PER, (state.page + 1) * PER), again = act => () => { act(); state.page = 0; shut(); draw(); };
   const sorts = make('div', 'sorts', Object.entries(choices.sort).map(([k, t]) => { const b = press('', again(() => { set.sort = k; }), t); b.setAttribute('aria-pressed', set.sort === k); return b; })); sorts.setAttribute('aria-label', 'Order'); sorts.setAttribute('role', 'group');
   const letters = az && starts.size > 6 ? make('div', 'letters', ['All', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ#'].map(c => { const k = c === 'All' ? '' : c, b = press('', again(() => { letter = k; }), c); b.setAttribute('aria-pressed', letter === k); b.disabled = !!k && !starts.has(k); if (c === '#') b.setAttribute('aria-label', 'Numbers and signs'); return b; })) : '';
-  list.replaceChildren(make('div', 'over', make('h2', '', state.q ? `Found for “${state.q}”` : state.tab ? tabs.find(t => t[0] === state.tab)[1] : 'All titles', ' ', make('span', '', l.length.toLocaleString('en'))), make('div', 'picks', years, kindsOf), state.q ? '' : sorts), letters, now.length ? make('div', 'cards', now.map(a => card(a))) : make('p', 'none', state.tab === 'wrong' && !state.q ? 'Nobody has reported a wrong time yet.' : 'Nothing like that here yet. Nuvio can still learn an opening from two episodes you watch.'), l.length > PER ? pager(l.length, PER, () => { shut(); draw(true); }) : '');
+  list.replaceChildren(make('div', 'over', make('h2', '', state.q ? `Found for “${state.q}”` : state.tab ? tabs.find(t => t[0] === state.tab)[1] : 'All titles', ' ', make('span', '', l.length.toLocaleString('en'))), make('div', 'picks', years, kindsOf), state.q ? '' : sorts), letters, now.length ? make('div', 'cards', now.map(a => card(a))) : make('p', 'none', state.tab === 'hand' && !state.q ? 'Nobody has marked a time by hand yet.' : state.tab === 'wrong' && !state.q ? 'Nobody has reported a wrong time yet.' : 'Nothing like that here yet. Nuvio can still learn an opening from two episodes you watch.'), l.length > PER ? pager(l.length, PER, () => { shut(); draw(true); }) : '');
   if (wanted() !== !!m.querySelector('.fresh')) row(); need(now, () => mine === round); expand(); if (top) scrollTo(0, 0);
 }
 const shut = () => { open = null; fromRow = false; if (location.hash) history.replaceState(null, '', location.pathname + location.search); };
