@@ -16,8 +16,9 @@ The openings, endings and everything said about them come from [AnimeThemes.moe]
 - `data/by-hand.json`: numbers somebody looked up. They win over the tables.
 - `data/index.json`: all of them in one list, without the fingerprints. `index.html` shows it as a page to search in; the posters come straight from [AniList](https://anilist.co), or from [Kitsu](https://kitsu.app) when AniList doesn't answer, and none are kept here.
 - `data/ids.json`: the MyAnimeList number for an AniList, Kitsu or AniDB one, as AnimeThemes has them. A number that belongs to more of them (two parts of a season in one entry) isn't there.
-- `data/shared/<show>.json`: what viewers found out, by `mal-<number>` for an anime and by the IMDb id for any other show: where the opening and the ending are in a file of a certain size and length, and openings learned from episodes. A film is season 1, episode 1. `credits` are the closing credits seen in the picture, of a film or of an episode whose ending nothing else told: all their `parts`, so that the scenes between them stay, and the number of the `rule` that found them. No parts mean that there are none, `wrongCredits` that somebody said they don't fit. `ids` are the show's numbers at IMDb, TMDB, TheTVDB, MyAnimeList, AniList, AniDB and Kitsu; for anime they are the same as in `data/numbers.json`.
+- `data/shared/<show>.json`: what viewers found out, by `mal-<number>` for an anime and by the IMDb id for any other show: where the opening, the ending and the recap are in a file of a certain size and length, and openings learned from episodes. `recaps` lists the episodes whose recap has a fingerprint in `data/recaps`. A film is season 1, episode 1. `credits` are the closing credits seen in the picture, of a film or of an episode whose ending nothing else told: all their `parts`, so that the scenes between them stay, and the number of the `rule` that found them. No parts mean that there are none, `wrongCredits` that somebody said they don't fit. `ids` are the show's numbers at IMDb, TMDB, TheTVDB, MyAnimeList, AniList, AniDB and Kitsu; for anime they are the same as in `data/numbers.json`.
 - `data/anonymous/<show>.json`: the same from those who shared without an account. It's kept apart, so that it can be cleaned on its own; Nuvio believes `shared` first.
+- `data/recaps/shared/` and `data/recaps/anonymous/`: how the recap of one episode sounds, a file each, `<show>-<season>-<episode>.json`. No other episode has the same recap, but another release of the episode does, and there Nuvio finds it by that.
 - `data/marked.json`: the times viewers set by hand, for the page. In the two folders above they stand among the others, and `byHand` of a file says which ones they are and how many viewers set them.
 - `data/viewers.json`: how many episodes of each show viewers sent the times of, for the page.
 - `data/titles.json`: the name, year and kind of the shows and films that aren't in `data/index.json`, so that the page can show them too, with the number of episodes whose opening or ending viewers sent and of openings learned from them. The names come from [Cinemeta](https://v3-cinemeta.strem.io), and so do their posters, straight to the page.
@@ -47,10 +48,10 @@ Each finding has only what the database lacks:
 
 - the show's numbers and name, the season and the episode,
 - the file's size and length, the languages of its sound and subtitle tracks, and its name as a hash (SHA-256): the name can't be read from it, but whoever has a file with the same name can tell it's that one,
-- where the opening and the ending are, and what told it,
+- where the opening, the ending and the recap are, and what told it,
 - where the closing credits of a film or an episode are, or that it has none,
 - a time you set by hand, or that you took it back,
-- the fingerprint of an opening nobody had yet.
+- the fingerprint of an opening or a recap nobody had yet,
 - a time you said doesn't fit: the wrong start and end, what told it, where in the video you were and the player's engine. With closing credits also the text Nuvio read in the pictures of the end, so that the mistake can be looked into without the video.
 
 Never links, readable file names, add-ons or anything else about you.
