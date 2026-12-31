@@ -22,8 +22,10 @@ byHand                times a viewer set by hand in the player: {"opening": […
 data/marked.json      all of them for the page, the newest first.
 without               ["opening"] when a viewer says that a season has none, [] when they take that back. Nuvio then stops offering to mark one.
                       It is sent as episode 1, whichever episode played, so that everybody has one voice for a season.
+withoutEpisode        the same about one episode, sent as that one.
 votes/without.json    who said so; of those without an account in votes/without-anonymous.json. In data/ the show's file has how many
-                      they are, by season. Nuvio believes two. Where an opening is known, nobody is asked.
+                      they are, by season ("2") and by episode ("2:7"). Nuvio believes two. The two aren't added up, for one viewer can
+                      say both. Where an opening is known, in the season or in that episode, nobody is asked.
 recap                 where an episode's recap is, by the file's own chapters or Plex. Like the opening and the ending, one voice each.
 data/recaps/          how a recap sounds, a file for each episode: in another release of the episode it is found by that.
                       Who sends another one without an account replaces the own one, and who takes the recap set by hand back takes it along.
@@ -352,14 +354,15 @@ def tidy_marks(f):
     else: f.pop('byHand', None)
 
 def keep_without(anonymous, contributions, removed):
-    """Who says that a season has no opening: {show: {season: [voices]}}."""
+    """Who says that a season or an episode has no opening: {show: {"2" or "2:7": [voices]}}."""
     place = os.path.join(VOTES, 'without-anonymous.json' if anonymous else 'without.json'); old = load(place, {})
     now = {show: {season: set(of) - set(removed) for season, of in seasons.items()} for show, seasons in old.items()}
     for user, x in contributions:
-        if not isinstance(x.get('without'), list): continue
-        of = now.setdefault(x['show'], {}).setdefault(str(x['season']), set())
-        if 'opening' in x['without']: of.add(str(user))
-        else: of.discard(str(user))
+        for told, where in (('without', str(x['season'])), ('withoutEpisode', f"{x['season']}:{x['episode']}")):
+            if not isinstance(x.get(told), list): continue
+            of = now.setdefault(x['show'], {}).setdefault(where, set())
+            if 'opening' in x[told]: of.add(str(user))
+            else: of.discard(str(user))
     now = {show: left for show, seasons in sorted(now.items()) if (left := {season: sorted(of) for season, of in sorted(seasons.items()) if of})}
     if now != old: write(place, now)
     return now, {show for show in old.keys() | now.keys() if old.get(show) != now.get(show)}
@@ -449,8 +452,8 @@ def take(contributions, anonymous=False, removed=()):
             best = {**{kind: b for kind in LONGEST if (b := agreed(list(f.get(kind, {}).values())))}, **agreed_credits(list(f.get('credits', {}).values()))}; best = with_marks(best, f)
             names = sorted(f.get('names', {}), key=lambda n: (-len(f['names'][n]), n))[:MOST_NAMES]
             if best: new['files'].append({**{k: v for k, v in f.items() if k not in LONGEST and k not in ('ids', 'names', 'credits', 'byHand')}, **({'names': names} if names else {}), **best})
-        with_opening = {f['season'] for f in new['files'] if f.get('opening')} | {o['season'] for o in new['openings']}
-        if none := {season: len(of) for season, of in without.get(show, {}).items() if int(season) not in with_opening}: new['without'] = none
+        with_opening = {str(x['season']) for x in [f for f in new['files'] if f.get('opening')] + new['openings']} | {f"{f['season']}:{f['episode']}" for f in new['files'] if f.get('opening')}
+        if none := {where: len(of) for where, of in without.get(show, {}).items() if where not in with_opening}: new['without'] = none
         said = os.path.join(said_in, show + '.json')
         if files or anonymous and (heard or voices.get('recaps')): write(said, voices if anonymous else files)
         elif anonymous and os.path.exists(said): os.remove(said)

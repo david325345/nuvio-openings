@@ -377,8 +377,18 @@ class Contributions(unittest.TestCase):
         # What they said comes back when that one goes.
         state['removed'] = ['cc']; self.take.main(); self.assertEqual((self.without(), self.times('anonymous')), ({'1': 2}, []))
 
+    def test_an_episode_without_an_opening(self):
+        def says(*kinds, episode): x = self.none(episode=episode); del x['without']; return {**x, 'withoutEpisode': list(kinds)}
+        self.nobody('aa', says('opening', episode=1)); self.nobody('bb', says('opening', episode=1)); self.nobody('bb', says('opening', episode=12)); self.nobody('cc', self.none('opening')); self.take.main()
+        self.assertEqual(self.without(), {'1': 1, '1:1': 2, '1:12': 1}, 'an episode is not a season')
+        # The season's opening says nothing about an episode, only that episode's own does.
+        self.nobody('dd', finding(4)); self.take.main(); self.assertEqual(self.without(), {'1:1': 2, '1:12': 1})
+        self.nobody('dd', finding(1)); self.take.main(); self.assertEqual(self.without(), {'1:12': 1})
+        self.nobody('bb', says(episode=12)); self.take.main(); self.assertIsNone(self.without())
+        self.assertEqual(self.file('votes', 'without-anonymous.json')['mal-52991'], {'1': ['cc'], '1:1': ['aa', 'bb']})
+
     def test_without_that_can_not_be(self):
-        for no in (5, 'opening', {'opening': 1}, None): self.nobody('aa', {**self.none(), 'without': no})
+        for no in (5, 'opening', {'opening': 1}, None): self.nobody('aa', {**self.none(), 'without': no, 'withoutEpisode': no})
         self.nobody('bb', self.none('<b>', 'ending')); self.take.main(); self.assertIsNone(self.file('votes', 'without-anonymous.json')); self.assertIsNone(self.file('data', 'anonymous', 'mal-52991.json'))
 
 if __name__ == '__main__': unittest.main()
