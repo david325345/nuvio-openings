@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0d0d0d">
+<meta name="referrer" content="no-referrer">
+<title>Nuvio notification test</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="../remote/icon.png">
+<style>
+body{margin:0;min-height:100dvh;box-sizing:border-box;padding:max(48px,env(safe-area-inset-top)) 24px 32px;background:#0d0d0d;color:#fff;font:17px/1.45 -apple-system,system-ui,sans-serif;display:flex;flex-direction:column;gap:20px;align-items:center;text-align:center}
+img{width:96px;border-radius:22px}h1{font-size:24px;margin:0}p{margin:0;color:#bbb;max-width:22em}
+button{font:600 18px -apple-system,system-ui,sans-serif;border:0;border-radius:14px;padding:16px 24px;width:100%;max-width:320px;background:#fff;color:#111}
+button.second{background:#2a2a2a;color:#fff}[hidden]{display:none}
+</style>
+<img src="../remote/icon.png" alt="">
+<h1>Notification test</h1>
+<p id="say"></p>
+<button id="allow" hidden>Turn on notifications</button>
+<button id="hand" hidden>Send to the Mac</button>
+<button id="copy" class="second" hidden>Copy instead</button>
+<script>
+const KEY = 'BM5lg02BhdChn5oqTnGQMTfAUDbgYd2cRTI0yghPur2SLKoXjGPJr-AuTdo-JOuciGMH_bMXuU3h4j5JvklrPKo', $ = id => document.getElementById(id), say = t => $('say').textContent = t;
+// Where the test's Mac listens is in the address after #, which never leaves the phone.
+const mac = /^[0-9.]+:[0-9]+$/.test(location.hash.slice(1)) ? location.hash.slice(1) : '';
+const manager = window.pushManager;
+const home = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+let sub;
+function ready(s) {
+  sub = JSON.stringify(s); $('allow').hidden = true; $('hand').hidden = !mac; $('copy').hidden = false;
+  say(mac ? 'Notifications are on. Now send the address of this phone to the Mac.' : 'Notifications are on. Copy the address of this phone.');
+}
+$('allow').onclick = async () => {
+  try { ready(await manager.subscribe({userVisibleOnly: true, applicationServerKey: KEY})); } catch (e) { say('That did not work: ' + e.message); }
+};
+$('hand').onclick = () => { location.href = 'http://' + mac + '/?s=' + btoa(sub).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''); };
+$('copy').onclick = async () => { await navigator.clipboard.writeText(sub); say('Copied.'); };
+if (!home) say('Press Share, then Add to Home Screen, and open it from there.');
+else if (!manager) say('This needs iOS 18.4 or newer.');
+else { say('Allow notifications for this test.'); $('allow').hidden = false; manager.getSubscription().then(s => s && ready(s)); }
+</script>
