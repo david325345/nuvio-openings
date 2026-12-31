@@ -315,7 +315,7 @@ const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 // Everything the page needs to find the Apple TV is after the # in its address, and so is this phone's own mark: a page
 // saved on the Home Screen doesn't see what the same page kept in Safari, but its address it has.
 const to = Object.fromEntries(new URLSearchParams(location.hash.slice(1))), kept = (n, v) => { try { if (v === undefined) return localStorage[n]; localStorage[n] = v; } catch {} };
-const me = [to.i, kept('me')].find((v) => /^[a-z0-9]{6,16}$/.test(v)) || Array.from(crypto.getRandomValues(new Uint8Array(8)), (v) => (v % 36).toString(36)).join('');
+const me = [to.i, kept('me')].find((v) => v && /^[a-z0-9]{6,16}$/.test(v)) || Array.from(crypto.getRandomValues(new Uint8Array(8)), (v) => (v % 36).toString(36)).join('');
 kept('me', me); if (to.a && to.i !== me) { const p = new URLSearchParams(location.hash.slice(1)); p.set('i', me); history.replaceState(null, '', '#' + p); }
 const WEB = 'https://david325345.github.io/nuvio-openings/remote/', home = () => ['a', 'p', 'u', 'k', 'f'].map((n) => n + '=' + to[n]).join('&') + '&i=' + me;
 let pc, talk, seen = null, heard = 0, tries = 0;
