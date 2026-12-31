@@ -358,4 +358,27 @@ class Contributions(unittest.TestCase):
             self.nobody('aa', {**self.marked(), 'byHand': hand})
         self.take.main(); self.assertIsNone(self.file('data', 'anonymous', 'mal-52991.json')); self.assertIsNone(self.file('data', 'marked.json'))
 
+    def none(self, *kinds, **more):
+        x = {k: v for k, v in finding(1).items() if k not in ('opening', 'size')}; return {**x, 'without': list(kinds), **more}
+    def without(self, kind='anonymous', show='mal-52991'): return (self.file('data', kind, show + '.json') or {}).get('without')
+
+    def test_a_season_without_an_opening(self):
+        self.nobody('aa', self.none('opening')); self.take.main(); self.assertEqual(self.without(), {'1': 1})
+        # Said twice it is still one voice; another season is another matter.
+        self.nobody('aa', self.none('opening')); self.nobody('bb', self.none('opening')); self.nobody('cc', self.none('opening', season=2)); self.account(7, self.none('opening')); self.take.main()
+        self.assertEqual((self.without(), self.without('shared')), ({'1': 2, '2': 1}, {'1': 1})); self.assertNotIn('aa', json.dumps(self.file('data', 'anonymous', 'mal-52991.json')))
+        self.assertEqual((self.file('data', 'viewers.json'), self.file('data', 'titles.json')), ({}, None), 'there is nothing the page could show')
+        self.nobody('bb', self.none()); state['removed'] = ['cc']; self.take.main(); self.assertEqual(self.without(), {'1': 1})
+        self.nobody('aa', self.none()); self.take.main(); self.assertIsNone(self.file('data', 'anonymous', 'mal-52991.json')); self.assertEqual(self.without('shared'), {'1': 1})
+
+    def test_nobody_is_believed_where_an_opening_is_known(self):
+        self.nobody('aa', self.none('opening')); self.nobody('bb', self.none('opening')); self.take.main(); self.assertEqual(self.without(), {'1': 2})
+        self.nobody('cc', finding(4)); self.take.main(); self.assertIsNone(self.without()); self.assertEqual(self.times('anonymous'), [(4, 90)])
+        # What they said comes back when that one goes.
+        state['removed'] = ['cc']; self.take.main(); self.assertEqual((self.without(), self.times('anonymous')), ({'1': 2}, []))
+
+    def test_without_that_can_not_be(self):
+        for no in (5, 'opening', {'opening': 1}, None): self.nobody('aa', {**self.none(), 'without': no})
+        self.nobody('bb', self.none('<b>', 'ending')); self.take.main(); self.assertIsNone(self.file('votes', 'without-anonymous.json')); self.assertIsNone(self.file('data', 'anonymous', 'mal-52991.json'))
+
 if __name__ == '__main__': unittest.main()

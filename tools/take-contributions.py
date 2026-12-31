@@ -20,6 +20,10 @@ byHand                times a viewer set by hand in the player: {"opening": […
                       viewer's own back, and who says that one doesn't fit is a voice against it. In data/ the file has them in
                       the usual places, with how many viewers set each in `byHand`.
 data/marked.json      all of them for the page, the newest first.
+without               ["opening"] when a viewer says that a season has none, [] when they take that back. Nuvio then stops offering to mark one.
+                      It is sent as episode 1, whichever episode played, so that everybody has one voice for a season.
+votes/without.json    who said so; of those without an account in votes/without-anonymous.json. In data/ the show's file has how many
+                      they are, by season. Nuvio believes two. Where an opening is known, nobody is asked.
 recap                 where an episode's recap is, by the file's own chapters or Plex. Like the opening and the ending, one voice each.
 data/recaps/          how a recap sounds, a file for each episode: in another release of the episode it is found by that.
                       Who sends another one without an account replaces the own one, and who takes the recap set by hand back takes it along.
@@ -347,6 +351,19 @@ def tidy_marks(f):
     if left := {kind: by for kind, by in f.get('byHand', {}).items() if by}: f['byHand'] = left
     else: f.pop('byHand', None)
 
+def keep_without(anonymous, contributions, removed):
+    """Who says that a season has no opening: {show: {season: [voices]}}."""
+    place = os.path.join(VOTES, 'without-anonymous.json' if anonymous else 'without.json'); old = load(place, {})
+    now = {show: {season: set(of) - set(removed) for season, of in seasons.items()} for show, seasons in old.items()}
+    for user, x in contributions:
+        if not isinstance(x.get('without'), list): continue
+        of = now.setdefault(x['show'], {}).setdefault(str(x['season']), set())
+        if 'opening' in x['without']: of.add(str(user))
+        else: of.discard(str(user))
+    now = {show: left for show, seasons in sorted(now.items()) if (left := {season: sorted(of) for season, of in sorted(seasons.items()) if of})}
+    if now != old: write(place, now)
+    return now, {show for show in old.keys() | now.keys() if old.get(show) != now.get(show)}
+
 def silence(voices, votes, folder):
     """Takes back everything these voices said."""
     for path in glob.glob(os.path.join(folder, '*.json')):
@@ -365,6 +382,8 @@ def take(contributions, anonymous=False, removed=()):
     said_in, told_in, others_in = (os.path.join(VOTES, 'anonymous'), 'anonymous', 'shared') if anonymous else (VOTES, 'shared', 'anonymous')
     votes, openings, recaps, themes, now = {}, {}, collections.defaultdict(list), collections.defaultdict(dict), datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')
     if removed: silence(set(removed), votes, said_in)
+    without, changed = keep_without(anonymous, contributions, removed)
+    for show in changed: votes.setdefault(show, votes_of(os.path.join(said_in, show + '.json')))
     for user, x in contributions:
         show, duration = x['show'], x['duration']
         size, own = x['size'] if whole(x.get('size'), 1_000_000, int(FASTEST / 8 * duration)) else None, tracks(x.get('tracks'))
@@ -430,10 +449,12 @@ def take(contributions, anonymous=False, removed=()):
             best = {**{kind: b for kind in LONGEST if (b := agreed(list(f.get(kind, {}).values())))}, **agreed_credits(list(f.get('credits', {}).values()))}; best = with_marks(best, f)
             names = sorted(f.get('names', {}), key=lambda n: (-len(f['names'][n]), n))[:MOST_NAMES]
             if best: new['files'].append({**{k: v for k, v in f.items() if k not in LONGEST and k not in ('ids', 'names', 'credits', 'byHand')}, **({'names': names} if names else {}), **best})
+        with_opening = {f['season'] for f in new['files'] if f.get('opening')} | {o['season'] for o in new['openings']}
+        if none := {season: len(of) for season, of in without.get(show, {}).items() if int(season) not in with_opening}: new['without'] = none
         said = os.path.join(said_in, show + '.json')
         if files or anonymous and (heard or voices.get('recaps')): write(said, voices if anonymous else files)
         elif anonymous and os.path.exists(said): os.remove(said)
-        if new['files'] or new['openings'] or new.get('recaps') or not anonymous:
+        if new['files'] or new['openings'] or new.get('recaps') or none or not anonymous:
             if new != old: write(place, new)
         elif os.path.exists(place): os.remove(place)
         had, has = ({(f['season'], f['episode']) for f in x['files']} for x in (old, new))
@@ -458,18 +479,21 @@ def take(contributions, anonymous=False, removed=()):
     if added: save_index(lines.values())
     return added
 
+def only_without(x): return 'without' in x and not (x['files'] or x['openings'] or x.get('recaps'))      # nothing for the page to show
+
 def list_shared():
     """data/viewers.json: how many episodes of each show viewers sent the times of, with an account or without. The page can't list a folder."""
     shows = collections.defaultdict(set)
     for path in glob.glob(os.path.join(DATA, 'shared', '*.json')) + glob.glob(os.path.join(DATA, 'anonymous', '*.json')):
-        shows[os.path.basename(path)[:-5]] |= {(f['season'], f['episode']) for f in load(path)['files']}
+        if only_without(x := load(path)): continue
+        shows[os.path.basename(path)[:-5]] |= {(f['season'], f['episode']) for f in x['files']}
     write(os.path.join(DATA, 'viewers.json'), {show: len(of) for show, of in sorted(shows.items())})
 
 def list_titles():
     """data/titles.json: the names of what only viewers told, so that the page can show and find it, and how much of it there is."""
     files = {r['show']: [] for r in load(REFUSED, []) + load(MARKED, [])}
     for path in sorted(glob.glob(os.path.join(DATA, 'shared', '*.json')) + glob.glob(os.path.join(DATA, 'anonymous', '*.json'))):
-        files.setdefault(os.path.basename(path)[:-5], []).append(path)
+        if not only_without(load(path)): files.setdefault(os.path.basename(path)[:-5], []).append(path)
     known_here = {f"mal-{a['mal']}" for a in load(INDEX, [])}; old = load(TITLES, {}); now = {}
     for show, of in files.items():
         if show in known_here: continue
