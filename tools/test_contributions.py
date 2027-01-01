@@ -362,6 +362,44 @@ class Contributions(unittest.TestCase):
         x = {k: v for k, v in finding(1).items() if k not in ('opening', 'size')}; return {**x, 'without': list(kinds), **more}
     def without(self, kind='anonymous', show='mal-52991'): return (self.file('data', kind, show + '.json') or {}).get('without')
 
+    def test_what_sent_it(self):
+        phone = lambda episode, **more: finding(episode, size=None, nameHash=f'{episode}' * 64, **more)
+        self.nobody('aa', phone(1, platform='android', learned=learned(1))); self.nobody('bb', phone(1, app='3.6.2')); self.nobody('cc', phone(2, app='Nuvio + IPTV 1.2.1'))
+        self.nobody('dd', phone(3, app='3.6.2', learned=learned(3))); self.nobody('ee', phone(4, platform='<b>'))
+        for _ in range(3): self.take.main()
+        said, told = self.file('votes', 'anonymous', 'mal-52991.json'), self.file('data', 'anonymous', 'mal-52991.json')
+        self.assertEqual([f.get('from') for f in said['files']], [{'aa': 'android'}, {'cc': 'android'}, None, None])
+        self.assertEqual([f.get('from') for f in told['files']], [['android'], ['android'], None, None])
+        self.assertEqual([(o['sound']['episode'], o.get('from')) for o in told['openings']], [(1, 'android'), (3, None)])
+        self.assertNotIn('from', told['files'][0]['opening'])
+        spec = importlib.util.spec_from_file_location('sent', os.path.join(TOOLS, 'sent-from.py')); sent = importlib.util.module_from_spec(spec); spec.loader.exec_module(sent)
+        files, sounds = sent.sent_from('android')
+        self.assertEqual([(way, show, f['episode'], len(f['opening'])) for way, show, f in files], [('anonymous', 'mal-52991', 1, 1), ('anonymous', 'mal-52991', 2, 1)])
+        self.assertEqual([o['sound']['episode'] for _, _, o in sounds], [1]); self.assertEqual(sent.sent_from('tvos'), ([], []))
+        # Who is silenced takes it along.
+        state['removed'] = ['aa']; self.take.main()
+        self.assertEqual([f.get('from') for f in self.file('votes', 'anonymous', 'mal-52991.json')['files']], [None, {'cc': 'android'}, None, None])
+        self.assertEqual(len(sent.sent_from('android')[1]), 0)
+
+    def test_what_sent_what_viewers_said(self):
+        """Times set by hand, times that don't fit and seasons without an opening."""
+        wrong = [{'kind': 'ending', 'start': 1300, 'end': 1390, 'source': 'sound', 'at': 1310, 'engine': 'ExoPlayer'}]; mark = {'opening': [{'start': 60, 'end': 150}]}
+        phone = lambda episode, **more: finding(episode, size=None, nameHash=f'{episode}' * 64, **more)
+        self.nobody('aa', phone(1, platform='android', byHand=mark)); self.nobody('bb', phone(1, byHand=mark)); self.nobody('aa', phone(2, platform='android', refused=wrong)); self.nobody('bb', phone(2, refused=wrong))
+        self.nobody('aa', self.none('opening', platform='android')); self.nobody('bb', self.none('opening', season=2))
+        for _ in range(2): self.take.main()
+        self.assertEqual([(m['times'], m.get('from')) for m in self.file('data', 'marked.json')], [(2, ['android'])])
+        self.assertEqual([(r['times'], r.get('from')) for r in self.file('data', 'refused.json')], [(2, ['android'])])
+        self.assertEqual([(r['by'], r.get('from')) for r in self.file('votes', 'refused-anonymous.json')], [('aa', 'android'), ('bb', None)])
+        self.assertEqual(self.file('votes', 'without-anonymous.json'), {'mal-52991': {'1': {'aa': 'android'}, '2': ['bb']}}); self.assertEqual(self.without(), {'2': 1}, 'season 1 has one by hand')
+        spec = importlib.util.spec_from_file_location('sent', os.path.join(TOOLS, 'sent-from.py')); sent = importlib.util.module_from_spec(spec); spec.loader.exec_module(sent)
+        self.assertEqual([len(f['byHand']['opening']) for _, _, f in sent.sent_from('android')[0] if f.get('byHand')], [1])
+        refused, without = sent.said_from('android'); self.assertEqual((len(refused), without), (1, [('mal-52991', '1')]))
+        # Another voice from a device that says what it is joins one that didn't.
+        self.nobody('cc', self.none('opening', season=2, platform='android')); self.take.main()
+        self.assertEqual(self.file('votes', 'without-anonymous.json')['mal-52991']['2'], {'bb': '', 'cc': 'android'}); self.assertEqual(self.without()['2'], 2)
+        self.nobody('cc', self.none(season=2, platform='android')); self.take.main(); self.assertEqual(self.file('votes', 'without-anonymous.json')['mal-52991']['2'], ['bb'])
+
     def test_a_season_without_an_opening(self):
         self.nobody('aa', self.none('opening')); self.take.main(); self.assertEqual(self.without(), {'1': 1})
         # Said twice it is still one voice; another season is another matter.
