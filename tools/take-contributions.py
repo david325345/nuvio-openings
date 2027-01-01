@@ -57,7 +57,7 @@ FILM, LONGEST_OF_FILM = 40 * 60, {**LONGEST, 'ending': 480}
 # Whose credits are taken: False only the account's the repository belongs to, True everybody's.
 CREDITS_FROM_ALL = True
 # The rule of the newest Nuvio (FilmCredits.rule). What claims a higher one counts as this one, so that nobody's made-up number beats everybody else's.
-NEWEST_RULE = 8
+NEWEST_RULE = 9
 MOST_PARTS, SHORTEST_PART, LONGEST_CREDITS = 12, 1, 45 * 60      # of credits
 RECAPS = os.path.join(DATA, 'recaps'); MOST_RECAPS, LEAST_OF_RECAP = 2, 20      # sounds of one episode in one language, seconds of it heard
 WITH_CREDITS = 10 * 60       # a shorter video has none
