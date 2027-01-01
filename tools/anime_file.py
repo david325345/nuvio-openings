@@ -6,7 +6,7 @@ DATA = os.path.join(ROOT, 'data'); MAL = os.path.join(DATA, 'mal'); INDEX = os.p
 NUMBERS = os.path.join(DATA, 'numbers.json'); IMDB = os.path.join(DATA, 'imdb.json')      # find-numbers.py
 SITES = {'ANILIST': 'anilist', 'ANIDB': 'anidb', 'KITSU': 'kitsu', 'ANN': 'ann', 'LIVECHART': 'livechart'}
 CINEMETA = os.environ.get('CINEMETA', 'https://v3-cinemeta.strem.io')
-SITE = os.environ.get('ANIMETHEMES_API', 'https://rs.animethemes.moe/graphql')
+SITE = os.environ.get('ANIMETHEMES_API', 'https://graphql.animethemes.moe/')
 FIELDS = '''
  id slug siteUrl title{romaji english native} synonyms{text language} format season year
  resourcesV2{site externalId link} series{nodes{title{romaji}}} studios{nodes{name}}
