@@ -32,6 +32,9 @@ data/recaps/          how a recap sounds, a file for each episode: in another re
                       A show's file says in `recaps` which episodes have one, so that Nuvio asks for nothing in vain.
 from                  {voice: "android"} of a file: what sent it, when it said so. Fingerprints have it as well, each its own. In data/ a file
                       has a list, ["android"]. So have times that don't fit, those set by hand and seasons without an opening. tools/sent-from.py picks it all out. Most of what came before January 2027 doesn't say it.
+when                  {voice: "2027-01-01T12:32Z"} of a file: when what the voice says of it now was taken, not when it was sent: GitHub may
+                      have slept for hours. Saying the same again changes nothing. In data/ a file has the newest one. Fingerprints,
+                      recaps and seasons without an opening have their own. Those from before January 2027 come from the history here.
 votes/refused.json    times viewers said don't fit, as they were, with who told them: to look into what went wrong.
                       They decide nothing. Of those without an account in votes/refused-anonymous.json.
 votes/looks/<show>-<size>.txt   with refused credits, what the rule saw in the pictures: JSON, raw deflate, Base64.
@@ -69,6 +72,7 @@ SAME_CREDITS = 5             # seconds: they are found on single pictures, not o
 MARKS, AT_THE_BEGINNING = ('opening', 'ending', 'recap', 'credits'), ('opening', 'recap'); LONGEST_MARK, SAME_MARKS = {'opening': 5 * 60, 'recap': 10 * 60}, 3      # by hand: seconds, and two people don't stop at the same one
 IDS = {'imdb': re.compile(r'tt\d{5,10}'), **{k: re.compile(r'[1-9]\d{0,9}') for k in ('mal', 'anilist', 'anidb', 'kitsu', 'tmdb', 'tvdb')}}
 
+def clock(): return datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')
 def number(x, low, high): return isinstance(x, (int, float)) and not isinstance(x, bool) and low <= x <= high
 def whole(x, low, high): return isinstance(x, int) and number(x, low, high)
 
@@ -116,7 +120,7 @@ def looks_of(r): return os.path.join(VOTES, 'looks', f"{r['show']}-{r.get('size'
 def keep_refused(contributions, anonymous, removed):
     """Who said it again says it once; who found or sent the same time later takes it back."""
     place = os.path.join(VOTES, 'refused-anonymous.json' if anonymous else 'refused.json'); old = load(place, [])
-    all = [r for r in old if r['by'] not in removed]; now = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')
+    all = [r for r in old if r['by'] not in removed]; now = clock()
     for user, x in contributions:
         size = x['size'] if whole(x.get('size'), 1_000_000, int(FASTEST / 8 * x['duration'])) else None
         about = {'show': x['show'], 'season': x['season'], 'episode': x['episode'], 'duration': x['duration'], **({'size': size} if size else {})}
@@ -254,7 +258,7 @@ def keep_recaps(told_in, show, new, voices, removed):
             if (one['season'], one['episode']) != (season, episode): continue
             same_language = [s for s in sounds if s.get('language') == one.get('language')]
             if len(same_language) >= MOST_RECAPS or name_of(one['sound']) in [name_of(s['sound']) for s in sounds]: continue
-            sounds.append({k: v for k, v in one.items() if k in ('language', 'sound')})
+            sounds.append({k: v for k, v in one.items() if k in ('language', 'from', 'when', 'sound')})
             known.append({**{k: v for k, v in one.items() if k != 'sound'}, 'name': name_of(one['sound'])})
         if sounds: os.makedirs(os.path.dirname(path), exist_ok=True); write(path, {'format': 1, 'sounds': sounds})
         elif os.path.exists(path): os.remove(path)
@@ -360,6 +364,11 @@ def votes_of(place):
     x = load(place, [])
     return x if isinstance(x, dict) else {'files': x, 'openings': []}
 
+def words(f, voice):
+    """All that one voice says of a file, to see whether that has changed."""
+    return {**{kind: f[kind][voice] for kind in ('opening', 'ending', 'recap', 'credits') if voice in f.get(kind, {})},
+            **{f'{kind} by hand': by[voice]['parts'] for kind, by in f.get('byHand', {}).items() if voice in by}}
+
 def has_voices(f): return bool(f['opening'] or f['ending'] or f.get('recap') or f.get('credits') or f.get('byHand'))
 
 def tidy_marks(f):
@@ -367,16 +376,16 @@ def tidy_marks(f):
     else: f.pop('byHand', None)
 
 def keep_without(anonymous, contributions, removed):
-    """Who says that a season or an episode has no opening: {show: {"2" or "2:7": [voices]}}, {voice: what sent it} once one of them told that."""
+    """Who says that a season or an episode has no opening: {show: {"2" or "2:7": {voice: {'from': what sent it, 'when': …}}}}."""
     place = os.path.join(VOTES, 'without-anonymous.json' if anonymous else 'without.json'); old = load(place, {})
-    now = {show: {season: {v: of[v] if isinstance(of, dict) else '' for v in of if v not in removed} for season, of in seasons.items()} for show, seasons in old.items()}
+    now = {show: {season: {v: dict(of[v]) for v in of if v not in removed} for season, of in seasons.items()} for show, seasons in old.items()}
     for user, x in contributions:
         for told, where in (('without', str(x['season'])), ('withoutEpisode', f"{x['season']}:{x['episode']}")):
             if not isinstance(x.get(told), list): continue
             of = now.setdefault(x['show'], {}).setdefault(where, {})
-            if 'opening' in x[told]: of[str(user)] = platform(x) or ''
+            if 'opening' in x[told]: of[str(user)] = {**({'from': sent_from} if (sent_from := platform(x)) else {}), 'when': of.get(str(user), {}).get('when') or clock()}
             else: of.pop(str(user), None)
-    now = {show: left for show, seasons in sorted(now.items()) if (left := {season: dict(sorted(of.items())) if any(of.values()) else sorted(of) for season, of in sorted(seasons.items()) if of})}
+    now = {show: left for show, seasons in sorted(now.items()) if (left := {season: dict(sorted(of.items())) for season, of in sorted(seasons.items()) if of})}
     if now != old: write(place, now)
     return now, {show for show in old.keys() | now.keys() if old.get(show) != now.get(show)}
 
@@ -387,7 +396,7 @@ def silence(voices, votes, folder):
         x = votes.get(show) or votes_of(path)
         if not any(v in voices for f in x['files'] for of in (f['opening'], f['ending'], f.get('recap', {}), f.get('credits', {}), *f.get('byHand', {}).values()) for v in of) and not any(o['by'] in voices for o in x['openings'] + x.get('recaps', [])): continue
         for f in x['files']:
-            for of in (f['opening'], f['ending'], f.get('recap', {}), f.get('credits', {}), f.get('ids', {}), f.get('from', {}), *f.get('byHand', {}).values()):
+            for of in (f['opening'], f['ending'], f.get('recap', {}), f.get('credits', {}), f.get('ids', {}), f.get('from', {}), f.get('when', {}), *f.get('byHand', {}).values()):
                 for v in voices & of.keys(): del of[v]
             tidy_marks(f)
             if not f.get('from', True): del f['from']
@@ -397,7 +406,7 @@ def silence(voices, votes, folder):
 def take(contributions, anonymous=False, removed=()):
     """(number of the GitHub account or voice, contribution) of each, already checked."""
     said_in, told_in, others_in = (os.path.join(VOTES, 'anonymous'), 'anonymous', 'shared') if anonymous else (VOTES, 'shared', 'anonymous')
-    votes, openings, recaps, themes, now = {}, {}, collections.defaultdict(list), collections.defaultdict(dict), datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')
+    votes, openings, recaps, themes, now = {}, {}, collections.defaultdict(list), collections.defaultdict(dict), clock()
     if removed: silence(set(removed), votes, said_in)
     without, changed = keep_without(anonymous, contributions, removed)
     for show in changed: votes.setdefault(show, votes_of(os.path.join(said_in, show + '.json')))
@@ -421,6 +430,7 @@ def take(contributions, anonymous=False, removed=()):
                 file = {'season': x['season'], 'episode': x['episode'], 'duration': duration, 'opening': {}, 'ending': {}, **({'size': size} if size else {}), **({'tracks': own} if own else {})}
                 files.append(file)
             if file:
+                before = words(file, str(user))
                 for kind, t in said.items(): file.setdefault(kind, {})[str(user)] = t
                 if seen: file.setdefault('credits', {})[str(user)] = seen
                 for kind in MARKS:
@@ -433,6 +443,7 @@ def take(contributions, anonymous=False, removed=()):
             if file:
                 file.setdefault('ids', {})[str(user)] = ids(x.get('ids'), show)
                 if sent_from: file.setdefault('from', {})[str(user)] = sent_from
+                if words(file, str(user)) != before or str(user) not in file.get('when', {}): file.setdefault('when', {})[str(user)] = now
                 if name:
                     # The name each account has for it, so nobody can fill it with names.
                     for others in file.setdefault('names', {}).values():
@@ -443,6 +454,7 @@ def take(contributions, anonymous=False, removed=()):
         language = x.get('audioLanguage')      # a dub can have a song of its own
         known_as = {'language': language} if isinstance(language, str) and re.fullmatch(r'[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*', language) else {}
         if sent_from: known_as['from'] = sent_from
+        known_as['when'] = now
         if sound: openings.setdefault(show, []).append({'season': x['season'], 'sound': sound, **known_as, **({'by': str(user)} if anonymous else {})})
         if sound := recap_sound(x.get('recapSound'), duration): recaps[show].append({'season': x['season'], 'episode': x['episode'], 'sound': sound, **known_as, **({'by': str(user)} if anonymous else {})})
         elif anonymous and by_hand.get('recap') == []: recaps[show].append({'season': x['season'], 'episode': x['episode'], 'sound': None, 'by': str(user)})
@@ -467,8 +479,8 @@ def take(contributions, anonymous=False, removed=()):
         for f in sorted(files, key=lambda f: (f['season'], f['episode'], f.get('size') or 0, f['duration'])):
             best = {**{kind: b for kind in LONGEST if (b := agreed(list(f.get(kind, {}).values())))}, **agreed_credits(list(f.get('credits', {}).values()))}; best = with_marks(best, f)
             names = sorted(f.get('names', {}), key=lambda n: (-len(f['names'][n]), n))[:MOST_NAMES]
-            if best: new['files'].append({**{k: v for k, v in f.items() if k not in LONGEST and k not in ('ids', 'names', 'credits', 'byHand', 'from')}, **({'names': names} if names else {}),
-                                          **({'from': sorted(set(f['from'].values()))} if f.get('from') else {}), **best})
+            if best: new['files'].append({**{k: v for k, v in f.items() if k not in LONGEST and k not in ('ids', 'names', 'credits', 'byHand', 'from', 'when')}, **({'names': names} if names else {}),
+                                          **({'from': sorted(set(f['from'].values()))} if f.get('from') else {}), **({'when': max(f['when'].values())} if f.get('when') else {}), **best})
         with_opening = {str(x['season']) for x in [f for f in new['files'] if f.get('opening')] + new['openings']} | {f"{f['season']}:{f['episode']}" for f in new['files'] if f.get('opening')}
         if none := {where: len(of) for where, of in without.get(show, {}).items() if where not in with_opening}: new['without'] = none
         said = os.path.join(said_in, show + '.json')
@@ -483,7 +495,7 @@ def take(contributions, anonymous=False, removed=()):
         for season in sorted({s for s, _ in has - had}): news.append({'show': show, 'season': season, 'episodes': sorted(e for s, e in has if s == season)})
     add_news('viewers', news)
     # When viewers last added an episode to each show, for the page's order; data/news.json forgets the older ones.
-    if news: write(ADDED, {**load(ADDED, {}), **{n['show']: datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ') for n in news}})
+    if news: write(ADDED, {**load(ADDED, {}), **{n['show']: clock() for n in news}})
     added = 0; lines = {a['mal']: a for a in load(INDEX, [])} if themes else {}
     for mal, of in themes.items():
         path = os.path.join(MAL, f'{mal}.json'); file = load(path) or {'sounds': {}}; anime = file.get('anime')

@@ -38,7 +38,7 @@ class Contributions(unittest.TestCase):
         self.folder = tempfile.TemporaryDirectory(); state.update(issues=[], inbox=[], removed=[], down=False, taken=None, asked=[], names={})
         os.environ.update(OPENINGS_ROOT=self.folder.name, GITHUB_API_URL=self.at, GITHUB_REPOSITORY='test/openings', GITHUB_TOKEN='x', OPENINGS_INBOX=self.at, OPENINGS_READ_KEY='read', CINEMETA=self.at, ANILIST_API=self.at)
         for name in ('anime_file', 'take', 'days'): sys.modules.pop(name, None)
-        spec = importlib.util.spec_from_file_location('take', os.path.join(TOOLS, 'take-contributions.py')); self.take = importlib.util.module_from_spec(spec); spec.loader.exec_module(self.take); sys.argv = ['take']
+        spec = importlib.util.spec_from_file_location('take', os.path.join(TOOLS, 'take-contributions.py')); self.take = importlib.util.module_from_spec(spec); spec.loader.exec_module(self.take); self.take.clock = lambda: '2027-01-02T10:00Z'; sys.argv = ['take']
     def tearDown(self): self.folder.cleanup()
     def account(self, user, x):
         state['issues'].append({'number': len(state['issues']) + 1, 'user': {'id': user}, 'title': f"Opening: {x['show']} S01E{x['episode']:02}", 'body': '```json\n' + json.dumps(x) + '\n```'})
@@ -70,7 +70,7 @@ class Contributions(unittest.TestCase):
             show = self.file('data', kind, 'mal-52991.json')
             self.assertEqual([(f['episode'], f['recap']) for f in show['files'] if 'recap' in f], [(2, {'start': 5, 'end': 65})], 'none in the second half, none so long')
             self.assertEqual(show['recaps'], [{'season': 1, 'episode': 2, **language}]); self.assertEqual(show['openings'], [])
-            self.assertEqual(self.file('data', 'recaps', kind, 'mal-52991-1-2.json'), {'format': 1, 'sounds': [{'sound': self.recap_sound(2), **language}]})
+            self.assertEqual(self.file('data', 'recaps', kind, 'mal-52991-1-2.json'), {'format': 1, 'sounds': [{'sound': self.recap_sound(2), 'when': '2027-01-02T10:00Z', **language}]})
         self.assertIsNone(self.file('data', 'recaps', 'anonymous', 'mal-52991-1-3.json')); self.assertIsNone(self.file('data', 'recaps', 'anonymous', 'mal-52991-1-4.json'))
 
     def test_a_recaps_sound_comes_on_its_own(self):
@@ -373,13 +373,32 @@ class Contributions(unittest.TestCase):
         self.assertEqual([(o['sound']['episode'], o.get('from')) for o in told['openings']], [(1, 'android'), (3, None)])
         self.assertNotIn('from', told['files'][0]['opening'])
         spec = importlib.util.spec_from_file_location('sent', os.path.join(TOOLS, 'sent-from.py')); sent = importlib.util.module_from_spec(spec); spec.loader.exec_module(sent)
-        files, sounds = sent.sent_from('android')
+        files, sounds, _ = sent.sent_from('android')
         self.assertEqual([(way, show, f['episode'], len(f['opening'])) for way, show, f in files], [('anonymous', 'mal-52991', 1, 1), ('anonymous', 'mal-52991', 2, 1)])
-        self.assertEqual([o['sound']['episode'] for _, _, o in sounds], [1]); self.assertEqual(sent.sent_from('tvos'), ([], []))
+        self.assertEqual([o['sound']['episode'] for _, _, o in sounds], [1]); self.assertEqual(sent.sent_from('tvos'), ([], [], []))
         # Who is silenced takes it along.
         state['removed'] = ['aa']; self.take.main()
         self.assertEqual([f.get('from') for f in self.file('votes', 'anonymous', 'mal-52991.json')['files']], [None, {'cc': 'android'}, None, None])
         self.assertEqual(len(sent.sent_from('android')[1]), 0)
+
+    def test_when_it_was_taken(self):
+        phone = lambda episode, **more: finding(episode, size=None, nameHash=f'{episode}' * 64, **more)
+        def at(hour): self.take.clock = lambda: f'2027-01-02T{hour}:00Z'; self.take.main()
+        said = lambda: [f['when'] for f in self.file('votes', 'anonymous', 'mal-52991.json')['files']]
+        told = lambda: self.file('data', 'anonymous', 'mal-52991.json')
+        self.nobody('aa', phone(1, learned=learned(1))); at(10); self.assertEqual(said(), [{'aa': '2027-01-02T10:00Z'}])
+        # Another voice has its own. Saying the same again isn't news, something else is.
+        self.nobody('bb', phone(1)); at(11); self.nobody('aa', phone(1, learned=learned(1))); at(12)
+        self.assertEqual(said(), [{'aa': '2027-01-02T10:00Z', 'bb': '2027-01-02T11:00Z'}]); self.assertEqual(told()['files'][0]['when'], '2027-01-02T11:00Z')
+        self.nobody('aa', phone(1, opening=(95, 185))); at(13); self.assertEqual(said()[0]['aa'], '2027-01-02T13:00Z')
+        self.nobody('bb', phone(1, byHand={'opening': [{'start': 60, 'end': 150}]})); at(14); self.assertEqual(said()[0]['bb'], '2027-01-02T14:00Z')
+        self.assertEqual([o['when'] for o in told()['openings']], ['2027-01-02T10:00Z'], 'the sound is the one from ten')
+        # So has an account. Those from before this was kept get no time by being read.
+        self.account(7, finding(2)); at(15); self.assertEqual(self.file('votes', 'mal-52991.json')[0]['when'], {'7': '2027-01-02T15:00Z'})
+        self.account(7, {**finding(2), 'learned': learned(2)}); at(16); self.assertEqual([o['when'] for o in self.file('data', 'shared', 'mal-52991.json')['openings']], ['2027-01-02T16:00Z'])
+        spec = importlib.util.spec_from_file_location('sent', os.path.join(TOOLS, 'sent-from.py')); sent = importlib.util.module_from_spec(spec); spec.loader.exec_module(sent)
+        self.assertEqual([when for when, *_ in sent.lines('all')], [f'2027-01-02T{h}:00Z' for h in (16, 15, 14, 13, 10)])
+        state['removed'] = ['bb']; at(17); self.assertEqual(said(), [{'aa': '2027-01-02T13:00Z'}])
 
     def test_what_sent_what_viewers_said(self):
         """Times set by hand, times that don't fit and seasons without an opening."""
@@ -391,14 +410,15 @@ class Contributions(unittest.TestCase):
         self.assertEqual([(m['times'], m.get('from')) for m in self.file('data', 'marked.json')], [(2, ['android'])])
         self.assertEqual([(r['times'], r.get('from')) for r in self.file('data', 'refused.json')], [(2, ['android'])])
         self.assertEqual([(r['by'], r.get('from')) for r in self.file('votes', 'refused-anonymous.json')], [('aa', 'android'), ('bb', None)])
-        self.assertEqual(self.file('votes', 'without-anonymous.json'), {'mal-52991': {'1': {'aa': 'android'}, '2': ['bb']}}); self.assertEqual(self.without(), {'2': 1}, 'season 1 has one by hand')
+        self.assertEqual(self.file('votes', 'without-anonymous.json'), {'mal-52991': {'1': {'aa': {'from': 'android', 'when': '2027-01-02T10:00Z'}}, '2': {'bb': {'when': '2027-01-02T10:00Z'}}}}); self.assertEqual(self.without(), {'2': 1}, 'season 1 has one by hand')
         spec = importlib.util.spec_from_file_location('sent', os.path.join(TOOLS, 'sent-from.py')); sent = importlib.util.module_from_spec(spec); spec.loader.exec_module(sent)
         self.assertEqual([len(f['byHand']['opening']) for _, _, f in sent.sent_from('android')[0] if f.get('byHand')], [1])
-        refused, without = sent.said_from('android'); self.assertEqual((len(refused), without), (1, [('mal-52991', '1')]))
+        refused, without = sent.said_from('android'); self.assertEqual((len(refused), without), (1, [('mal-52991', '1', 'android', '2027-01-02T10:00Z')]))
+        self.assertEqual(refused[0]['when'], '2027-01-02T10:00Z')
         # Another voice from a device that says what it is joins one that didn't.
         self.nobody('cc', self.none('opening', season=2, platform='android')); self.take.main()
-        self.assertEqual(self.file('votes', 'without-anonymous.json')['mal-52991']['2'], {'bb': '', 'cc': 'android'}); self.assertEqual(self.without()['2'], 2)
-        self.nobody('cc', self.none(season=2, platform='android')); self.take.main(); self.assertEqual(self.file('votes', 'without-anonymous.json')['mal-52991']['2'], ['bb'])
+        self.assertEqual(self.file('votes', 'without-anonymous.json')['mal-52991']['2'], {'bb': {'when': '2027-01-02T10:00Z'}, 'cc': {'from': 'android', 'when': '2027-01-02T10:00Z'}}); self.assertEqual(self.without()['2'], 2)
+        self.nobody('cc', self.none(season=2, platform='android')); self.take.main(); self.assertEqual(self.file('votes', 'without-anonymous.json')['mal-52991']['2'], {'bb': {'when': '2027-01-02T10:00Z'}})
 
     def test_a_season_without_an_opening(self):
         self.nobody('aa', self.none('opening')); self.take.main(); self.assertEqual(self.without(), {'1': 1})
@@ -423,7 +443,7 @@ class Contributions(unittest.TestCase):
         self.nobody('dd', finding(4)); self.take.main(); self.assertEqual(self.without(), {'1:1': 2, '1:12': 1})
         self.nobody('dd', finding(1)); self.take.main(); self.assertEqual(self.without(), {'1:12': 1})
         self.nobody('bb', says(episode=12)); self.take.main(); self.assertIsNone(self.without())
-        self.assertEqual(self.file('votes', 'without-anonymous.json')['mal-52991'], {'1': ['cc'], '1:1': ['aa', 'bb']})
+        self.assertEqual(self.file('votes', 'without-anonymous.json')['mal-52991'], {'1': {'cc': {'when': '2027-01-02T10:00Z'}}, '1:1': {v: {'when': '2027-01-02T10:00Z'} for v in ('aa', 'bb')}})
 
     def test_without_that_can_not_be(self):
         for no in (5, 'opening', {'opening': 1}, None): self.nobody('aa', {**self.none(), 'without': no, 'withoutEpisode': no})
