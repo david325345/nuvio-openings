@@ -1,6 +1,6 @@
 """What viewers send, from both ways to the files Nuvio reads:  python3 tools/test_contributions.py
 GitHub and Cloudflare are stood in for by a small server here; nothing leaves this Mac."""
-import base64, datetime, http.server, importlib.util, json, os, sys, tempfile, threading, unittest, urllib.parse
+import base64, datetime, http.server, importlib.util, json, os, struct, sys, tempfile, threading, unittest, urllib.parse
 TOOLS = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, TOOLS)
 state = {}
 
@@ -25,7 +25,13 @@ class Server(http.server.BaseHTTPRequestHandler):
 
 def finding(episode=1, opening=(90, 180), **more):
     return {'format': 1, 'show': 'mal-52991', 'season': 1, 'episode': episode, 'duration': 1440, 'size': 500_000_000, 'opening': {'start': opening[0], 'end': opening[1]}, 'ids': {'imdb': 'tt22248376'}, **more}
-def learned(episode): return {'episode': episode, 'opening': {'start': 90, 'end': 180}, 'pieces': [{'start': 88, 'duration': 100, 'signature': base64.b64encode(b'x' * 200).decode()}]}
+
+def shazam(letter=b'x'):
+    """A file of ShazamKit's format with 40 points, different for each letter."""
+    points = b''.join(bytes((10, 0, 0)) + struct.pack('<H', 32 * 64 + 16 * (letter[0] + n)) for n in range(40))
+    return base64.b64encode(struct.pack('<3I', 0x25802580, 0, 0) + struct.pack('<I', 0xcafe2580) + bytes(44) + bytes(8) + struct.pack('<2I', 0x60030040, len(points)) + points + bytes(-len(points) % 4)).decode()
+def own(letter=b'x'): return base64.b64encode(b'TPR\x01' + struct.pack('<I', 60) + struct.pack('<60H', *(3 << 12 | letter[0] + n for n in range(60)))).decode()
+def learned(episode, signature=shazam()): return {'episode': episode, 'opening': {'start': 90, 'end': 180}, 'pieces': [{'start': 88, 'duration': 100, 'signature': signature}]}
 
 class Contributions(unittest.TestCase):
     @classmethod
@@ -37,7 +43,7 @@ class Contributions(unittest.TestCase):
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory(); state.update(issues=[], inbox=[], removed=[], down=False, taken=None, asked=[], names={})
         os.environ.update(OPENINGS_ROOT=self.folder.name, GITHUB_API_URL=self.at, GITHUB_REPOSITORY='test/openings', GITHUB_TOKEN='x', OPENINGS_INBOX=self.at, OPENINGS_READ_KEY='read', CINEMETA=self.at, ANILIST_API=self.at)
-        for name in ('anime_file', 'take', 'days'): sys.modules.pop(name, None)
+        for name in ('anime_file', 'take', 'days', 'prints'): sys.modules.pop(name, None)
         spec = importlib.util.spec_from_file_location('take', os.path.join(TOOLS, 'take-contributions.py')); self.take = importlib.util.module_from_spec(spec); spec.loader.exec_module(self.take); self.take.clock = lambda: '2027-01-02T10:00Z'; sys.argv = ['take']
     def tearDown(self): self.folder.cleanup()
     def account(self, user, x):
@@ -58,7 +64,7 @@ class Contributions(unittest.TestCase):
         self.assertEqual([(f['episode'], f.get('size')) for f in files], [(1, None), (2, None), (3, None), (4, 500_000_000)])
         self.assertEqual(len(self.file('votes', 'anonymous', 'mal-52991.json')['files'][0]['opening']), 2)
 
-    def recap_sound(self, episode, start=5, end=65, letter=b'r', heard=60): return {'episode': episode, 'opening': {'start': start, 'end': end}, 'pieces': [{'start': start, 'duration': heard, 'signature': base64.b64encode(letter * 200).decode()}]}
+    def recap_sound(self, episode, start=5, end=65, letter=b'r', heard=60, made=shazam): return {'episode': episode, 'opening': {'start': start, 'end': end}, 'pieces': [{'start': start, 'duration': heard, 'signature': made(letter)}]}
 
     def test_where_a_recap_is_and_how_it_sounds(self):
         recap = {'start': 5, 'end': 65, 'source': 'chapters'}
@@ -70,7 +76,8 @@ class Contributions(unittest.TestCase):
             show = self.file('data', kind, 'mal-52991.json')
             self.assertEqual([(f['episode'], f['recap']) for f in show['files'] if 'recap' in f], [(2, {'start': 5, 'end': 65})], 'none in the second half, none so long')
             self.assertEqual(show['recaps'], [{'season': 1, 'episode': 2, **language}]); self.assertEqual(show['openings'], [])
-            self.assertEqual(self.file('data', 'recaps', kind, 'mal-52991-1-2.json'), {'format': 1, 'sounds': [{'sound': self.recap_sound(2), 'when': '2027-01-02T10:00Z', **language}]})
+            told = self.file('data', 'recaps', kind, 'mal-52991-1-2.json'); self.assertEqual(told['sounds'], [{'sound': self.recap_sound(2), 'when': '2027-01-02T10:00Z', **language, 'for': 'shazam'}])
+            self.assertEqual([(p['madeFrom'], p['sound']['opening'], p['sound']['pieces'][0]['signature'][:5]) for p in told['prints']], [('shazam', {'start': 5, 'end': 65}, 'VFBSA')])
         self.assertIsNone(self.file('data', 'recaps', 'anonymous', 'mal-52991-1-3.json')); self.assertIsNone(self.file('data', 'recaps', 'anonymous', 'mal-52991-1-4.json'))
 
     def test_a_recaps_sound_comes_on_its_own(self):
@@ -160,8 +167,39 @@ class Contributions(unittest.TestCase):
         self.assertIsNone(self.file('data', 'anonymous', 'mal-52991.json')); self.assertIsNone(self.file('votes', 'anonymous', 'mal-52991.json')); self.assertEqual(self.file('data', 'viewers.json'), {})
 
     def test_sounds_of_AnimeThemes_come_only_from_accounts(self):
-        self.nobody('aa', finding(themes=[{'link': 'https://a.animethemes.moe/X-OP1.ogg', 'seconds': 90, 'signature': base64.b64encode(b'x' * 200).decode()}])); self.take.main()
+        self.nobody('aa', finding(themes=[{'link': 'https://a.animethemes.moe/X-OP1.ogg', 'seconds': 90, 'signature': shazam()}])); self.take.main()
         self.assertFalse(os.path.exists(os.path.join(self.folder.name, 'data', 'mal')))
+
+    def test_both_formats_of_fingerprints(self):
+        """What ShazamKit made stays as it came, for those who read nothing else, and everything is there in Themeprint's."""
+        told = lambda kind: self.file('data', kind, 'mal-52991.json'); of = lambda x: [(p['sound']['episode'], p.get('madeFrom')) for p in x['prints']]
+        for send in (lambda x: self.account(7, x), lambda x: self.nobody('aa', x)):
+            send(finding(1, learned=learned(1))); send(finding(2, learned=learned(2, own()))); send(finding(3, learned=learned(3, base64.b64encode(b'o' * 200).decode())))
+        for _ in range(2): self.take.main()
+        for kind in ('shared', 'anonymous'):
+            x = told(kind); self.assertEqual([(o['sound']['episode'], o['for'], o['sound']['pieces'][0]['signature']) for o in x['openings']], [(1, 'shazam', shazam())])
+            self.assertEqual(of(x), [(2, None), (1, 'shazam')], 'the third one is in neither'); self.assertEqual(x['prints'][0]['sound'], learned(2, own()))
+            import prints; points = prints.points_of(base64.b64decode(shazam())); self.assertEqual((len(points), points[0], points[-1]), (40, (3, 120), (393, 159)))
+            import struct as s; words = s.unpack('<40H', base64.b64decode(x['prints'][1]['sound']['pieces'][0]['signature'])[8:]); self.assertEqual((words[0], words[1]), (3 << 12 | 120, 10 << 12 | 121))
+        # Each format has its own four places, and ShazamKit's only what the own ones leave.
+        for n in range(4, 12): self.nobody(f'b{n}', finding(n, learned=learned(n, own() if n % 2 else shazam())))
+        for _ in range(4): self.take.main()
+        x = told('anonymous'); self.assertEqual([o['sound']['episode'] for o in x['openings']], [1, 4, 6, 8]); self.assertEqual(of(x), [(2, None), (5, None), (7, None), (9, None)])
+        # Who goes takes both along.
+        state['removed'] = ['aa', 'b5']; self.take.main(); x = told('anonymous')
+        self.assertEqual([o['sound']['episode'] for o in x['openings']], [4, 6, 8]); self.assertEqual(of(x), [(7, None), (9, None), (4, 'shazam'), (6, 'shazam')]); self.assertEqual(x.get('without'), None)
+        # One with nothing but a fingerprint of the own format is there too, and older files get what they miss.
+        sys.modules['prints'].main(); self.assertEqual(told('anonymous'), x)
+        old = {**x, 'openings': [{k: v for k, v in o.items() if k != 'for'} for o in x['openings']]}; del old['prints']; self.take.write(os.path.join(self.folder.name, 'data', 'anonymous', 'tt1.json'), old)
+        sys.modules['prints'].main(); new = self.file('data', 'anonymous', 'tt1.json'); self.assertEqual([o['for'] for o in new['openings']], ['shazam'] * 3); self.assertEqual(of(new), [(n, 'shazam') for n in (4, 6, 8)])
+
+    def test_recaps_in_both_formats(self):
+        sounds = lambda: self.file('data', 'recaps', 'anonymous', 'mal-52991-1-2.json')
+        for voice, letter, made in (('aa', b'a', own), ('bb', b'b', shazam), ('cc', b'c', own), ('dd', b'd', shazam), ('ee', b'e', own)): self.nobody(voice, finding(2, recapSound=self.recap_sound(2, letter=letter, made=made)))
+        for _ in range(3): self.take.main()
+        self.assertEqual((len(sounds()['sounds']), [p.get('madeFrom') for p in sounds()['prints']]), (2, [None, None])); state['removed'] = ['aa', 'cc']; self.take.main()
+        self.assertEqual((len(sounds()['sounds']), [p.get('madeFrom') for p in sounds()['prints']]), (2, ['shazam', 'shazam'])); self.assertEqual(self.file('data', 'anonymous', 'mal-52991.json')['recaps'], [{'season': 1, 'episode': 2}])
+        state['removed'] = ['aa', 'bb', 'cc', 'dd']; self.take.main(); self.assertIsNone(sounds())
 
     def test_without_Cloudflare_the_rest_goes_on(self):
         self.account(7, finding()); self.nobody('aa', finding(2)); state['down'] = True; self.take.main()

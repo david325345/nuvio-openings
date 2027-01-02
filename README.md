@@ -4,7 +4,7 @@ Fingerprints of anime openings and endings, and where openings, endings and clos
 
 **5,010 anime with 14,608 openings and endings.** You can look through them at [Themeprint](https://david325345.github.io/nuvio-openings/).
 
-No sound or video is here. A fingerprint is a short description of how a song sounds, made with Apple's ShazamKit; the song can't be played back from it.
+No sound or video is here. A fingerprint is a short description of how a song sounds, made with Apple's ShazamKit or with Themeprint, Nuvio's own program; the song can't be played back from it.
 
 The openings, endings and everything said about them come from [AnimeThemes.moe](https://animethemes.moe). Thank you!
 
@@ -16,7 +16,7 @@ The openings, endings and everything said about them come from [AnimeThemes.moe]
 - `data/by-hand.json`: numbers somebody looked up. They win over the tables.
 - `data/index.json`: all of them in one list, without the fingerprints. `index.html` shows it as a page to search in; the posters come straight from [AniList](https://anilist.co), or from [Kitsu](https://kitsu.app) when AniList doesn't answer, and none are kept here.
 - `data/ids.json`: the MyAnimeList number for an AniList, Kitsu or AniDB one, as AnimeThemes has them. A number that belongs to more of them (two parts of a season in one entry) isn't there.
-- `data/shared/<show>.json`: what viewers found out, by `mal-<number>` for an anime and by the IMDb id for any other show: where the opening, the ending and the recap are in a file of a certain size and length, and openings learned from episodes. `recaps` lists the episodes whose recap has a fingerprint in `data/recaps`. A film is season 1, episode 1. `credits` are the closing credits seen in the picture, of a film or of an episode whose ending nothing else told: all their `parts`, so that the scenes between them stay, and the number of the `rule` that found them. No parts mean that there are none, `wrongCredits` that somebody said they don't fit. `without` counts who said that a season (`"2"`) or an episode (`"2:7"`) has no opening, as long as nobody has found one there. `ids` are the show's numbers at IMDb, TMDB, TheTVDB, MyAnimeList, AniList, AniDB and Kitsu; for anime they are the same as in `data/numbers.json`.
+- `data/shared/<show>.json`: what viewers found out, by `mal-<number>` for an anime and by the IMDb id for any other show: where the opening, the ending and the recap are in a file of a certain size and length, and openings learned from episodes. Of those, `openings` are the fingerprints ShazamKit made, marked with `"for": "shazam"`; `prints` are the ones Themeprint made, and ShazamKit's written over for it (`"madeFrom": "shazam"`). `recaps` lists the episodes whose recap has a fingerprint in `data/recaps`. A film is season 1, episode 1. `credits` are the closing credits seen in the picture, of a film or of an episode whose ending nothing else told: all their `parts`, so that the scenes between them stay, and the number of the `rule` that found them. No parts mean that there are none, `wrongCredits` that somebody said they don't fit. `without` counts who said that a season (`"2"`) or an episode (`"2:7"`) has no opening, as long as nobody has found one there. `ids` are the show's numbers at IMDb, TMDB, TheTVDB, MyAnimeList, AniList, AniDB and Kitsu; for anime they are the same as in `data/numbers.json`.
 - `data/anonymous/<show>.json`: the same from those who shared without an account. It's kept apart, so that it can be cleaned on its own; Nuvio believes `shared` first.
 - `from` in the files of these two folders, and beside a fingerprint, is the kind of device that told it (`android`, `tvos`), where it said so. `python3 tools/sent-from.py android --list` picks out all of one kind, from `votes`, the newest first; `all` instead of `android` picks out everything.
 - `when` in the same places is when the database took it, in UTC. A device may have sent it some hours before. What came before this was kept has its time from the history of this repository.
@@ -29,7 +29,7 @@ The openings, endings and everything said about them come from [AnimeThemes.moe]
 - `index.html`, `icon.svg`, `icon.png` and `fonts`: the page. The fonts are Onest and, for the name, Bricolage Grotesque, both under the SIL Open Font License.
 - `votes`: which account said what, and in `votes/anonymous` which voice.
 - `cloudflare`: the inbox for those without an account, and how to set it up.
-- `tools`: how it's all made. Fingerprints need a Mac (`make-fingerprints.swift`), the rest runs anywhere.
+- `tools`: how it's all made. Fingerprints need a Mac (`make-fingerprints.swift`), the rest runs anywhere. `prints.py` knows both formats and writes one over into the other.
 
 ## Where the numbers come from
 

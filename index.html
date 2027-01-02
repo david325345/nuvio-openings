@@ -211,7 +211,7 @@ function details(a) {
     const by = new Map();
     for (const f of files) { const k = `${f.season} ${f.episode}`; if (!by.has(k)) by.set(k, { season: f.season, episode: f.episode, files: [] }); by.get(k).files.push(f); }
     const groups = [...by.values()].map(g => { const of = k => g.files.map(f => f[k]).filter(Boolean), opening = common(of('opening')), ending = common(of('ending')), recap = common(of('recap')); return { ...g, opening, ending, recap, credits: of('credits')[0], byHand: g.files.map(f => f.byHand && { ...f.byHand, opening: f.opening && opening && near(f.opening, opening) && f.byHand.opening, recap: f.recap && recap && near(f.recap, recap) && f.byHand.recap, ending: f.ending ? near(f.ending, ending) && f.byHand.ending : f.byHand.ending }).find(Boolean), duration: Math.max(...g.files.map(f => f.duration)), when: of('when').sort().pop(), differs: of('opening').some(t => !near(t, opening)) || of('ending').some(t => !near(t, ending)) }; });
-    const ids = Object.assign({}, ...both.map(x => x.ids)); return { groups, known: ids.imdb ? { ids } : null, learned: both.flatMap(x => x.openings || []).sort((o, p) => o.season - p.season || o.sound.episode - p.sound.episode) };
+    const ids = Object.assign({}, ...both.map(x => x.ids)); return { groups, known: ids.imdb ? { ids } : null, learned: both.flatMap(x => x.prints || x.openings || []).sort((o, p) => o.season - p.season || o.sound.episode - p.sound.episode) };
   })());
   return told.get(a.key);
 }

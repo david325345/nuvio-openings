@@ -5,6 +5,7 @@ It is when the database took it; when it was sent isn't known. What sent it is k
 so: `unsaid` is the rest, nearly all of it Nuvio for Apple TV. It needs the whole folders votes and data/shared and data/anonymous."""
 import collections, datetime, glob, os, sys
 from anime_file import DATA, INDEX, ROOT, load
+from prints import as_sent
 
 KINDS = ('opening', 'ending', 'recap', 'credits')
 
@@ -26,10 +27,10 @@ def sent_from(platform):
                     files.append((way, show, {**{k: f.get(k) for k in ('season', 'episode', 'duration', 'size')}, **told, **({'byHand': by_hand} if by_hand else {}), 'from': sent or 'unsaid', 'when': f.get('when', {}).get(v)}))
     for way in ('shared', 'anonymous'):
         for path in sorted(glob.glob(os.path.join(DATA, way, '*.json'))):
-            sounds += [(way, os.path.basename(path)[:-5], o) for o in load(path).get('openings', []) if is_from(platform, o.get('from'))]
+            sounds += [(way, os.path.basename(path)[:-5], o) for o in as_sent(load(path), 'openings') if is_from(platform, o.get('from'))]
         for path in sorted(glob.glob(os.path.join(DATA, 'recaps', way, '*.json'))):
             show, season, episode = os.path.basename(path)[:-5].rsplit('-', 2)
-            recaps += [(way, show, int(season), int(episode), s) for s in load(path)['sounds'] if is_from(platform, s.get('from'))]
+            recaps += [(way, show, int(season), int(episode), s) for s in as_sent(load(path), 'sounds') if is_from(platform, s.get('from'))]
     return files, sounds, recaps
 
 def said_from(platform):
