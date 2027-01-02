@@ -26,6 +26,9 @@ withoutEpisode        the same about one episode, sent as that one.
 votes/without.json    who said so; of those without an account in votes/without-anonymous.json. In data/ the show's file has how many
                       they are, by season ("2") and by episode ("2:7"). Nuvio believes two. The two aren't added up, for one viewer can
                       say both. Where an opening is known, in the season or in that episode, nobody is asked.
+endingSeen            true when the ending is the file's own chapter and Nuvio looked at the pictures before it: some chapters stand a few
+                      cards late, and `ending` begins with the first card then. Such a voice goes before those who only read the chapter.
+                      In data/ the file has it too, so that nobody has to look again.
 recap                 where an episode's recap is, by the file's own chapters or Plex. Like the opening and the ending, one voice each.
 data/recaps/          how a recap sounds, a file for each episode: in another release of the episode it is found by that.
                       Who sends another one without an account replaces the own one, and who takes the recap set by hand back takes it along.
@@ -314,6 +317,10 @@ def agreed(votes):
     groups.sort(key=len, reverse=True)
     return groups[0][0] if groups and (len(groups) == 1 or len(groups[0]) > len(groups[1])) else None
 
+def agreed_ending(votes):
+    """Those who looked where a chapter's ending begins know it better than those who only read the chapter. Who says it doesn't fit counts as well."""
+    return agreed([v for v in votes if v is None or v.get('seen')] if any(v and v.get('seen') for v in votes) else votes)
+
 def agreed_credits(votes):
     """What the newest rule says of the credits, and what it is wrong about: {'credits': …, 'wrongCredits': …}, each only when there is one."""
     if not votes: return {}
@@ -425,6 +432,7 @@ def take(contributions, anonymous=False, removed=()):
         by_hand, against = marks(x.get('byHand'), duration), {r['kind'] for r in refusals(x.get('refused'), duration) if r['source'] in ('by-hand', 'by-hand-anonymous')}
         wrong = [k for k in x['wrong'] if k not in against] if isinstance(x.get('wrong'), list) else []
         said = {kind: t for kind, longest in (LONGEST if duration < FILM else LONGEST_OF_FILM).items() if (t := (in_first_half if kind == 'recap' else lambda t, _: t)(times(x.get(kind), duration, longest), duration)) or kind in wrong}
+        if x.get('endingSeen') is True and said.get('ending') and x['ending'].get('source') == 'chapters': said['ending'] = {**said['ending'], 'seen': True}
         seen = None
         if CREDITS_FROM_ALL or not anonymous and str(user) == os.environ.get('GITHUB_REPOSITORY_OWNER_ID'):
             seen = closing(x.get('credits'), duration)
@@ -483,7 +491,8 @@ def take(contributions, anonymous=False, removed=()):
         if not anonymous: voices = {**voices, 'recaps': list(old.get('recaps', []))}
         if with_recap := keep_recaps(told_in, show, recaps[show], voices, set(removed)): new['recaps'] = with_recap
         for f in sorted(files, key=lambda f: (f['season'], f['episode'], f.get('size') or 0, f['duration'])):
-            best = {**{kind: b for kind in LONGEST if (b := agreed(list(f.get(kind, {}).values())))}, **agreed_credits(list(f.get('credits', {}).values()))}; best = with_marks(best, f)
+            best = {**{kind: b for kind in LONGEST if (b := (agreed_ending if kind == 'ending' else agreed)(list(f.get(kind, {}).values())))}, **agreed_credits(list(f.get('credits', {}).values()))}; best = with_marks(best, f)
+            if (best.get('ending') or {}).get('seen'): best.update(ending={k: v for k, v in best['ending'].items() if k != 'seen'}, endingSeen=True)
             names = sorted(f.get('names', {}), key=lambda n: (-len(f['names'][n]), n))[:MOST_NAMES]
             if best: new['files'].append({**{k: v for k, v in f.items() if k not in LONGEST and k not in ('ids', 'names', 'credits', 'byHand', 'from', 'when')}, **({'names': names} if names else {}),
                                           **({'from': sorted(set(f['from'].values()))} if f.get('from') else {}), **({'when': max(f['when'].values())} if f.get('when') else {}), **best})

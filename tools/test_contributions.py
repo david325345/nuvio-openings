@@ -55,6 +55,21 @@ class Contributions(unittest.TestCase):
             with open(path) as f: return json.load(f)
     def times(self, kind): return [(f['episode'], f.get('opening', {}).get('start')) for f in (self.file('data', kind, 'mal-52991.json') or {'files': []})['files']]
 
+    def test_who_looked_before_a_chapter_knows_the_ending_best(self):
+        late = {'start': 1310, 'end': 1400, 'source': 'chapters'}; first = {**late, 'start': 1301}
+        ending = lambda: [(f.get('ending', {}).get('start'), f.get('endingSeen')) for f in self.file('data', 'anonymous', 'mal-52991.json')['files']]
+        self.nobody('aa', finding(ending=late)); self.nobody('bb', finding(ending=late)); self.take.main()
+        self.assertEqual(ending(), [(1310, None)])
+        self.nobody('cc', finding(ending=first, endingSeen=True)); self.take.main()
+        self.assertEqual(ending(), [(1301, True)])
+        self.assertEqual(self.file('data', 'anonymous', 'mal-52991.json')['files'][0]['ending'], {'start': 1301, 'end': 1400})
+        # Heard in the sound, or only said: that isn't looking before a chapter.
+        self.nobody('dd', finding(2, ending={**first, 'source': 'sound'}, endingSeen=True)); self.nobody('dd', finding(3, ending=first, endingSeen='yes')); self.nobody('dd', finding(4, endingSeen=True)); self.take.main()
+        self.assertEqual(ending(), [(1301, True), (1301, None), (1301, None), (None, None)])
+        # It can still not fit.
+        self.nobody('ee', finding(wrong=['ending'])); self.take.main()
+        self.assertEqual(ending()[0], (None, None))
+
     def test_the_size_of_a_whole_pack_is_nobodys(self):
         tracks = {'audio': ['jpn'], 'subtitles': ['eng']}
         self.nobody('aa', finding(1, size=91_109_908_552, tracks=tracks)); self.nobody('bb', finding(1, size=91_109_908_552, tracks=tracks))
